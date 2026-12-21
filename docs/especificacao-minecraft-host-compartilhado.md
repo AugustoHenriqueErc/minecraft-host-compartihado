@@ -22,7 +22,9 @@ A troca desconecta os jogadores. A duração depende do tamanho do mundo e da co
 | Persistência | Diretório de trabalho local e cópias completas versionadas em pasta privada compartilhada no Google Drive via rclone. |
 | Autenticação do Drive (decidida) | Usar OAuth 2.0 com um único cliente de aplicativo para computador criado no projeto Google Cloud do grupo, no Standard Tier gratuito. Cada operador autoriza sua conta Google individualmente. Desativar o uso do cliente padrão do rclone. |
 | Coordenação | Firebase Realtime Database via REST com Firebase Authentication. Dependência adicional proposta para exclusão mútua entre computadores. |
-| Automação | Preferir um único núcleo em Go com binários para Linux e Windows. Bash e PowerShell como atalhos. Manter a mesma lógica de sessão nas duas plataformas. |
+| Arquitetura (D01 aprovada) | Monólito modular em Go com arquitetura hexagonal. O núcleo define os casos de uso, as regras de sessão e as portas. Adaptadores implementam as integrações com Firebase, Docker, rclone e Tailscale. |
+| Supervisor (D02 aprovada) | Processo nativo independente, iniciado pelo mesmo executável Go, com tarefas concorrentes em goroutines e comunicação local autenticada. Um processo por PC reúne Rede e Partida com ciclos independentes (D12 aprovada). |
+| Interfaces | A CLI é um adaptador de entrada independente, com binários para Linux e Windows e atalhos em Bash e PowerShell. Uma futura interface gráfica usará os mesmos casos de uso. O escopo além dos painéis de Rede e Partida e do visualizador de logs, a tecnologia e o momento de entrega seguem em aberto na [D11](decisoes-pendentes.md). |
 | Custos | Evitar servidor pago permanente. Documentar limites e cotas de armazenamento e serviços. Não ativar cobrança automaticamente. |
 
 **Fora do MVP** — Bedrock, mods, plugins, troca sem desconexão, hospedagem 24 horas, fusão de mundos divergentes, painel web e sincronização contínua dos arquivos em uso. Não converter automaticamente mundos single-player. A importação inicial aceita a pasta de um servidor Java Vanilla compatível já encerrado.
@@ -47,6 +49,25 @@ Usar o nome provisório `minehost`. Os exemplos representam a interface a implem
 
 Toda mensagem ao jogador deve estar em português. Em caso de disputa, mostrar “Servidor ativo no PC de Augusto. Entre em 100.x.y.z:25565” ou “O outro PC está preparando o mundo. Aguarde”. Em falha de envio, mostrar “Sessão salva neste PC. Envio pendente. Execute minehost retry antes de trocar de host”.
 
+### Administração local obrigatória na CLI
+
+| Comando | Comportamento |
+|---|---|
+| `minehost n-supervisor start` / `minehost n-supervisor stop` | Iniciar ou encerrar o monitoramento local da rede. Preservar a conexão do Tailscale e qualquer hospedagem ativa. |
+| `minehost n-supervisor status` / `minehost n-supervisor peers` | Mostrar conectividade, participantes alcançáveis, latência e host conhecido com horário da última atualização. |
+| `minehost n-supervisor logs` | Exibir apenas eventos de rede. |
+| `minehost s-supervisor status` / `minehost s-supervisor players` | Mostrar fase da sessão local e jogadores conectados. Indicar quando este PC não hospeda. |
+| `minehost s-supervisor metrics` / `minehost s-supervisor history` | Mostrar recursos do servidor ou consultar o histórico de revisões de `minehost history`. |
+| `minehost s-supervisor logs` | Exibir apenas eventos de gerenciamento da partida local. |
+| `minehost supervisor status` | Informar se o processo local está ativo, PID, tempo de execução e sessão associada, se houver. |
+| `minehost supervisor health` | Mostrar o diagnóstico do supervisor e de cada dependência, distinguindo falha de estado desconhecido. |
+| `minehost supervisor metrics` | Mostrar consumo de CPU, memória e número de goroutines do supervisor. |
+| `minehost supervisor logs` | Consultar o histórico local do supervisor, inclusive após encerramento ou falha. |
+| `minehost logs` | Consultar os logs do Minecraft separados dos registros do supervisor. Aceitar `-f` e `--follow`. |
+| `minehost supervisor restart` | Reiniciar apenas o supervisor, preservando o servidor, a reserva e os jogadores conectados. Recusar se não for possível garantir uma transferência segura de controle. |
+
+Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` e `minehost s-supervisor logs`, implementar `-f` ou `--follow` para acompanhar, `--tail 50` para limitar as últimas linhas, `--since 30m` para o intervalo recente, `--level warn` para gravidade mínima, `--module firebase` e `--session ID` para filtrar e `--json` para saída estruturada. Permitir combinar filtros. Ctrl+C durante o acompanhamento encerra apenas a visualização.
+
 ## 4. Requisitos funcionais
 
 ### Instalação e primeiro uso
@@ -68,6 +89,15 @@ Toda mensagem ao jogador deve estar em português. Em caso de disputa, mostrar �
 - **RF10** — Com o servidor parado, criar arquivo único por sessão, calcular SHA-256, enviar para caminho exclusivo, reler o conteúdo remoto e comparar tamanho e hash. Só então atualizar a revisão e liberar o grupo na mesma operação condicional. Mostrar progresso por etapa e confirmar quando for seguro desligar.
 - **RF11** — Preservar dados e reserva se faltar rede, espaço, cota ou autorização. Permitir repetir a operação após corrigir a causa. Se a resposta da publicação se perder, consultar o histórico pelo ID da sessão antes de reenviar.
 - **RF12** — Manter histórico e permitir restauração somente com reserva exclusiva. Confirmar revisão de origem e destino. Preservar a revisão anterior e registrar a restauração como nova publicação. No MVP, alertar sobre espaço e deixar exclusão de backups fora da automação.
+
+### Supervisor e observabilidade
+
+- **RF13** — O supervisor de Partida gerencia a sessão local. Monitorar Docker, Minecraft e conectividade. Serializar operações que alterem o mundo. Antes de reassumir o controle, validar diário, identidade do container e reserva remota. Se houver dúvida, preservar dados e reserva para recuperação. Fechar a CLI ou GUI, perder a rede ou sofrer falha do supervisor nunca libera o mundo.
+- **RF14** — Usar `log/slog` com arquivos locais JSON Lines, rotação automática, origem (rede, partida ou processo), módulo, sessão quando aplicável e proteção de segredos conforme RNF05. Permitir leitura sem supervisor ativo. Manter o diário de recuperação separado dos logs.
+- **RF15 (na entrega da GUI)** — Exibir painéis **Rede** (participantes, latência, conectividade e última atualização) e **Partida** (host, fase, revisão e, no host local, jogadores e recursos). Cada painel abre seus logs já filtrados. Distinguir “Sem partida local”, “Hospedado por outro jogador” e “Estado remoto desconhecido”. Oferecer abas **Todos**, **Rede**, **Partida** e **Minecraft**, hora local, níveis de gravidade por texto e cor, busca, filtros por sessão e nível quando disponíveis, acompanhamento ao vivo, pausa da rolagem e cópia de mensagens. Apresentar erros em português com ações sugeridas e detalhes técnicos expansíveis. Permitir consultar o histórico local do supervisor sem iniciar uma partida.
+
+- **RF16** — Iniciar Rede em qualquer PC por solicitação explícita, ao abrir a GUI ou ao iniciar uma hospedagem. Monitorar Tailscale, pares e disponibilidade do Firebase. Marcar dados desatualizados em caso de desconexão. A presença de um participante nunca concede ou libera reserva. O monitoramento solicitado explicitamente permanece até `minehost n-supervisor stop`.
+- **RF17** — Ativar Partida com `minehost start` antes da reserva. Ao executar `minehost stop`, concluir salvamento, verificação, publicação e liberação antes de encerrar o gerenciamento normal. Em falha, manter a pendência recuperável e a reserva. No novo host, iniciar outra sessão somente após reserva válida. Fechar uma janela ou parar Rede não cancela Partida. Encerrar o processo quando não houver monitoramento solicitado, GUI aberta, sessão ou operação pendente. Comandos de leitura não mantêm o processo ativo.
 
 ## 5. Protocolo de exclusividade e recuperação
 
@@ -133,6 +163,11 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA13 | Tentar iniciar dois grupos sobre o mesmo identificador e repetir init. | Apenas uma criação é aceita. Nenhuma revisão é substituída. |
 | CA14 | Simular falha entre troca de diretórios e início do container. | Diário permite identificar a cópia válida e retomar sem sobrescrever progresso. |
 | CA15 | Testar a instalação sem cliente próprio e depois configurar o mesmo cliente nos dois PCs com contas distintas. Revogar o acesso de uma conta. | A instalação recusa o cliente padrão. Ambas as contas conseguem ler e gravar na mesma pasta antes da revogação. Quando a renovação falha, apenas o operador afetado precisa autorizar novamente. |
+| CA16 | Executar status, health, metrics e restart do supervisor durante uma partida e simular reserva divergente. | Diagnósticos disponíveis. Reinício seguro mantém o mesmo container, sessão e jogadores. Divergência impede reassociação. |
+| CA17 | Testar os quatro comandos de logs, todos os filtros e formatos, Ctrl+C, rotação e queda do supervisor. | Fontes distintas, filtros corretos, acompanhamento interrompido sem parar a partida e histórico local do supervisor legível após queda, sem segredos. |
+| CA18 (GUI) | Abrir os logs pelos dois painéis, alternar as quatro abas, buscar, filtrar, pausar, copiar uma mensagem e fechar a janela durante a partida. Reabrir o histórico após o encerramento. | Cada painel seleciona a origem correta, a partida continua ao fechar a GUI e o histórico do supervisor permanece acessível. |
+| CA19 | Ativar Rede nos dois PCs, consultar pares e estado, iniciar uma partida em A, parar o monitoramento de Rede em A e simular desconexão. | Um processo por PC ativo. A partida continua protegida, B identifica dados indisponíveis e não assume a reserva. |
+| CA20 | Consultar estado, jogadores, métricas e histórico de Partida. Simular falha de envio, repetir a publicação e trocar de host com Rede ativa em B. | A pendência bloqueia a troca até a publicação. Só B hospeda após a troca. Rede continua disponível em B. Sem uso ou pendências, o processo de A encerra. |
 
 ## 8. Instruções de entrega ao Codex
 
@@ -140,7 +175,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, Docker, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.
 3. Entregue fontes, Compose, exemplos sem segredos, atalhos Bash e PowerShell, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos dois UIDs, configuração do Tailscale nos dois sentidos e primeira partida.
 4. Automatize testes unitários, integração com emulador e testes de arquivos temporários. Forneça roteiro manual reproduzível com dois PCs e mundo descartável. Não use o mundo real para validar falhas.
-5. Ao concluir, relacione CA01–CA15 aos testes e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
+5. Ao concluir, relacione CA01–CA17 e CA19–CA20 aos testes do MVP e CA18 aos testes da futura GUI e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
 
 **Definição de pronto** — A implementação deve demonstrar o ciclo completo de troca nos dois sentidos, a recusa de sessão concorrente e a recuperação de envio interrompido. Identificar explicitamente qualquer validação ainda pendente antes do uso com o mundo principal.
 

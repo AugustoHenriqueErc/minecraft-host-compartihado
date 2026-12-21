@@ -66,6 +66,22 @@ Nos dois PCs, inclusive no host, abra o Minecraft Java na versão escolhida. Vá
 
 Para devolver a hospedagem ao PC A, repita os passos invertendo os papéis. Se ninguém for continuar jogando, basta concluir os passos 1 a 3. Na próxima partida, qualquer um dos PCs pode iniciar o servidor.
 
+## Acompanhar a rede e a partida
+
+Em qualquer PC, execute `minehost n-supervisor start` para acompanhar a rede entre partidas. Consulte a conexão com `minehost n-supervisor status`, liste os participantes com `minehost n-supervisor peers` e acompanhe os eventos com `minehost n-supervisor logs -f`. Para parar o monitoramento, use `minehost n-supervisor stop`. Isso mantém o Tailscale e o servidor em execução.
+
+No host, `minehost start` ativa o supervisor de Partida. Use `minehost s-supervisor status`, `minehost s-supervisor players`, `minehost s-supervisor metrics` e `minehost s-supervisor history` para consultar a sessão, os jogadores, os recursos e as revisões. Use `minehost s-supervisor logs -f` para acompanhar eventos como a verificação do mundo e a publicação. Encerre a hospedagem com `minehost stop`.
+
+### Diagnóstico do processo local
+
+Use `minehost supervisor status` para identificar o processo, `minehost supervisor health` para diagnosticar falhas e `minehost supervisor metrics` para consultar o consumo de recursos.
+
+- Acompanhe o supervisor com `minehost supervisor logs --tail 50 -f` ou o Minecraft com `minehost logs -f`. Ctrl+C fecha apenas a visualização.
+- Consulte avisos e erros recentes com `minehost supervisor logs --since 30m --level warn`. O histórico do supervisor fica no PC que hospedou a partida.
+- Para reiniciar apenas o supervisor, use `minehost supervisor restart`. Se a reassociação for recusada, consulte o diagnóstico antes de tentar recuperar a sessão.
+
+Na futura interface gráfica, abra **Rede** para ver quem está acessível e **Partida** para ver quem hospeda e qual revisão está publicada. Em cada painel, **Ver logs** abre a aba correspondente. Use **Todos** para correlacionar eventos e **Minecraft** para ler as mensagens do jogo. Você poderá pesquisar, filtrar por gravidade, pausar a rolagem e copiar erros.
+
 ## Se algo der errado
 
 | Situação | Como prosseguir |
