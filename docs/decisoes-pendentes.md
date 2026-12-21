@@ -2,28 +2,30 @@
 
 Use este documento para discutir o que ainda falta definir antes de implementar e distribuir o Minehost. As recomendações são propostas. Ao aprovar uma decisão, registre a escolha e o motivo na [especificação](especificacao-minecraft-host-compartilhado.md), atualize o [guia de uso](guia-minehost.md) se o fluxo mudar e retire a pendência desta lista.
 
-## Por onde começar
+A migração das decisões arquiteturais para ADRs ficará para depois da conclusão da documentação e da especificação do Minehost.
 
+## Por onde começar
 
 1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Ambas usarão os mesmos casos de uso.
 
-2. **Retenção de checkpoints.** Validar a proposta de três checkpoints e 12 GB por mundo, com espaço temporário para rotação e publicação final. Até definir a política, alertar sobre espaço e manter a limpeza manual.
+2. **D26 — Retenção de checkpoints.** Validar a proposta de três checkpoints e 12 GB por mundo, com espaço temporário para rotação e publicação final. Manter os alertas de espaço e a limpeza manual no MVP. Ver [política de armazenamento](armazenamento-e-elegibilidade.md) e [SEC08](riscos-seguranca.md#sec08).
 3. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de proprietários de arquivos, a automação de acessos e a revogação durante uma sessão.
 
 ## Revisão incremental de segurança
 
-Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões correspondentes. SEC03 fica após o MVP. Para SEC04, descartamos o isolamento adicional do Java e mantemos aviso explícito na CLI, GUI e guia. A próxima discussão é [SEC05](riscos-seguranca.md#sec05--como-recuperar-o-controle-do-servidor).
+Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões correspondentes. SEC03 fica após o MVP. Para SEC04, descartamos o isolamento adicional do Java e mantemos aviso explícito na CLI, GUI e guia. A D24 foi aprovada para [SEC05](riscos-seguranca.md#sec05). Os ensaios continuam pendentes.
 
 ## Antes de implementar o núcleo
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
 | D04 | Como autenticar os jogadores no Firebase? | Avaliar e-mail e senha ou login com Google. Testar a renovação e a revogação na CLI e definir como cadastrar os UIDs por grupo. O OAuth do rclone autoriza o Drive e continua independente. |
-| D24 | Como preservar o console Java após reiniciar o supervisor ou perder o canal (SEC05)? | Comparar entrada padrão direta, auxiliar local e RCON isolado. Validar CA16 e CA25 sem expor administração na rede. |
+| D25 | Como a CLI e a GUI se comunicam com o supervisor local ([SEC06](riscos-seguranca.md#sec06))? | Comparar HTTP autenticado em loopback com Unix domain sockets no Fedora e named pipes no Windows. Validar autenticação, permissões por usuário e vínculo com a sessão após reinício. Avaliar separadamente o canal do auxiliar da JVM (D24). |
 | D05 | Como confirmar que o servidor está pronto e que salvou o mundo ao parar? | Definir os sinais do processo, dos registros e dos comandos administrativos que confirmam cada etapa. Testar inicialização lenta, falha de gravação e tempo limite. Na dúvida, preservar a reserva e os arquivos. |
 
 ## Evolução após o MVP
 
+- **SEC05 — Proteção avançada.** Avaliar recuperação automática do controle do Java após perda do auxiliar ou de todos os processos de gerenciamento.
 - **SEC03 — Dispositivos comprometidos.** Avaliar controles adicionais de detecção e revogação após o MVP.
 - **D23 — Custom Runtime (pós-MVP).** Avaliar seleção manual de uma instalação Java externa por caminho local. Definir validação de compatibilidade e avisos sobre atualizações sob responsabilidade do usuário. Manter o modo gerenciado como padrão.
 - **D21 — Armazenamento delegado (alternativa B).** Implementar após o MVP a contribuição voluntária de outro membro disponível. Definir o protocolo e os critérios de seleção conforme o [plano de armazenamento](armazenamento-e-elegibilidade.md).
@@ -69,6 +71,8 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 **D18 — Papéis por grupo (aprovada).** O criador é OWNER. ADMIN pode promover membros a ADMIN. Somente OWNER pode remover ou rebaixar administradores. OPERATOR pode hospedar sem administrar. PLAYER joga sem acesso ao Drive. O host é temporário e os papéis valem para todos os mundos do grupo.
 
 **Armazenamento (D19, parte aprovada).** Usar uma pasta privada do Meu Drive por grupo e OAuth individual para hosts confiáveis. Aceitar que os arquivos podem ter proprietários e cotas diferentes. Drive compartilhado institucional dispensável.
+
+**D24 — Controle do Java (opção B aprovada).** Um auxiliar local mantém o console e os logs do Java com RCON desligado. O MVP adota tolerância intermediária a falhas. A partida continua durante falhas isoladas do supervisor. Se o controle não puder ser recuperado, orientar recuperação assistida e admitir parada controlada em último caso, desde que seja seguro comandar a sessão. A confirmação do salvamento (D05) e o transporte local (D25) seguem em aberto.
 
 **D20 — Elegibilidade (alternativa A aprovada).** O host usa a própria conta. Exigir papel autorizado, recursos locais e capacidade disponível após cotas global e por grupo, reserva pessoal e uploads pendentes. Ver [política de armazenamento](armazenamento-e-elegibilidade.md).
 

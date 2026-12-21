@@ -11,7 +11,7 @@ Cada host envia checkpoints e revisões com o próprio OAuth. O Minehost usa a p
 | Cota pessoal global | Titular da conta | Soma dos objetos próprios do Minehost em todos os grupos |
 | Contribuição por grupo | Titular da conta | Limite da parcela dessa conta destinada ao grupo |
 | Reserva pessoal | Titular da conta | Espaço livre que o Minehost deve preservar para outros usos |
-| Retenção de checkpoints | Política do grupo, em discussão | Quantidade e volume por mundo, independentemente de quem enviou |
+| Retenção de checkpoints | Política do grupo, em discussão (D26) | Quantidade e volume por mundo, independentemente de quem enviou |
 
 As cotas são limites de uso do Minehost. Não reservam espaço físico no Google. Somar as contribuições dos membros não determina quanto o host consegue enviar. Nenhum administrador pode alterar a cota alheia. Manter capacidade total, consumo pessoal e outros grupos privados. O grupo pode ver a elegibilidade para o mundo selecionado e quando foi verificada. Dados antigos ou desconhecidos devem ser sinalizados.
 
@@ -39,7 +39,7 @@ As cotas são limites de uso do Minehost. Não reservam espaço físico no Googl
 - Se o checkpoint não couber, avisar, registrar o atraso e preservar a última cópia válida. Nunca impedir o salvamento local ou o encerramento do jogo por falta de cota.
 - Se a publicação final não couber, manter a cópia local, a reserva do grupo e o diário para `minehost retry`. Não iniciar outra hospedagem nem trocar de conta automaticamente.
 - Registrar proprietário, grupo, mundo, objeto, tamanho e estado do envio. Guardar limites e reservas locais por conta, compartilhados pelos supervisores. Alterações no Drive e uploads de outros dispositivos podem mudar o saldo entre verificações. O MVP não promete exclusão mútua de gastos entre instalações.
-- A proposta de três checkpoints e 12 GB por mundo ainda depende de aprovação. A limpeza é manual no MVP. Uma exclusão só entra no cálculo quando a liberação de espaço for confirmada.
+- A proposta da D26 de três checkpoints e 12 GB por mundo ainda depende de aprovação. A limpeza é manual no MVP. Uma exclusão só entra no cálculo quando a liberação de espaço for confirmada.
 
 ### Interface
 

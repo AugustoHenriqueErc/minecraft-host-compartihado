@@ -152,6 +152,10 @@ Na interface gráfica do MVP, abra **Rede** para ver quem está acessível e **P
 
 ## Se algo der errado
 
+Se apenas o supervisor cair, o auxiliar local mantém o servidor e os jogadores conectados. Ao reabrir o Minehost, consulte `minehost status` e confirme que o supervisor recuperou o controle da mesma partida.
+
+Se o auxiliar falhar ou o controle continuar indisponível, avise os jogadores para pausarem as atividades. O salvamento automático pode estar suspenso. Consulte `minehost doctor` no PC original e siga a recuperação assistida. Não force o encerramento do Java, não libere a reserva nem inicie outra partida. Se não for possível continuar, use a parada controlada como último recurso quando o Minehost confirmar o controle da sessão. Aguarde a confirmação do salvamento e da publicação antes de trocar de host.
+
 Após uma queda, preserve a pasta de dados local, inclusive `minehost.db` e arquivos auxiliares. O SQLite guarda o diário e os eventos. Os arquivos do mundo ficam separados. Se houver erro de disco ou corrupção, interrompa as tentativas de hospedagem nessa máquina. Não apague o banco para remover uma pendência.
 
 | Situação | Como prosseguir |
