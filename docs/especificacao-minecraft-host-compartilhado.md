@@ -32,7 +32,8 @@ A troca desconecta os jogadores. A duração depende do tamanho do mundo e da co
 | Arquitetura (D01 aprovada) | Monólito modular em Go com arquitetura hexagonal. O núcleo define os casos de uso, as regras de sessão e as portas. Adaptadores implementam as integrações com Firebase, processo Java, rclone e Tailscale. |
 | Supervisor (D02 aprovada) | Processo nativo independente, iniciado pelo mesmo executável Go, com tarefas concorrentes em goroutines e comunicação local autenticada. Um processo por PC reúne Rede e Partida com ciclos independentes (D12 aprovada). |
 | Controle do Java (D24 aprovada, opção B) | Um processo auxiliar local do mesmo executável Go inicia o Java e mantém seu console e logs independentemente do supervisor. Assim, o supervisor pode reiniciar sem perder os canais do Java nem abrir uma porta administrativa. RCON permanece desligado. |
-| Interfaces (D11) | GUI desktop no MVP com prioridade no Windows e CLI independente. Compartilhar os casos de uso nas duas interfaces e plataformas, sem exigir wrapper PowerShell. Tecnologia e escopo adicional da GUI em discussão. |
+| Minehost Client (D25, parte aprovada) | CLI e GUI incorporam o mesmo pacote Go para evitar duplicação da comunicação e manter comportamentos equivalentes. A GUI chama o cliente diretamente, sem executar a CLI. Cada interface cuida da entrada e da apresentação. O supervisor valida permissões e coordena a sessão e o auxiliar da JVM. |
+| Interfaces (D11) | GUI desktop no MVP com prioridade no Windows e CLI independente. Toda operação da GUI deve ter equivalente na CLI, que funciona sem instalar a GUI. Tecnologia e escopo adicional da GUI em discussão. |
 | Elegibilidade (D20) | [Alternativa A](armazenamento-e-elegibilidade.md) no MVP. Cada host usa a própria conta. Armazenamento delegado (D21) fica para depois do MVP. |
 | Custos | Evitar servidor pago permanente. Documentar limites e cotas de armazenamento e serviços. Não ativar cobrança automaticamente. |
 
@@ -153,6 +154,11 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 - **RF42** — Confirmar a gravação completa solicitada por `save-all flush` pela resposta atual e conferir os logs de escrita. Se a captura exigir suspensão, confirmar tanto a suspensão quanto a retomada conforme RF22. Validar estrutura, dimensões, dados dos jogadores e integridade da cópia antes de publicar. O hash sozinho não demonstra consistência. Se apenas a captura falhar e a retomada estiver confirmada, alertar e manter o último checkpoint válido.
 - **RF43** — Configurar por PC os prazos de inicialização, resposta administrativa, salvamento, captura local e parada. O limite de suspensão do salvamento é independente do supervisor. Se faltar confirmação de controle, retomada ou encerramento, preservar arquivos e reserva e orientar recuperação. O vencimento de um prazo nunca autoriza forçar o encerramento, publicar uma captura incerta ou liberar a reserva.
 
+### Cliente compartilhado e paridade das interfaces (D11 e D25)
+
+- **RF44** — Centralizar no Minehost Client os contratos de comandos, consultas, respostas, erros e eventos do supervisor. Compartilhar a autenticação do canal e a reconexão entre as interfaces. Manter o protocolo do auxiliar da JVM separado e acessível apenas ao supervisor.
+- **RF45** — Para cada operação oferecida na GUI, disponibilizar um comando ou opção da CLI com entradas, permissões, efeitos e informações de resultado equivalentes. Incluir consultas e acompanhamento de operações. A apresentação pode variar. A CLI pode oferecer operações adicionais.
+
 ## 5. Protocolo de exclusividade e recuperação
 
 **Regra central** — Apenas uma sessão autorizada pode escrever no mundo. O Drive armazena os arquivos. A autorização vem de uma única transação no coordenador. Consultar uma pasta e depois criar um arquivo chamado lock permite corrida entre dois computadores.
@@ -251,6 +257,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA40 | Simular perda do auxiliar durante captura com Java ativo. Em outro ensaio, restabelecer um canal autenticado e testar parada controlada como último recurso. | Sem controle, orientar recuperação, preservar arquivos e reserva, bloquear comandos, captura incerta e segunda JVM. Com controle validado, confirmar salvamento e parada antes da publicação normal. |
 | CA41 | No Fedora e Windows, iniciar a 26.4 lentamente, omitir cada sinal de RF07 separadamente e simular chat e logs antigos de sucesso. | Só anunciar RUNNING e o endereço após as quatro confirmações atuais. Respeitar os prazos locais. |
 | CA42 | Na 26.4, testar gravação e parada normais, falha de escrita, resposta atrasada, timeout e saída inesperada. Reabrir cópias de teste e conferir mundo e inventários. | Publicar apenas cópias consistentes. Na dúvida, preservar arquivos e reserva. Sem encerramento forçado por timeout. |
+| CA43 | No Fedora e Windows, mapear cada operação da GUI ao equivalente na CLI. Testar sucesso e falha em condições equivalentes, inclusive acesso negado quando aplicável. Executar a CLI sem instalar a GUI. | Mesmos resultados, efeitos, eventos relevantes e códigos de erro para a mesma operação. A GUI usa o cliente sem iniciar processos da CLI. A CLI funciona de forma independente. |
 
 ## 8. Instruções de entrega ao Codex
 
@@ -258,7 +265,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, execução Java, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.
 3. Entregue fontes, exemplos sem segredos, CLI e GUI desktop, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos UIDs de cada grupo, configuração do Tailscale nos dois sentidos e primeira partida.
 4. Automatize testes unitários, integração com emulador e testes de arquivos temporários. Forneça roteiro manual reproduzível com dois PCs e mundo descartável. Não use o mundo real para validar falhas.
-5. Ao concluir, relacione CA01–CA42 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
+5. Ao concluir, relacione CA01–CA43 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
 
 **Definição de pronto** — A implementação deve demonstrar o ciclo completo de troca nos dois sentidos, a recusa de sessão concorrente e a recuperação de envio interrompido. Identificar explicitamente qualquer validação ainda pendente antes do uso com o mundo principal.
 

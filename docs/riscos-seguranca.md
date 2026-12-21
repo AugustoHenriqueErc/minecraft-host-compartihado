@@ -140,7 +140,7 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 
 **Proteção prevista.** O canal atende apenas clientes locais autenticados. Validar a ação e o vínculo com a sessão atual, mesmo quando a origem é local. Separar consultas de comandos que mudam o mundo. Não oferecer um terminal genérico por meio da API. Uma solicitação inválida não deve alterar o diário, a reserva ou o processo Java.
 
-**D25 em aberto.** Comparar HTTP em loopback autenticado com mecanismos de comunicação local protegidos pelo sistema operacional. Avaliar o canal dele separadamente. A escolha de transporte deve considerar as permissões reais no Windows e no Fedora.
+**D25 parcialmente aprovada.** A CLI e a GUI usam o Minehost Client. O supervisor deve autenticar e autorizar as solicitações mesmo quando chegam pelo cliente compartilhado. Para o transporte, comparar HTTP em loopback autenticado com mecanismos de comunicação local protegidos pelo sistema operacional. Avaliar separadamente o canal entre o supervisor e o auxiliar da JVM. A escolha de transporte deve considerar as permissões reais no Windows e no Fedora.
 
 **Ensaio.** Com credenciais fictícias, testar cliente autorizado, credencial ausente, credencial antiga após reinício e conta local diferente. Verificar rejeição pela LAN e pelo Tailscale. Confirmar que o supervisor continua funcional e que o motivo registrado não inclui a credencial.
 

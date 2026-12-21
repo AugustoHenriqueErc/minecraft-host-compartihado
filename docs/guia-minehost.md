@@ -2,6 +2,8 @@
 
 Este guia descreve os comandos previstos na [especificação do Minehost](especificacao-minecraft-host-compartilhado.md). A aplicação ainda está em fase de planejamento. Os comandos dependem da implementação e instalação do `minehost` nos dois PCs.
 
+Todas as operações da interface gráfica também estarão disponíveis no terminal. Você poderá usar a CLI sem instalar a interface gráfica.
+
 O **host** é o PC que executa o servidor de Minecraft Java. Durante a partida, o mundo fica salvo nesse PC. Ao encerrar a sessão, o Minehost publica uma cópia verificada no Google Drive. Cada publicação recebe um identificador de revisão.
 
 **Para trocar de host, todos precisam se desconectar e entrar novamente.** Mantenha o host atual ligado até o Minehost confirmar que publicou a revisão e liberou o mundo.

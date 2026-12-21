@@ -6,7 +6,7 @@ A migração das decisões arquiteturais para ADRs ficará para depois da conclu
 
 ## Por onde começar
 
-1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Ambas usarão os mesmos casos de uso.
+1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Toda operação da GUI terá equivalente na CLI (RF45).
 
 2. **D26 — Retenção de checkpoints.** Validar a proposta de três checkpoints e 12 GB por mundo, com espaço temporário para rotação e publicação final. Manter os alertas de espaço e a limpeza manual no MVP. Ver [política de armazenamento](armazenamento-e-elegibilidade.md) e [SEC08](riscos-seguranca.md#sec08).
 3. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de proprietários de arquivos, a automação de acessos e a revogação durante uma sessão.
@@ -20,7 +20,19 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
 | D04 | Como autenticar os jogadores no Firebase? | Avaliar e-mail e senha ou login com Google. Testar a renovação e a revogação na CLI e definir como cadastrar os UIDs por grupo. O OAuth do rclone autoriza o Drive e continua independente. |
-| D25 | Como a CLI e a GUI se comunicam com o supervisor local ([SEC06](riscos-seguranca.md#sec06))? | Comparar HTTP autenticado em loopback com Unix domain sockets no Fedora e named pipes no Windows. Validar autenticação, permissões por usuário e vínculo com a sessão após reinício. Avaliar separadamente o canal do auxiliar da JVM (D24). |
+| D25 | Como implementar a comunicação local entre processos? | Resolver as cinco pendências abaixo e validar os controles do [SEC06](riscos-seguranca.md#sec06). |
+
+### D25 — Comunicação local entre processos
+
+O Minehost Client compartilhado e a paridade funcional da GUI com a CLI já foram aprovados. As alternativas abaixo continuam em discussão.
+
+| ID | Pendência | O que definir |
+|---|---|---|
+| D25.1 | Transporte local | Comparar Unix domain sockets no Fedora e named pipes no Windows com TCP em loopback. Avaliar permissões por usuário e bloqueio de acesso externo. |
+| D25.2 | Mensagens e contratos | Avaliar JSON e gRPC com Protocol Buffers para comandos, respostas, erros e eventos. Definir versionamento e compatibilidade entre componentes. |
+| D25.3 | Autenticação entre processos | Definir como verificar a identidade das partes, autorizar operações e rejeitar credenciais antigas após reinício. Coordenar a proteção dos segredos com a D08. |
+| D25.4 | Reconexão e recuperação | Definir como revalidar a sessão, recuperar o estado e retomar eventos sem repetir comandos já aceitos quando a resposta se perder. |
+| D25.5 | Canal entre supervisor e JVM Worker | Definir transporte, autenticação e operações permitidas no canal exclusivo do auxiliar. Validar a reassociação após reinício do supervisor conforme D24 e SEC05. |
 
 ## Evolução após o MVP
 
@@ -73,6 +85,8 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 **D18 — Papéis por grupo (aprovada).** O criador é OWNER. ADMIN pode promover membros a ADMIN. Somente OWNER pode remover ou rebaixar administradores. OPERATOR pode hospedar sem administrar. PLAYER joga sem acesso ao Drive. O host é temporário e os papéis valem para todos os mundos do grupo.
 
 **Armazenamento (D19, parte aprovada).** Usar uma pasta privada do Meu Drive por grupo e OAuth individual para hosts confiáveis. Aceitar que os arquivos podem ter proprietários e cotas diferentes. Drive compartilhado institucional dispensável.
+
+**D25 — Minehost Client (parte aprovada).** A GUI e a CLI usam diretamente o mesmo pacote Go e compartilham contratos de comunicação com o supervisor. Isso evita manter duas implementações do protocolo. Toda operação da GUI deve estar disponível pela CLI. Ver RF44, RF45 e CA43. O transporte e os mecanismos de autenticação dos canais locais continuam em discussão.
 
 **D24 — Controle do Java (opção B aprovada).** Um auxiliar local mantém o console e os logs do Java com RCON desligado. O MVP adota tolerância intermediária a falhas. A partida continua durante falhas isoladas do supervisor. Se o controle não puder ser recuperado, orientar recuperação assistida e admitir parada controlada em último caso, desde que seja seguro comandar a sessão. O transporte local (D25) segue em aberto.
 
