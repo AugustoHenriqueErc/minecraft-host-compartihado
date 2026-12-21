@@ -156,8 +156,10 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 
 ### Cliente compartilhado e paridade das interfaces (D11 e D25)
 
-- **RF44** — Centralizar no Minehost Client os contratos de comandos, consultas, respostas, erros e eventos do supervisor. Compartilhar a autenticação do canal e a reconexão entre as interfaces. Manter o protocolo do auxiliar da JVM separado e acessível apenas ao supervisor.
+- **RF44** — Centralizar no Minehost Client os contratos de comandos, consultas, respostas, erros e eventos do supervisor. Entre cliente e supervisor, usar uma abstração comum em Go com Unix domain socket no Fedora e named pipe restrito ao PC local no Windows, sem abrir porta TCP para esse canal (D25.1). Compartilhar a autenticação do canal e a reconexão entre as interfaces. Manter o protocolo do auxiliar da JVM separado e acessível apenas ao supervisor.
 - **RF45** — Para cada operação oferecida na GUI, disponibilizar um comando ou opção da CLI com entradas, permissões, efeitos e informações de resultado equivalentes. Incluir consultas e acompanhamento de operações. A apresentação pode variar. A CLI pode oferecer operações adicionais.
+
+- **RF46** — Usar gRPC com Protocol Buffers sobre os transportes da D25.1. Definir comandos, consultas, respostas, erros e fluxos de eventos em arquivos `.proto` a partir de `minehost.v1`. Preservar a compatibilidade dentro da versão e criar nova versão para mudanças incompatíveis. Identificar operações longas por `operation_id`. Manter o código Go gerado nos adaptadores, sem acoplar o domínio ao gRPC. A CLI pode apresentar JSON independentemente do protocolo interno.
 
 ## 5. Protocolo de exclusividade e recuperação
 
@@ -258,6 +260,8 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA41 | No Fedora e Windows, iniciar a 26.4 lentamente, omitir cada sinal de RF07 separadamente e simular chat e logs antigos de sucesso. | Só anunciar RUNNING e o endereço após as quatro confirmações atuais. Respeitar os prazos locais. |
 | CA42 | Na 26.4, testar gravação e parada normais, falha de escrita, resposta atrasada, timeout e saída inesperada. Reabrir cópias de teste e conferir mundo e inventários. | Publicar apenas cópias consistentes. Na dúvida, preservar arquivos e reserva. Sem encerramento forçado por timeout. |
 | CA43 | No Fedora e Windows, mapear cada operação da GUI ao equivalente na CLI. Testar sucesso e falha em condições equivalentes, inclusive acesso negado quando aplicável. Executar a CLI sem instalar a GUI. | Mesmos resultados, efeitos, eventos relevantes e códigos de erro para a mesma operação. A GUI usa o cliente sem iniciar processos da CLI. A CLI funciona de forma independente. |
+| CA44 | Exercitar comandos e eventos do cliente pelo socket Unix no Fedora e pelo named pipe no Windows. Verificar os canais abertos e tentar acesso remoto. | O cliente autorizado funciona nos dois sistemas. O canal não aceita conexões remotas nem abre porta TCP administrativa. |
+| CA45 | Executar uma prova de conceito gRPC pelo socket Unix no Fedora e pelo named pipe no Windows. Testar uma consulta, um erro, uma operação longa e o fluxo de eventos com um cliente v1 anterior a uma extensão compatível do contrato. | O cliente interpreta respostas e erros e acompanha a operação pelo mesmo `operation_id` nos dois sistemas. |
 
 ## 8. Instruções de entrega ao Codex
 
@@ -265,7 +269,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, execução Java, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.
 3. Entregue fontes, exemplos sem segredos, CLI e GUI desktop, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos UIDs de cada grupo, configuração do Tailscale nos dois sentidos e primeira partida.
 4. Automatize testes unitários, integração com emulador e testes de arquivos temporários. Forneça roteiro manual reproduzível com dois PCs e mundo descartável. Não use o mundo real para validar falhas.
-5. Ao concluir, relacione CA01–CA43 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
+5. Ao concluir, relacione CA01–CA45 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
 
 **Definição de pronto** — A implementação deve demonstrar o ciclo completo de troca nos dois sentidos, a recusa de sessão concorrente e a recuperação de envio interrompido. Identificar explicitamente qualquer validação ainda pendente antes do uso com o mundo principal.
 
