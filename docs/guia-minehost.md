@@ -28,7 +28,7 @@ Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.
 
 ### Preparar cada PC
 
-1. No Fedora ou Windows, use o Minehost nativo. Para cada mundo, selecione uma instalação Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server) da versão escolhida. O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
+1. No Fedora ou Windows, use o Minehost nativo. Escolha a versão do Minecraft ao criar o mundo. O Minehost prepara o Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server). O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
 2. Instale o rclone e o Tailscale. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
 3. Execute `rclone config` e configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
 4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No primeiro PC, escolha criar o grupo. No segundo, entre no grupo existente. Cada jogador usa sua conta do Firebase e precisa ler e aceitar a EULA do Minecraft para hospedar.
@@ -39,6 +39,23 @@ minehost doctor
 ```
 
 Resolva as falhas indicadas pelo diagnóstico antes de continuar. Com os dois PCs ligados, teste a conexão entre eles. Para hospedar sozinho depois, o outro PC pode ficar desligado.
+
+## Gerenciar o Java do servidor
+
+Na primeira preparação de um mundo, cada PC que vai hospedar precisa de internet e espaço para baixar os componentes ausentes. Acompanhe o progresso na GUI. Mundos compatíveis reutilizam a mesma instalação. O Minehost mantém o Java do servidor separado do Launcher e do Java do sistema. Atualizar o Java do computador não troca a versão usada pelo Minehost.
+
+O MVP usa exclusivamente o modo gerenciado. Na GUI, consulte **Ambientes Java** para ver as versões e os mundos associados. Na CLI, use os comandos abaixo. O identificador `java-21` é um exemplo.
+
+| Comando | Finalidade |
+|---|---|
+| `minehost runtime list` | Listar instalações gerenciadas. |
+| `minehost runtime install java-21` | Preparar a versão antecipadamente. |
+| `minehost runtime verify` | Conferir as instalações locais. |
+| `minehost runtime update java-21` | Aplicar uma atualização de manutenção da mesma versão principal. |
+| `minehost runtime rollback java-21` | Reativar a versão anterior preservada. |
+| `minehost runtime cleanup` | Limpar instalações sem uso ou dependências. |
+
+Encerre a partida antes de atualizar ou reverter o Java em uso. A reversão do Java não restaura os arquivos do mundo. A seleção manual de Java externo está prevista para avaliação após o MVP.
 
 ## Selecionar um grupo
 

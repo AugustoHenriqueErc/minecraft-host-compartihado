@@ -19,6 +19,7 @@ Use este documento para discutir o que ainda falta definir antes de implementar 
 
 ## Evolução após o MVP
 
+- **D23 — Custom Runtime (pós-MVP).** Avaliar seleção manual de uma instalação Java externa por caminho local. Definir validação de compatibilidade e avisos sobre atualizações sob responsabilidade do usuário. Manter o modo gerenciado como padrão.
 - **D21 — Armazenamento delegado (alternativa B).** Implementar após o MVP a contribuição voluntária de outro membro disponível. Definir o protocolo e os critérios de seleção conforme o [plano de armazenamento](armazenamento-e-elegibilidade.md).
 - **D15 — Mods por mundo.** Definir carregadores, compatibilidade de versões, distribuição dos mods para clientes e servidor e recuperação do perfil. Manter o MVP em Java Vanilla.
 
@@ -26,11 +27,10 @@ Use este documento para discutir o que ainda falta definir antes de implementar 
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
-| D22 | Como disponibilizar Java e o JAR oficial para cada versão do jogo? | Avaliar detecção de instalações locais e download assistido pela GUI e CLI. Validar a origem e a compatibilidade antes de executar. |
 | D07 | Como expor a porta do jogo apenas pelo Tailscale? | Testar a vinculação ao endereço privado e o encaminhamento TCP privado para localhost. Escolher por sistema após verificar entrada pelo Tailscale e bloqueio pela LAN comum. |
 | D08 | Onde guardar credenciais e configurações locais? | Avaliar o cofre do sistema e arquivos com acesso restrito. Documentar como renovar o acesso sem apagar uma sessão pendente. Manter segredos fora do perfil compartilhado, dos logs e dos backups. |
 | D09 | Qual margem usar na estimativa de crescimento e no primeiro envio de mundos novos? | Medir o espaço necessário para baixar, extrair e preservar a cópia anterior. Definir limites de alerta no PC e no Drive e um procedimento manual de limpeza que preserve a revisão publicada. A exclusão automática está fora do MVP. |
-| D10 | Quais parâmetros usar na primeira partida? | Combinar versão do Minecraft Java, JAR oficial verificado e versão compatível do Java, modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
+| D10 | Quais parâmetros usar na primeira partida? | Combinar versão do Minecraft Java, modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
 
 ## Antes de distribuir
 
@@ -45,6 +45,8 @@ Use este documento para discutir o que ainda falta definir antes de implementar 
 **D02 — Supervisor (aprovada).** Processo nativo independente da CLI, com monitoramento, comandos administrativos e logs locais persistentes. A GUI do MVP incluirá um visualizador de logs.
 
 **D03 — Persistência local (aprovada).** Usar SQLite para o diário, catálogo local de revisões, sessões e eventos de rede e partida desde o MVP. Sem diário paralelo em JSON. A segurança após queda depende da durabilidade das gravações e da recuperação, além da saúde do hardware.
+
+**D22 — Managed Runtime (aprovada).** O Minehost instala e gerencia o Java privado e o JAR oficial no MVP. O perfil do mundo determina a versão principal do Java. Compartilhar instalações compatíveis entre mundos e permitir atualização de manutenção com reversão. Eclipse Temurin é a distribuição preferida, sujeita à validação nos sistemas suportados.
 
 **D06 — Execução nativa (aprovada).** Manter o Minehost em Go e executar o servidor Vanilla em um processo Java separado no Windows e no Fedora. Usar diretórios locais por grupo e mundo. Dispensar Docker, WSL2 e wrappers. A lógica de sessão permanece comum, com diferenças de processos e arquivos tratadas nos adaptadores.
 

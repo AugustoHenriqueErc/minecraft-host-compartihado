@@ -17,6 +17,7 @@ A troca desconecta os jogadores. A duração depende do tamanho do mundo e da co
 | Ambientes | Fedora Workstation 45 e Windows 10/11, com execução nativa em ambos. Validar versões compatíveis na instalação. |
 | Jogo | Minecraft Java Edition Vanilla, servidor dedicado, contas autenticadas, lista de acesso restrita. |
 | Configuração inicial | Solicitar versão exata do jogo, nomes dos jogadores, nome do mundo, memória por máquina e criação ou importação. Exigir aceite explícito da EULA por operador. |
+| Java gerenciado (D22) | Managed Runtime é o único modo do MVP. O Minehost provisiona Java e JAR oficial no Fedora e Windows. Seleção manual de Java externo fica para o pós-MVP (D23). |
 | Execução (D06 aprovada) | O supervisor em Go inicia o JAR oficial do Minecraft em processo Java separado, sem Docker ou WSL2. Usar diretório local próprio por grupo e mundo, versão fixa do jogo e Java compatível. |
 | Rede | Tailscale instalado nos PCs participantes e comunicação restrita ao grupo ativo. Porta TCP 25565 configurável. |
 | Persistência | Diretório de trabalho local e cópias completas versionadas em pasta privada compartilhada no Google Drive via rclone. |
@@ -86,7 +87,7 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 - **RF01** — Identificar cada operador por UID autenticado e cada instalação por UUID persistente. Usar contas individuais. Validar acesso dos operadores do grupo à mesma pasta do Drive pelo ID e ao mesmo grupo remoto por teste de leitura e escrita de objeto descartável.
   - Habilitar a Google Drive API no projeto do grupo e configurar a tela de consentimento para os operadores do grupo. Em cada PC, preencher `client_id` e `client_secret` do cliente próprio no rclone e definir `root_folder_id` com o ID da pasta compartilhada. Se faltar a configuração OAuth própria, interromper a configuração e orientar o operador.
   - Deixar o rclone gerenciar a autorização e a renovação dos tokens. Proteger o arquivo de configuração local e excluir segredos e tokens do repositório, dos logs, do perfil compartilhado e dos backups. Manter a autenticação do Firebase independente.
-- **RF02** — Verificar executável Java e compatibilidade com o JAR selecionado, rclone, Tailscale, acesso ao coordenador, espaço livre, versão e configuração. Não exigir que o PC do amigo esteja ligado. Testar conectividade entre pares quando ambos estiverem online.
+- **RF02** — Diagnosticar o runtime gerenciado e o JAR do perfil, indicando downloads necessários sem exigir Java global. Verificar o rclone, Tailscale, acesso ao coordenador, espaço livre, versão e configuração. Não exigir que o PC do amigo esteja ligado. Testar conectividade entre pares quando ambos estiverem online.
 - **RF03** — Na criação, reservar o grupo atomicamente antes de gerar ou importar dados. Criar a revisão inicial com servidor parado e validar a leitura remota. O segundo computador apenas adere ao grupo. Se a inicialização falhar, oferecer retomada sem criar outro mundo.
 - **RF04** — Compartilhar perfil de jogo versionado com versão, hash do JAR oficial e versão compatível do Java, nome da pasta do mundo, dificuldade, modo, whitelist e parâmetros comuns. Manter memória, caminhos, credenciais e IP específicos em cada PC. Recusar perfil incompatível antes de abrir o mundo.
 
@@ -132,6 +133,14 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 - **RF31** — Revalidar o saldo e reservar bytes antes de cada upload. Alertar sobre checkpoints atrasados e preservar capacidade para a publicação final. Em falha de publicação aplicar RF11. Não delegar uploads no MVP.
 
 - **RF32** — Resolver o executável Java para o perfil selecionado e verificar a origem e o hash do JAR antes de iniciar. Usar argumentos separados, sem shell, com memória definida localmente. Manter executáveis fora das revisões e ignorar scripts de inicialização importados. Aplicar as mesmas regras de sessão em ambos os sistemas. Se o supervisor perder o controle do processo, bloquear a partida duplicada e orientar a recuperação.
+
+### Java gerenciado (D22)
+
+- **RF33** — A partir da versão do Minecraft, determinar o JAR oficial e a versão principal compatível do Java. Selecionar pacote por sistema e arquitetura. Antes de iniciar o servidor, baixar os artefatos ausentes de fontes confiáveis, validar origem, integridade e compatibilidade em diretório temporário e ativar apenas instalações completas. Em falha, preservar a versão funcional e não recorrer ao Java global.
+- **RF34** — Executar pelo caminho absoluto privado e controlar as variáveis de ambiente do processo filho, inclusive opções de JVM herdadas. Não alterar PATH, JAVA_HOME, registro do Windows ou configuração do Launcher. Reutilizar runtimes e JARs compatíveis entre mundos, mantendo separados seus dados. Excluir os binários de checkpoints e revisões.
+- **RF35** — Registrar no SQLite distribuição, versão completa, sistema, arquitetura, caminho, hash e estado de verificação dos artefatos locais. Registrar por sessão a versão exata do Java e o JAR usados. O perfil compartilhado contém requisitos de compatibilidade, sem caminhos locais.
+- **RF36** — Oferecer atualizações de manutenção dentro da versão principal exigida. Instalar lado a lado, testar em ambiente isolado e só então ativar. Preservar a versão anterior para reversão. Bloquear atualização, reversão e limpeza de runtime em uso. Não trocar de versão principal automaticamente nem remover artefatos necessários a perfis, recuperação ou reversão.
+- **RF37** — Exibir na GUI o progresso da preparação automática, erros acionáveis, versões instaladas e mundos que as utilizam. Disponibilizar pela GUI e CLI as operações de listar, instalar, verificar, atualizar, reverter e limpar runtimes gerenciados. Usar os [comandos do guia](guia-minehost.md#gerenciar-o-java-do-servidor).
 
 ## 5. Protocolo de exclusividade e recuperação
 
@@ -224,6 +233,9 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA33 | Hospedar com outro PC desligado e tentar novamente sem cota própria com outro membro disponível. | A primeira sessão funciona com saldo suficiente. A segunda é bloqueada sem delegação nem exposição de dados pessoais. |
 | CA34 | No Windows e Fedora, iniciar pela GUI e encerrar pela CLI, alternar perfis Java e testar JAR adulterado, Java incompatível e PID reutilizado após falha do supervisor. | O jogo roda sem Docker ou WSL2. Recusar binários inválidos antes de abrir o mundo. Não assumir nem encerrar processo alheio. |
 | CA35 | Medir com o mesmo mundo e carga em cada sistema a duração dos ticks (p95 e p99), uso de memória e duração da captura, com e sem checkpoint. | Registrar resultados por plataforma e separar tempo de captura do tempo de compactação e envio. |
+| CA36 | Testar Fedora e Windows sem Java global, depois com PATH, JAVA_HOME e opções de JVM conflitantes. Alternar mundos com versões iguais e diferentes. | Cada sessão usa o runtime correto, reutiliza artefatos compatíveis e preserva o ambiente do usuário. |
+| CA37 | Interromper download, adulterar pacote e simular falha no teste de atualização. | Pacotes inválidos não são ativados. A instalação anterior e os mundos ficam intactos. |
+| CA38 | Exercitar gerenciamento na CLI e GUI, inclusive atualização durante partida, reversão e limpeza. | Runtime em uso permanece intacto. Após a partida, a atualização validada pode ser revertida. O histórico identifica a versão de cada sessão. |
 
 ## 8. Instruções de entrega ao Codex
 
@@ -231,7 +243,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, execução Java, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.
 3. Entregue fontes, exemplos sem segredos, CLI e GUI desktop, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos UIDs de cada grupo, configuração do Tailscale nos dois sentidos e primeira partida.
 4. Automatize testes unitários, integração com emulador e testes de arquivos temporários. Forneça roteiro manual reproduzível com dois PCs e mundo descartável. Não use o mundo real para validar falhas.
-5. Ao concluir, relacione CA01–CA35 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
+5. Ao concluir, relacione CA01–CA38 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
 
 **Definição de pronto** — A implementação deve demonstrar o ciclo completo de troca nos dois sentidos, a recusa de sessão concorrente e a recuperação de envio interrompido. Identificar explicitamente qualquer validação ainda pendente antes do uso com o mundo principal.
 
