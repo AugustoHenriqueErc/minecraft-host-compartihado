@@ -21,10 +21,10 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 |---|---|---|
 | D04 | Como autenticar os jogadores no Firebase? | Avaliar e-mail e senha ou login com Google. Testar a renovação e a revogação na CLI e definir como cadastrar os UIDs por grupo. O OAuth do rclone autoriza o Drive e continua independente. |
 | D25 | Como a CLI e a GUI se comunicam com o supervisor local ([SEC06](riscos-seguranca.md#sec06))? | Comparar HTTP autenticado em loopback com Unix domain sockets no Fedora e named pipes no Windows. Validar autenticação, permissões por usuário e vínculo com a sessão após reinício. Avaliar separadamente o canal do auxiliar da JVM (D24). |
-| D05 | Como confirmar que o servidor está pronto e que salvou o mundo ao parar? | Definir os sinais do processo, dos registros e dos comandos administrativos que confirmam cada etapa. Testar inicialização lenta, falha de gravação e tempo limite. Na dúvida, preservar a reserva e os arquivos. |
 
 ## Evolução após o MVP
 
+- **D05 — Evolução.** Adicionar versões gradualmente após validação e avaliar prazos por inatividade e progresso com limite absoluto.
 - **SEC05 — Proteção avançada.** Avaliar recuperação automática do controle do Java após perda do auxiliar ou de todos os processos de gerenciamento.
 - **SEC03 — Dispositivos comprometidos.** Avaliar controles adicionais de detecção e revogação após o MVP.
 - **D23 — Custom Runtime (pós-MVP).** Avaliar seleção manual de uma instalação Java externa por caminho local. Definir validação de compatibilidade e avisos sobre atualizações sob responsabilidade do usuário. Manter o modo gerenciado como padrão.
@@ -38,7 +38,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 | D07 | Como expor a porta do jogo apenas pelo Tailscale? | Testar a vinculação ao endereço privado e o encaminhamento TCP privado para localhost. Escolher por sistema após verificar entrada pelo Tailscale e bloqueio pela LAN comum. |
 | D08 | Onde guardar credenciais e configurações locais? | Avaliar o cofre do sistema e arquivos com acesso restrito. Documentar como renovar o acesso sem apagar uma sessão pendente. Manter segredos fora do perfil compartilhado, dos logs e dos backups. |
 | D09 | Qual margem usar na estimativa de crescimento e no primeiro envio de mundos novos? | Medir o espaço necessário para baixar, extrair e preservar a cópia anterior. Definir limites de alerta no PC e no Drive e um procedimento manual de limpeza que preserve a revisão publicada. A exclusão automática está fora do MVP. |
-| D10 | Quais parâmetros usar na primeira partida? | Combinar versão do Minecraft Java, modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
+| D10 | Quais parâmetros usar na primeira partida? | Para a Java Edition 26.4, combinar modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
 
 ## Antes de distribuir
 
@@ -58,6 +58,8 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D06 — Execução nativa (aprovada).** Manter o Minehost em Go e executar o servidor Vanilla em um processo Java separado no Windows e no Fedora. Usar diretórios locais por grupo e mundo. Dispensar Docker, WSL2 e wrappers. A lógica de sessão permanece comum, com diferenças de processos e arquivos tratadas nos adaptadores.
 
+**D05 — Ciclo de vida do servidor (aprovada).** Confirmar prontidão por processo, logs, console e Server List Ping. Validar salvamento e parada por evidências combinadas, com prazos configuráveis por PC. O MVP começa exclusivamente com Minecraft Java Edition 26.4 Vanilla. Validar cada versão antes de ampliar o suporte. Ver RF07, RF09, RF22 e RF41–RF43 na [especificação](especificacao-minecraft-host-compartilhado.md).
+
 **D13 — Vários mundos (aprovada).** Gerenciar vários mundos Java Vanilla com versões próprias e hospedar um por vez. Cada mundo tem perfil, arquivos e histórico isolados.
 
 **D12 — Ciclo de vida (aprovada).** Um processo por PC reúne dois supervisores lógicos. Rede (`n-supervisor`) acompanha a conectividade enquanto o Minehost está em uso. Partida (`s-supervisor`) gerencia a hospedagem local até a publicação ou recuperação segura. A separação permite acompanhar a rede entre partidas e distinguir falhas de conexão de problemas no servidor. Ver [comandos e requisitos](especificacao-minecraft-host-compartilhado.md#administração-local-obrigatória-na-cli).
@@ -72,7 +74,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **Armazenamento (D19, parte aprovada).** Usar uma pasta privada do Meu Drive por grupo e OAuth individual para hosts confiáveis. Aceitar que os arquivos podem ter proprietários e cotas diferentes. Drive compartilhado institucional dispensável.
 
-**D24 — Controle do Java (opção B aprovada).** Um auxiliar local mantém o console e os logs do Java com RCON desligado. O MVP adota tolerância intermediária a falhas. A partida continua durante falhas isoladas do supervisor. Se o controle não puder ser recuperado, orientar recuperação assistida e admitir parada controlada em último caso, desde que seja seguro comandar a sessão. A confirmação do salvamento (D05) e o transporte local (D25) seguem em aberto.
+**D24 — Controle do Java (opção B aprovada).** Um auxiliar local mantém o console e os logs do Java com RCON desligado. O MVP adota tolerância intermediária a falhas. A partida continua durante falhas isoladas do supervisor. Se o controle não puder ser recuperado, orientar recuperação assistida e admitir parada controlada em último caso, desde que seja seguro comandar a sessão. O transporte local (D25) segue em aberto.
 
 **D20 — Elegibilidade (alternativa A aprovada).** O host usa a própria conta. Exigir papel autorizado, recursos locais e capacidade disponível após cotas global e por grupo, reserva pessoal e uploads pendentes. Ver [política de armazenamento](armazenamento-e-elegibilidade.md).
 

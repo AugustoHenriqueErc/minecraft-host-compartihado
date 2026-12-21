@@ -30,7 +30,7 @@ Registro de decisões de projeto, atualizado em 21/12/2026. Os cenários abaixo 
 | [SEC02](#sec02) | Membro de outro grupo alcança o jogo do grupo ativo. | P0 · D07 e D19 abertas | Testar grupos distintos no mesmo PC. Verificar separadamente alcance TCP e admissão pela whitelist. Avaliar portas distintas e políticas Tailscale sem regras amplas conflitantes. |
 | [SEC03](#sec03) | Um dispositivo autorizado perdido ou comprometido conserva acesso. | P1 · Fora do MVP por decisão de escopo | Após o MVP, avaliar inventário, revisão de dispositivos, alertas e revogação coordenada. Manter os controles normais de associação e saída de membros (D18 e D19). |
 | [SEC04](#sec04) | O Java executado com a conta do host pode alcançar arquivos pessoais. | Isolamento adicional descartado. Risco residual comunicado no MVP (D06, D22, RF38). | Conferir aviso e recomendações nos dois sistemas (CA39). Manter as verificações de origem e integridade já previstas. |
-| [SEC05](#sec05) | Acesso indevido ao console administrativo ou perda de controle do Java após falha. | P0 · D24 aprovada, D05 aberta | Validar reinício, queda inesperada, salvamento e ausência de exposição administrativa (CA16, CA25 e CA40). Ver análise abaixo. |
+| [SEC05](#sec05) | Acesso indevido ao console administrativo ou perda de controle do Java após falha. | P0 · D24 e D05 aprovadas | Validar reinício, queda inesperada, salvamento e ausência de exposição administrativa (CA16, CA25 e CA40–CA42). Ver análise abaixo. |
 | [SEC06](#sec06) | Outro usuário ou dispositivo envia comandos ao supervisor. | P0 · D02, D08 e D25 | Verificar autenticação local, rejeição de conexões externas e de chamadas sem credencial. Não aceitar execução arbitrária de comandos. |
 | [SEC07](#sec07) | Uma queda do Tailscale é confundida com fim de sessão. | P1 · D12 aprovada, comportamento de reconexão na D07 | Simular desconexão e retorno com endereço alterado. Preservar reserva e progresso, informar degradação e impedir segunda hospedagem (CA19). |
 | [SEC08](#sec08) | Exaustão de memória, disco ou CPU interrompe a partida ou publicação. | P1 · D09, D20 e D26 | Medir o processo inteiro, além do heap. Testar espaço insuficiente e sobreposição de checkpoints (CA24, CA32 e CA35). |
@@ -116,7 +116,7 @@ Se uma estratégia exigir suspender o salvamento automático, a falha mais grave
 
 **Proteção do auxiliar no MVP.** Registrar a intenção antes de suspender o salvamento. Armar um temporizador independente do supervisor e limitar a suspensão à captura local. Quando a captura terminar, falhar ou exceder o prazo, solicitar e confirmar a retomada. Se a proteção for acionada antes do fim da cópia, invalidar a captura. Só compactar e enviar uma cópia isolada e consistente. O auxiliar também pode falhar, portanto o ensaio deve incluir a perda dele.
 
-**Questão para D05.** Para cada versão suportada, definir qual evidência demonstra gravação completa e retomada do salvamento. Uma mensagem antiga nos logs ou o envio bem-sucedido de um comando não confirma seu efeito na sessão atual.
+**D05 aprovada, validação pendente.** Começar pela 26.4. Conferir respostas do console da operação atual, logs de gravação e integridade da cópia. Testar também a confirmação de retomada do salvamento e a rejeição de mensagens de chat. Uma mensagem antiga nos logs ou o envio bem-sucedido de um comando não confirma seu efeito na sessão atual.
 
 ### Ensaios pendentes da D24 aprovada
 

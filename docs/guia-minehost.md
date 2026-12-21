@@ -32,7 +32,7 @@ Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.
 
 ### Preparar cada PC
 
-1. No Fedora ou Windows, use o Minehost nativo. Escolha a versão do Minecraft ao criar o mundo. O Minehost prepara o Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server). O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
+1. No Fedora ou Windows, use o Minehost nativo. No MVP, use Minecraft Java Edition 26.4 Vanilla no servidor e nos clientes. Outras versões serão adicionadas após validação. O Minehost prepara o Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server). O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
 2. Instale o rclone e o Tailscale. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
 3. Execute `rclone config` e configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
 4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No primeiro PC, escolha criar o grupo. No segundo, entre no grupo existente. Cada jogador usa sua conta do Firebase e precisa ler e aceitar a EULA do Minecraft para hospedar.
@@ -97,7 +97,7 @@ Execute `minehost status` e confira se existe uma revisão publicada e o estado 
 
 ## Alternar entre mundos
 
-Cada mundo tem versão, modo e histórico próprios. Por exemplo, configure `criativo_amigos_MPMG` em modo criativo e `hardcore_amigos_faculdade` com hardcore ativado. Os dois podem usar versões diferentes do Minecraft Java Vanilla.
+Cada mundo tem versão, modo e histórico próprios. Por exemplo, configure `criativo_amigos_MPMG` em modo criativo e `hardcore_amigos_faculdade` com hardcore ativado. No MVP, ambos usam a versão 26.4.
 
 1. Encerre a partida com `minehost stop` no host e aguarde a publicação. Se houver envio pendente, resolva-o antes da troca.
 2. Execute `minehost world list` e confira o ID e a versão do mundo desejado.
@@ -151,6 +151,8 @@ Use `minehost supervisor status` para identificar o processo, `minehost supervis
 Na interface gráfica do MVP, abra **Rede** para ver quem está acessível e **Partida** para ver quem hospeda e qual revisão está publicada. Em cada painel, **Ver logs** abre a aba correspondente. Use **Todos** para correlacionar eventos e **Minecraft** para ler as mensagens do jogo. Você poderá pesquisar, filtrar por gravidade, pausar a rolagem e copiar erros.
 
 ## Se algo der errado
+
+Os prazos de inicialização, comandos, salvamento, captura e parada são configuráveis por PC. Se o prazo expirar, consulte o diagnóstico antes de tentar novamente. Aguarde a confirmação de que a partida está disponível antes de compartilhar o endereço.
 
 Se apenas o supervisor cair, o auxiliar local mantém o servidor e os jogadores conectados. Ao reabrir o Minehost, consulte `minehost status` e confirme que o supervisor recuperou o controle da mesma partida.
 
