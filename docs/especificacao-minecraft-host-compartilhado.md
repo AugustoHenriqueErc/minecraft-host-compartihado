@@ -15,16 +15,23 @@ A troca desconecta os jogadores. A duração depende do tamanho do mundo e da co
 | Tema | Decisão para o MVP |
 |---|---|
 | Ambientes | Fedora Workstation 45 com Docker Engine e Compose v2. Windows 10/11 com Docker Desktop em modo Linux e WSL2. Validar versões compatíveis na instalação. |
-| Jogo | Minecraft Java Edition Vanilla, servidor dedicado, duas contas autenticadas, lista de acesso restrita. |
+| Jogo | Minecraft Java Edition Vanilla, servidor dedicado, contas autenticadas, lista de acesso restrita. |
 | Configuração inicial | Solicitar versão exata do jogo, nomes dos jogadores, nome do mundo, memória por máquina e criação ou importação. Exigir aceite explícito da EULA por operador. |
 | Execução | Docker Compose com imagem itzg/minecraft-server fixada por digest e Java compatível. Fixar também a versão do jogo. |
-| Rede | Tailscale instalado nos dois PCs e comunicação autorizada nos dois sentidos. Porta TCP 25565 configurável. |
+| Rede | Tailscale instalado nos PCs participantes e comunicação restrita ao grupo ativo. Porta TCP 25565 configurável. |
 | Persistência | Diretório de trabalho local e cópias completas versionadas em pasta privada compartilhada no Google Drive via rclone. |
 | Autenticação do Drive (decidida) | Usar OAuth 2.0 com um único cliente de aplicativo para computador criado no projeto Google Cloud do grupo, no Standard Tier gratuito. Cada operador autoriza sua conta Google individualmente. Desativar o uso do cliente padrão do rclone. |
+| Persistência local (D03) | SQLite local para diário, catálogo de revisões, sessões e eventos. Sem arquivos JSON para esses dados. JSON Lines permanece restrito aos logs técnicos. |
+| Acesso aos dados (D14) | GORM no adaptador SQLite com migrations versionadas. Driver inicial em Go puro `github.com/glebarez/sqlite`, sujeito a testes de compatibilidade e durabilidade. |
+| Checkpoints (D16) | Cópias remotas a cada 15 minutos de partida no MVP. Preservar a publicação final após parada segura. |
+| Permissões (D18) | [Matriz de permissões](matriz-permissoes.md) com papéis exclusivamente por grupo, sem exceções por mundo. A hospedagem temporária não altera o papel do membro. |
+| Grupos (D17) | Cada grupo tem seus próprios membros, permissões, mundos e pasta privada no Drive. |
+| Mundos (D13) | Vários mundos Vanilla por grupo, com versões independentes. Uma hospedagem por grupo e no máximo uma por instalação. Mods em avaliação após o MVP (D15). |
 | Coordenação | Firebase Realtime Database via REST com Firebase Authentication. Dependência adicional proposta para exclusão mútua entre computadores. |
 | Arquitetura (D01 aprovada) | Monólito modular em Go com arquitetura hexagonal. O núcleo define os casos de uso, as regras de sessão e as portas. Adaptadores implementam as integrações com Firebase, Docker, rclone e Tailscale. |
 | Supervisor (D02 aprovada) | Processo nativo independente, iniciado pelo mesmo executável Go, com tarefas concorrentes em goroutines e comunicação local autenticada. Um processo por PC reúne Rede e Partida com ciclos independentes (D12 aprovada). |
 | Interfaces | A CLI é um adaptador de entrada independente, com binários para Linux e Windows e atalhos em Bash e PowerShell. Uma futura interface gráfica usará os mesmos casos de uso. O escopo além dos painéis de Rede e Partida e do visualizador de logs, a tecnologia e o momento de entrega seguem em aberto na [D11](decisoes-pendentes.md). |
+| Elegibilidade (D20) | [Alternativa A](armazenamento-e-elegibilidade.md) no MVP. Cada host usa a própria conta. Armazenamento delegado (D21) fica para depois do MVP. |
 | Custos | Evitar servidor pago permanente. Documentar limites e cotas de armazenamento e serviços. Não ativar cobrança automaticamente. |
 
 **Fora do MVP** — Bedrock, mods, plugins, troca sem desconexão, hospedagem 24 horas, fusão de mundos divergentes, painel web e sincronização contínua dos arquivos em uso. Não converter automaticamente mundos single-player. A importação inicial aceita a pasta de um servidor Java Vanilla compatível já encerrado.
@@ -35,11 +42,15 @@ Usar o nome provisório `minehost`. Os exemplos representam a interface a implem
 
 | Comando | Comportamento obrigatório |
 |---|---|
+| `minehost group list` / `minehost group select ID` | Listar grupos autorizados e selecionar o contexto local. Mostrar o grupo e o mundo antes de qualquer alteração. |
 | `minehost setup` | Configura a máquina e autentica o operador. Permite criar o grupo ou entrar em um grupo existente. |
 | `minehost doctor` | Testa dependências, permissões, conectividade, espaço e porta. Informa como corrigir cada falha. |
-| `minehost init --new` ou `minehost init --from DIRETORIO` | Inicializa o mundo uma única vez. Recusa substituir um grupo inicializado. |
+| `minehost init --new` ou `minehost init --from DIRETORIO` | Inicializa o mundo uma única vez. Recusa substituir um mundo inicializado. |
 | `minehost status` | Exibe estado remoto, host, endereço, revisão publicada, horário e pendências locais. Distingue indisponibilidade de servidor livre. |
-| `minehost start` | Reserva o mundo, baixa a revisão publicada, valida, inicia e informa o endereço após o servidor ficar pronto. |
+| `minehost world list` / `minehost world select ID` | Listar mundos, modos, versões e revisão atual ou selecionar um mundo localmente. |
+| `minehost storage status` / `minehost storage usage --world ID` | Consultar saldos pessoais, consumo por grupo e utilização por mundo. |
+| `minehost storage quota set VALOR [--group ID]` / `minehost storage reserve set VALOR` | Ajustar limite global ou contribuição por grupo e reserva mínima pessoal. |
+| `minehost start` | Confirma elegibilidade, reserva o mundo, baixa a revisão publicada, valida, inicia e informa o endereço após o servidor ficar pronto. |
 | `minehost join` | Exibe o endereço do host ativo para usar em Multiplayer → Conexão direta. Não abre outro servidor. |
 | `minehost stop` | Avisa os jogadores, encerra, envia, verifica, publica e libera. Só o host atual pode executar. |
 | `minehost retry` | Retoma publicação interrompida sem reiniciar o jogo ou substituir dados novos. |
@@ -72,8 +83,8 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 
 ### Instalação e primeiro uso
 
-- **RF01** — Identificar cada operador por UID autenticado e cada instalação por UUID persistente. Usar contas individuais. Validar acesso de ambos à mesma pasta do Drive pelo ID e ao mesmo grupo remoto por teste de leitura e escrita de objeto descartável.
-  - Habilitar a Google Drive API no projeto do grupo e configurar a tela de consentimento para os dois operadores. Em cada PC, preencher `client_id` e `client_secret` do cliente próprio no rclone e definir `root_folder_id` com o ID da pasta compartilhada. Se faltar a configuração OAuth própria, interromper a configuração e orientar o operador.
+- **RF01** — Identificar cada operador por UID autenticado e cada instalação por UUID persistente. Usar contas individuais. Validar acesso dos operadores do grupo à mesma pasta do Drive pelo ID e ao mesmo grupo remoto por teste de leitura e escrita de objeto descartável.
+  - Habilitar a Google Drive API no projeto do grupo e configurar a tela de consentimento para os operadores do grupo. Em cada PC, preencher `client_id` e `client_secret` do cliente próprio no rclone e definir `root_folder_id` com o ID da pasta compartilhada. Se faltar a configuração OAuth própria, interromper a configuração e orientar o operador.
   - Deixar o rclone gerenciar a autorização e a renovação dos tokens. Proteger o arquivo de configuração local e excluir segredos e tokens do repositório, dos logs, do perfil compartilhado e dos backups. Manter a autenticação do Firebase independente.
 - **RF02** — Verificar Docker, Compose, rclone, Tailscale, acesso ao coordenador, espaço livre, versão e configuração. Não exigir que o PC do amigo esteja ligado. Testar conectividade entre pares quando ambos estiverem online.
 - **RF03** — Na criação, reservar o grupo atomicamente antes de gerar ou importar dados. Criar a revisão inicial com servidor parado e validar a leitura remota. O segundo computador apenas adere ao grupo. Se a inicialização falhar, oferecer retomada sem criar outro mundo.
@@ -81,10 +92,10 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 
 ### Sessões
 
-- **RF05** — Antes de iniciar, verificar pendências locais e adquirir reserva exclusiva conforme seção 5. Se ocupado, informar o host e sair. Não iniciar com dados em cache se o estado remoto estiver inacessível.
+- **RF05** — Antes de iniciar, verificar pendências locais e elegibilidade conforme RF29–RF31 antes de adquirir reserva exclusiva conforme seção 5. Se ocupado, informar o host e sair. Não iniciar com dados em cache se o estado remoto estiver inacessível.
 - **RF06** — Baixar a revisão indicada pelo coordenador para diretório temporário. Validar tamanho, SHA-256, formato, identidade do mundo, espaço para extração e presença de level.dat. Preservar a cópia local anterior até concluir a substituição. Nunca gerar um mundo vazio em resposta a erro de leitura.
 - **RF07** — Executar o servidor sobre dados locais. Aguardar verificação de prontidão com prazo configurável. Publicar o endereço Tailscale somente após confirmação. Distinguir container em execução de servidor pronto. Se o jogo já puder ter escrito dados, conservar a reserva em caso de erro.
-- **RF08** — Permitir entrada de ambos, inclusive do próprio host. Fechar o cliente ou terminal não encerra a sessão. Desativar reinício automático do container após reboot e impedir dois comandos locais concorrentes.
+- **RF08** — Permitir entrada dos jogadores autorizados, inclusive do próprio host. Fechar o cliente ou terminal não encerra a sessão. Desativar reinício automático do container após reboot e impedir dois comandos locais concorrentes.
 - **RF09** — No encerramento, avisar no chat com antecedência configurável, solicitar gravação completa e parada normal. Confirmar pelo processo e registros que o salvamento terminou. Em timeout, queda ou encerramento forçado, sinalizar recuperação e preservar arquivos. Nunca publicar automaticamente uma parada duvidosa.
 - **RF10** — Com o servidor parado, criar arquivo único por sessão, calcular SHA-256, enviar para caminho exclusivo, reler o conteúdo remoto e comparar tamanho e hash. Só então atualizar a revisão e liberar o grupo na mesma operação condicional. Mostrar progresso por etapa e confirmar quando for seguro desligar.
 - **RF11** — Preservar dados e reserva se faltar rede, espaço, cota ou autorização. Permitir repetir a operação após corrigir a causa. Se a resposta da publicação se perder, consultar o histórico pelo ID da sessão antes de reenviar.
@@ -99,6 +110,27 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 - **RF16** — Iniciar Rede em qualquer PC por solicitação explícita, ao abrir a GUI ou ao iniciar uma hospedagem. Monitorar Tailscale, pares e disponibilidade do Firebase. Marcar dados desatualizados em caso de desconexão. A presença de um participante nunca concede ou libera reserva. O monitoramento solicitado explicitamente permanece até `minehost n-supervisor stop`.
 - **RF17** — Ativar Partida com `minehost start` antes da reserva. Ao executar `minehost stop`, concluir salvamento, verificação, publicação e liberação antes de encerrar o gerenciamento normal. Em falha, manter a pendência recuperável e a reserva. No novo host, iniciar outra sessão somente após reserva válida. Fechar uma janela ou parar Rede não cancela Partida. Encerrar o processo quando não houver monitoramento solicitado, GUI aberta, sessão ou operação pendente. Comandos de leitura não mantêm o processo ativo.
 
+### Persistência e mundos
+
+- **RF18** — Usar como referência um `minehost.db` por instalação e perfil do sistema, compartilhado pelos supervisores. Separar grupos, mundos, sessões, operações, etapas e revisões por IDs estáveis. Incluir `session_events` (início, parada, publicação, falha e recuperação) e `network_events` (mudanças de conectividade e disponibilidade) no MVP, com horário UTC e origem. Permitir eventos de rede sem partida. Não persistir segredos. O catálogo local pode ser reconstruído a partir do Firebase, o diário pendente deve ser preservado.
+- **RF19** — Persistir intenção antes de cada efeito crítico e resultado após confirmação, em transações curtas. Não aguardar rede ou Docker dentro da transação. Após queda, conferir diário, arquivos, container, reserva e publicação por ID antes de retomar. Em erro de E/S ou corrupção, bloquear novas operações de escrita no mundo, preservar banco, arquivos auxiliares e dados locais, orientar recuperação e nunca liberar automaticamente a reserva.
+- **RF20** — Identificar cada mundo por `worldId` estável. Isolar diretório, perfil, versão exata do Minecraft, Java compatível, imagem por digest, modo, opção hardcore, revisões e objetos no Drive. Rejeitar seleção ambígua, versão incompatível ou troca durante sessão ou pendência. Vincular retomada e restauração ao mundo original. O segundo PC seleciona o mundo existente sem repetir a criação.
+
+- **RF21** — O supervisor de Partida agenda checkpoints aos 15, 30, 45 minutos e assim por diante desde a entrada em RUNNING. Serializar com parada e recuperação. Se o anterior continuar ativo, registrar o atraso e não acumular tarefas. Dar prioridade ao encerramento seguro.
+- **RF22** — Registrar a operação no diário e obter uma cópia local consistente para a versão do servidor. Confirmar gravação completa e estabilizar todos os arquivos incluídos antes de copiá-los. Garantir a retomada do salvamento automático mesmo em erro, com verificação após queda do supervisor. Se não houver garantia de consistência, descartar a tentativa, alertar e preservar a última cópia válida. Compactar e enviar somente a cópia isolada.
+- **RF23** — Gravar cada checkpoint em objeto exclusivo na pasta do grupo sob `worlds/{worldId}/checkpoints/{sessionId}/{uuid}.zip`. Reler e validar tamanho e SHA-256 antes de registrar metadados no SQLite e em `/groups/{groupId}/checkpoints/{worldId}/{sessionId}/{uuid}` no Firebase. Exigir titularidade e geração válidas, registrar revisão base, versão do perfil e horário da captura. Nunca alterar a revisão oficial nem liberar a reserva nessa etapa. Exibir no status o horário da última cópia remota verificada, alertas e atrasos.
+- **RF24** — Em `minehost recover`, comparar progresso local, revisão oficial e checkpoints verificados da sessão interrompida. Após confirmar o fim da execução anterior e obter autorização exclusiva, conferir linhagem, perfil, integridade e conteúdo antes de oferecer restauração explícita como nova revisão. Preservar os dados divergentes e impedir uso de cópia obsoleta sobre revisão mais nova.
+- **RF25** — Aplicar `groupId` em toda consulta, caminho e operação, inclusive no SQLite, no cache e nos logs exibidos por grupo. Usar pasta e configuração do rclone específicas por grupo. Validar permissões no Firebase por ação, inclusive leitura de checkpoints. Alinhar compartilhamento no Drive, acesso Tailscale e whitelist ao grupo ativo. Ao trocar de grupo, limpar a seleção de mundo. Bloquear a troca durante hospedagem ou pendência local. Revogar acessos externos separadamente e documentar que cópias já baixadas podem permanecer nos PCs.
+
+- **RF26** — O criador recebe o papel OWNER. OWNER e ADMIN podem promover membros a ADMIN. Somente OWNER pode remover ou rebaixar um ADMIN. OWNER, ADMIN e OPERATOR podem hospedar mediante reserva válida. OPERATOR não administra membros. PLAYER pode jogar sem acesso aos backups, sem rclone e sem autorizar o Drive. Aplicar RF01 e as verificações de hospedagem de RF02 apenas a quem hospeda. A autorização para jogar vale em todos os mundos do grupo, independentemente do perfil salvo no backup.
+- **RF27** — Validar papéis no Firebase com a identidade autenticada e as permissões anteriores à operação. Impedir autopromoção, alteração indireta de papéis por escrita no grupo inteiro e acesso cruzado. A mudança de papel não libera a reserva. A aplicação deve distinguir alteração no Firebase de conclusão verificada nos serviços externos.
+
+- **RF28** — Confiar nos membros habilitados a hospedar. Suportar pasta privada do Meu Drive com editores individuais, sem exigir Drive compartilhado institucional. Verificar acesso entre contas e espaço da conta que envia. Indicar cota desconhecida quando necessário. Não presumir propriedade centralizada, exclusão definitiva ou espaço recuperado pela simples remoção de um arquivo da pasta.
+
+- **RF29** — Aplicar a [política de cotas](armazenamento-e-elegibilidade.md) por conta e grupo. Só o titular altera limites. Preservar a privacidade das contas e registrar objetos, proprietários e reservas de bytes no SQLite.
+- **RF30** — Exibir elegibilidade por mundo no diagnóstico e revalidar antes da reserva de hospedagem. Conferir papel, recursos locais, acesso e saldo efetivo para checkpoint e publicação. Bloquear o início se a capacidade for insuficiente ou desconhecida, indicando a causa. Preservar acesso ao jogo.
+- **RF31** — Revalidar o saldo e reservar bytes antes de cada upload. Alertar sobre checkpoints atrasados e preservar capacidade para a publicação final. Em falha de publicação aplicar RF11. Não delegar uploads no MVP.
+
 ## 5. Protocolo de exclusividade e recuperação
 
 **Regra central** — Apenas uma sessão autorizada pode escrever no mundo. O Drive armazena os arquivos. A autorização vem de uma única transação no coordenador. Consultar uma pasta e depois criar um arquivo chamado lock permite corrida entre dois computadores.
@@ -111,38 +143,45 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
   "generation": 4,
   "phase": "FREE",
   "session": null,
-  "head": "r1",
-  "history": {
-    "r1": {
-      "parent": null,
-      "sessionId": "uuid-da-sessao",
-      "object": "snapshots/uuid-da-sessao.zip",
-      "sha256": "substituir-por-64-digitos-hexadecimais",
-      "bytes": 123456,
-      "profileHash": "sha256-do-perfil",
-      "ownerUid": "uid-do-autor",
-      "publishedAt": "2026-12-20T22:00:00Z"
+  "worlds": {
+    "w1": {
+      "name": "criativo_amigos_MPMG",
+      "head": "r1",
+      "history": {
+        "r1": {
+          "parent": null,
+          "sessionId": "uuid-da-sessao",
+          "object": "worlds/w1/snapshots/uuid-da-sessao.zip",
+          "sha256": "substituir-por-64-digitos-hexadecimais",
+          "bytes": 123456,
+          "profileHash": "sha256-do-perfil",
+          "ownerUid": "uid-do-autor",
+          "publishedAt": "2026-12-20T22:00:00Z"
+        }
+      }
     }
   }
 }
 ```
 
-1. Ler o nó com `X-Firebase-ETag: true`. Para iniciar, exigir FREE e revisão válida. Para criar, exigir nó ausente. Gravar a nova representação com `PUT` e `If-Match` usando o ETag recebido. HTTP 412 significa concorrência. Reler e reavaliar sem sobrescrever o vencedor.
-2. Registrar na reserva o UID, ID da máquina, ID aleatório da sessão, revisão base, finalidade e horário. Incrementar generation a cada alteração. Manter diário local persistente antes de efeitos externos. Em resposta incerta, reler e conferir a identidade da operação.
+1. Ler o nó com `X-Firebase-ETag: true`. Para iniciar, exigir FREE e revisão válida. Para o primeiro mundo, admitir grupo ausente. Em grupo existente, exigir FREE e ausência do mundo solicitado. Proteger contra criação duplicada por nome no grupo. Preservar os outros mundos. Gravar a nova representação com `PUT` e `If-Match` usando o ETag recebido. HTTP 412 significa concorrência. Reler e reavaliar sem sobrescrever o vencedor.
+2. Manter a reserva no nível do grupo. Toda referência a head e histórico corresponde a `worlds/{worldId}`. Registrar na reserva o worldId, UID, ID da máquina, ID aleatório da sessão, revisão base, finalidade e horário. Incrementar generation a cada alteração. Manter diário local persistente antes de efeitos externos. Em resposta incerta, reler e conferir a identidade da operação.
 3. Fluxo normal de estados: FREE → PREPARING → RUNNING → STOPPING → UPLOADING → FREE. Inicialização e restauração podem ir de PREPARING para UPLOADING. Falhas após possíveis escritas exigem RECOVERY ou a manutenção da reserva existente se a rede cair.
 4. Em cada mudança, conferir sessão, proprietário, geração esperada e revisão base. Publicar histórico, novo head e liberação juntos no mesmo PUT condicional. Um cliente antigo jamais deve avançar o head após perder a reserva. Se falhar antes de iniciar qualquer processo de jogo, cancelar a reserva condicionalmente sem alterar o head.
 5. Não liberar por tempo, ausência de ping ou Tailscale offline. Um PC isolado ainda pode estar executando o jogo. Se o coordenador ficar indisponível durante a partida, permitir parada local segura, manter pendência e impedir nova hospedagem até reconciliação.
 6. Após queda, preferir recuperação no PC original. Verificar container, diário e arquivos, fazer cópia de segurança e orientar validação do mundo antes de publicar. Se o PC estiver perdido, o outro operador deve confirmar que a execução antiga cessou e reconhecer a possível perda de progresso antes de invalidar a sessão por operação condicional auditada. Sem confirmação, manter bloqueio. Ao retornar, o antigo host deve isolar dados divergentes sem publicá-los.
-7. Aplicar regras Firebase com acesso negado por padrão e apenas dois UIDs autorizados, cadastrados fora do estado mutável. Proteger histórico, titularidade, avanço de geração e transições. Restringir a recuperação excepcional a operador autorizado e registrar motivo, UID e sessão anterior. Testar regras no emulador. O modelo pressupõe amigos confiáveis usando a CLI. A coordenação não impede que alguém rode uma cópia manualmente.
+7. Aplicar regras Firebase com acesso negado por padrão e permissões por grupo, ação e UIDs autorizados, cadastrados fora do estado mutável. Proteger histórico, titularidade, avanço de geração e transições. Restringir a recuperação excepcional a operador autorizado e registrar motivo, UID e sessão anterior. Testar regras no emulador. O modelo pressupõe amigos confiáveis usando a CLI. A coordenação não impede que alguém rode uma cópia manualmente.
 
 ## 6. Dados, rede e segurança
 
 - **RNF01** — Incluir a pasta completa do mundo, dimensões, entidades, regiões, playerdata, advancements, stats, datapacks e configurações compartilhadas necessárias. Usar lista explícita de arquivos permitidos. Excluir credenciais, logs, caches, binários, configurações locais e segredos de RCON. Validar inventários por UUID.
 - **RNF02** — Usar arquivos ZIP com suporte a ZIP64, extração segura e limites de expansão. Recusar caminhos absolutos, travessia de diretórios, links, nomes incompatíveis e colisões de maiúsculas/minúsculas. Usar diretórios temporários no mesmo sistema de arquivos e registrar etapas para recuperação após falha.
 - **RNF03** — Usar rclone para copiar objetos individuais. Nunca executar sync destrutivo sobre dados ativos. Não sobrescrever objetos existentes. Se uma tentativa deixou um arquivo incompleto, usar outro UUID e registrar apenas o objeto verificado. Não escolher a versão por data do arquivo.
-- **RNF04** — Publicar a porta do jogo somente na interface privada apropriada ou por encaminhamento TCP privado do Tailscale para localhost. Testar nos dois sistemas. Restringir a comunicação aos dois PCs, sem encaminhar portas no roteador. Não expor RCON, Docker ou outros serviços. Manter online-mode e whitelist ativos.
+- **RNF04** — Publicar a porta do jogo somente na interface privada apropriada ou por encaminhamento TCP privado do Tailscale para localhost. Testar nos dois sistemas. Restringir a comunicação aos PCs autorizados do grupo ativo, sem encaminhar portas no roteador. Não expor RCON, Docker ou outros serviços. Manter online-mode e whitelist ativos.
 - **RNF05** — Proteger tokens no armazenamento seguro do sistema ou em arquivos locais de acesso restrito. Redigir logs sem segredos ou URLs autenticadas. Não distribuir chaves administrativas. Oferecer renovação de autenticação sem perda do estado local.
 - **RNF06** — Documentar SELinux no Fedora e volumes Linux no WSL2. Evitar depender de permissões POSIX em volumes Windows. Registrar horários em UTC e exibir datas locais. Medir duração, bytes e etapa de cada transferência. Aceitar caminhos com espaços e acentos.
+
+- **RNF07** — Avaliar SQLite local com WAL, `synchronous=FULL`, chaves estrangeiras por conexão, escritas serializadas e migrations versionadas. Validar as opções efetivas ao abrir conexões. Após encerramento anormal, verificar integridade do banco e referências antes da retomada. Não sincronizar o banco ativo pelo Drive nem apagar arquivos WAL na recuperação.
 
 ## 7. Critérios de aceitação
 
@@ -158,7 +197,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA08 | Restaurar uma revisão anterior e tentar restaurar com sessão ocupada. | A primeira cria nova revisão sem apagar histórico. A segunda é recusada. |
 | CA09 | Simular disco cheio, cota excedida, token expirado e porta ocupada. | Diagnóstico acionável em cada caso e nenhuma perda silenciosa. |
 | CA10 | Testar entrada pelo Tailscale nas duas direções e tentativa pela LAN comum. | Amigos autorizados conectam pela rede privada. Porta indisponível pela LAN comum. |
-| CA11 | Usar terceiro UID e arquivo ZIP com caminho fora do destino. | Coordenador nega acesso e extrator rejeita arquivo sem gravação externa. |
+| CA11 | Usar UID sem permissão no grupo e arquivo ZIP com caminho fora do destino. | Coordenador nega acesso e extrator rejeita arquivo sem gravação externa. |
 | CA12 | Fechar apenas o jogo do host e depois reiniciar o PC. | O amigo continua após o fechamento do cliente. Após reboot, não ocorre início automático. |
 | CA13 | Tentar iniciar dois grupos sobre o mesmo identificador e repetir init. | Apenas uma criação é aceita. Nenhuma revisão é substituída. |
 | CA14 | Simular falha entre troca de diretórios e início do container. | Diário permite identificar a cópia válida e retomar sem sobrescrever progresso. |
@@ -168,14 +207,27 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA18 (GUI) | Abrir os logs pelos dois painéis, alternar as quatro abas, buscar, filtrar, pausar, copiar uma mensagem e fechar a janela durante a partida. Reabrir o histórico após o encerramento. | Cada painel seleciona a origem correta, a partida continua ao fechar a GUI e o histórico do supervisor permanece acessível. |
 | CA19 | Ativar Rede nos dois PCs, consultar pares e estado, iniciar uma partida em A, parar o monitoramento de Rede em A e simular desconexão. | Um processo por PC ativo. A partida continua protegida, B identifica dados indisponíveis e não assume a reserva. |
 | CA20 | Consultar estado, jogadores, métricas e histórico de Partida. Simular falha de envio, repetir a publicação e trocar de host com Rede ativa em B. | A pendência bloqueia a troca até a publicação. Só B hospeda após a troca. Rede continua disponível em B. Sem uso ou pendências, o processo de A encerra. |
+| CA21 | Interromper o processo antes e depois de cada etapa crítica, inclusive após publicação remota sem confirmação local. Testar também reinício abrupto em VM descartável. | Retomada preserva a revisão correta, evita publicação duplicada e mantém a reserva se houver dúvida. |
+| CA22 | Simular banco corrompido e falha de escrita em cópias de teste. Conferir eventos de rede e partida após reinício normal. | Falhas bloqueiam abertura do mundo sem recriar o banco. Eventos confirmados persistem em banco íntegro. |
+| CA23 | Alternar entre criativo e hardcore em versões diferentes nos dois PCs. Tentar iniciar ambos e restaurar no mundo errado. | Somente uma hospedagem. Perfis, diretórios e históricos isolados. Restauração cruzada recusada. |
+| CA24 | Simular 46 minutos de partida, uploads lentos, falha de rede e parada durante checkpoint. | Em condições normais há três capturas. Sem sobreposição, liberação antecipada ou perda da cópia válida em falha. Status indica atraso. |
+| CA25 | Interromper o supervisor durante a captura e testar recuperação em outro PC após perda do original. | Salvamento retomado se o servidor continua ativo. Cópia incompleta recusada. Restauração autorizada e validada gera nova revisão sem apagar histórico. |
+| CA26 | Usar grupos com nomes de mundo iguais, um operador em comum e membros distintos. Revogar um membro e tentar acesso cruzado. | Seleção, histórico e arquivos isolados. Acesso indevido negado no Firebase, Drive e rede após revogação nos respectivos serviços. |
+| CA27 | Compilar com CGO desabilitado e testar em Fedora e Windows. | GORM abre o banco, aplica migrations e passa pelos testes de concorrência, durabilidade e retomada em ambos. |
+| CA28 | No emulador, testar promoção por ADMIN, remoção e rebaixamento por OWNER e tentativas de contornar permissões por escrita direta ou conjunta. | Só as transições autorizadas passam. OPERATOR hospeda sem receber administração. |
+| CA29 | Conectar PLAYER sem rclone a dois mundos do grupo e tentar iniciar hospedagem e acessar backups. | Pode jogar em ambos. Hospedagem e leitura de backups negadas. Trocar de grupo respeita o papel no destino. |
+| CA30 | Alternar uploads entre dois hosts em uma pasta do Meu Drive, baixar nos dois sentidos e simular bloqueio de compartilhamento ou falta de cota. | Cada upload usa a conta do host. Falhas são diagnosticadas sem perda de dados, liberação indevida ou exigência de Drive compartilhado institucional. |
+| CA31 | Variar cota global, limite por grupo, reserva pessoal, uploads pendentes e saldo desconhecido. Testar saldo exato e déficit de um byte. | O menor saldo determina elegibilidade. Falhas não reservam o mundo e não impedem jogar. Nenhum membro altera cota alheia. |
+| CA32 | Esgotar espaço durante checkpoint e antes da publicação final. Corrigir o saldo e executar retry. | Preserva checkpoint anterior e progresso local, mantém reserva até publicação confirmada e reconcilia o consumo sem duplicidade. |
+| CA33 | Hospedar com outro PC desligado e tentar novamente sem cota própria com outro membro disponível. | A primeira sessão funciona com saldo suficiente. A segunda é bloqueada sem delegação nem exposição de dados pessoais. |
 
 ## 8. Instruções de entrega ao Codex
 
 1. Inspecione o repositório e respeite as instruções locais. Registre premissas e um plano curto. Se não houver configuração real, implemente com dados fictícios e emuladores.
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, Docker, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.
-3. Entregue fontes, Compose, exemplos sem segredos, atalhos Bash e PowerShell, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos dois UIDs, configuração do Tailscale nos dois sentidos e primeira partida.
+3. Entregue fontes, Compose, exemplos sem segredos, atalhos Bash e PowerShell, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos UIDs de cada grupo, configuração do Tailscale nos dois sentidos e primeira partida.
 4. Automatize testes unitários, integração com emulador e testes de arquivos temporários. Forneça roteiro manual reproduzível com dois PCs e mundo descartável. Não use o mundo real para validar falhas.
-5. Ao concluir, relacione CA01–CA17 e CA19–CA20 aos testes do MVP e CA18 aos testes da futura GUI e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
+5. Ao concluir, relacione CA01–CA17 e CA19–CA33 aos testes do MVP e CA18 aos testes da futura GUI e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
 
 **Definição de pronto** — A implementação deve demonstrar o ciclo completo de troca nos dois sentidos, a recusa de sessão concorrente e a recuperação de envio interrompido. Identificar explicitamente qualquer validação ainda pendente antes do uso com o mundo principal.
 

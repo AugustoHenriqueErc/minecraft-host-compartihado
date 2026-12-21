@@ -6,21 +6,31 @@ O **host** é o PC que executa o servidor de Minecraft Java. Durante a partida, 
 
 **Para trocar de host, todos precisam se desconectar e entrar novamente.** Mantenha o host atual ligado até o Minehost confirmar que publicou a revisão e liberou o mundo.
 
-## Primeira configuração
+## Quem pode hospedar ou jogar?
 
-### Preparar o grupo uma vez
+Seu papel vale para todos os mundos do grupo. O criador (OWNER) e os administradores (ADMIN) podem promover membros a ADMIN. Só o proprietário pode remover ou rebaixar administradores. O operador (OPERATOR) pode hospedar sem administrar o grupo. Hospedar uma partida não muda as permissões.
 
-Um dos jogadores prepara os serviços que os dois PCs vão usar.
+Se você só joga (PLAYER), precisa de acesso à rede privada, autorização na lista do servidor e Minecraft Java na versão do mundo. Peça o endereço ao host e entre por **Multijogador → Conexão direta**. Pode pular a instalação de Docker e rclone e a autorização do Drive.
 
-1. Crie uma pasta privada no Google Drive, compartilhe com a conta do outro jogador como editor e guarde o ID que aparece depois de `/folders/` no endereço da pasta.
+## Primeira configuração para hospedagem
+
+### Preparar cada grupo
+
+Repita a configuração para cada grupo de amigos. Os exemplos de troca usam dois PCs.
+
+1. Em **Meu Drive**, crie uma pasta privada para este grupo, compartilhe com os operadores autorizados como editores e guarde o ID que aparece depois de `/folders/` no endereço da pasta.
 2. No Google Cloud, habilite a Google Drive API no projeto do grupo, configure a tela de consentimento e crie um cliente OAuth 2.0 do tipo **Aplicativo para computador**. Use o plano gratuito Standard Tier.
-3. Configure o Firebase Authentication e o Realtime Database para o grupo. Autorize nas regras do banco apenas os dois identificadores de usuário (UIDs) do Firebase. O banco controla qual PC pode hospedar.
+3. Configure o Firebase Authentication e o Realtime Database para o grupo. Autorize nas regras do banco os identificadores de usuário (UIDs) por grupo e ação. O banco controla qual PC pode hospedar.
+
+Não é necessário um Drive compartilhado institucional. Confirme que a instituição permite compartilhar a pasta com seus amigos. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. A cota estudantil do dono da pasta não é automaticamente compartilhada.
+
+Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.md) antes de mudar o acesso de um membro.
 
 ### Preparar cada PC
 
 1. No Fedora, instale o Docker Engine e o Compose v2. No Windows, configure o Docker Desktop com WSL2 e contêineres Linux. Inicie o Docker.
-2. Instale o rclone e o Tailscale. Conecte os dois PCs à mesma rede privada do Tailscale e permita conexões nos dois sentidos pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
-3. Execute `rclone config` e configure uma conexão Google Drive. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada jogador deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
+2. Instale o rclone e o Tailscale. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
+3. Execute `rclone config` e configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
 4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No primeiro PC, escolha criar o grupo. No segundo, entre no grupo existente. Cada jogador usa sua conta do Firebase e precisa ler e aceitar a EULA do Minecraft para hospedar.
 
 ```sh
@@ -30,7 +40,30 @@ minehost doctor
 
 Resolva as falhas indicadas pelo diagnóstico antes de continuar. Com os dois PCs ligados, teste a conexão entre eles. Para hospedar sozinho depois, o outro PC pode ficar desligado.
 
-## Criar ou importar o mundo uma única vez
+## Selecionar um grupo
+
+Use `minehost setup` para cadastrar cada grupo. Consulte `minehost group list` e execute `minehost group select ID` com o identificador desejado. Depois escolha um mundo desse grupo. Por exemplo, selecione MPMG para jogar no criativo e Faculdade para jogar no hardcore. Encerre a sessão e resolva envios pendentes antes de trocar de grupo.
+
+Ao remover um membro, revise as permissões no Firebase, no Drive, no Tailscale e na lista de jogadores do servidor.
+
+## Configurar o armazenamento
+
+Cada host usa a própria conta. Depois de selecionar o grupo, ajuste os valores abaixo à sua capacidade. Os números são exemplos.
+
+```sh
+minehost storage quota set 150GB
+minehost storage quota set 40GB --group ID
+minehost storage reserve set 20GB
+minehost storage status
+```
+
+Substitua `ID` pelo grupo. O exemplo limita o Minehost a 150 GB no total, dos quais até 40 GB podem ser usados pelo grupo, e preserva 20 GB livres para uso pessoal.
+
+Após selecionar um mundo, consulte `minehost storage usage --world ID` com o identificador do mundo. Use `minehost doctor` para verificar se pode hospedar. Se faltar espaço, confira qual limite foi atingido antes de alterá-lo. Outra pessoa com capacidade pode iniciar quando o grupo estiver livre. Se já houver uma publicação pendente, resolva-a no host original com `minehost retry` antes de trocar.
+
+Veja o [cálculo da capacidade e exemplos](armazenamento-e-elegibilidade.md).
+
+## Criar ou importar cada mundo uma única vez
 
 No primeiro PC, defina a versão exata do Minecraft Java, os nomes dos jogadores autorizados, o nome do mundo, o modo de jogo e a dificuldade. Ajuste a memória em cada máquina conforme os recursos disponíveis.
 
@@ -40,6 +73,14 @@ Escolha **apenas uma** das opções abaixo.
 - Para importar um servidor Java Vanilla compatível, encerre o servidor antigo, preserve uma cópia dos dados e execute `minehost init --from "./meu-servidor"`. Substitua o caminho pela pasta do servidor. A importação direta de mundos single-player fica fora do MVP.
 
 Execute `minehost status` e confira se existe uma revisão publicada e o estado é `FREE` (livre). Se a inicialização falhar, siga a orientação de retomada no primeiro PC. **O segundo PC nunca precisa executar `init` para receber o mundo.**
+
+## Alternar entre mundos
+
+Cada mundo tem versão, modo e histórico próprios. Por exemplo, configure `criativo_amigos_MPMG` em modo criativo e `hardcore_amigos_faculdade` com hardcore ativado. Os dois podem usar versões diferentes do Minecraft Java Vanilla.
+
+1. Encerre a partida com `minehost stop` no host e aguarde a publicação. Se houver envio pendente, resolva-o antes da troca.
+2. Execute `minehost world list` e confira o ID e a versão do mundo desejado.
+3. Use `minehost world select ID`, substituindo `ID` pelo identificador listado. Confira a seleção nos dois PCs e abra a versão correta do jogo.
 
 ## Iniciar uma partida
 
@@ -53,6 +94,12 @@ O comando `start` reserva o mundo, baixa e verifica a revisão publicada e inici
 
 Nos dois PCs, inclusive no host, abra o Minecraft Java na versão escolhida. Vá a **Multijogador → Conexão direta** e informe o endereço exibido, incluindo a porta. Por exemplo, `100.80.12.34:25565`. Use o endereço real mostrado pelo Minehost.
 
+## Acompanhar checkpoints
+
+A cada 15 minutos de partida, o host tenta salvar uma cópia de recuperação no Drive. Confira em `minehost status` o horário da última captura remota verificada. Uma conexão lenta ou falta de espaço pode aumentar o intervalo entre cópias válidas. Cada cópia ocupa espaço no Drive e a limpeza é manual.
+
+Se o PC cair, prefira executar `minehost recover` no host original. Compare o progresso local com as cópias verificadas antes de confirmar a restauração. Um checkpoint não libera o servidor para outro host. Para uma troca planejada, sempre use `minehost stop`.
+
 ## Trocar o host do PC A para o PC B
 
 | Passo | Quem executa | Ação |
@@ -61,7 +108,7 @@ Nos dois PCs, inclusive no host, abra o Minecraft Java na versão escolhida. Vá
 | 2 | PC A, host atual | Execute `minehost stop`. Aguarde o salvamento, o encerramento do servidor, o envio e a verificação da cópia. |
 | 3 | PC A | Espere a confirmação de que é seguro desligar. Execute `minehost status` e informe ao amigo o identificador da revisão publicada. Agora o PC A pode ser desligado. |
 | 4 | PC B, novo host | Execute `minehost status`. Confira se o estado é `FREE` e a revisão é a mesma informada pelo PC A. Se houver divergência, interrompa a troca e confira `minehost history`. |
-| 5 | PC B | Execute `minehost start` e aguarde a confirmação de que o servidor está pronto. |
+| 5 | PC B | Confira a elegibilidade com `minehost doctor`, execute `minehost start` e aguarde a confirmação de que o servidor está pronto. |
 | 6 | Quem for jogar | Execute `minehost join` e use o endereço do novo host em **Conexão direta**. |
 
 Para devolver a hospedagem ao PC A, repita os passos invertendo os papéis. Se ninguém for continuar jogando, basta concluir os passos 1 a 3. Na próxima partida, qualquer um dos PCs pode iniciar o servidor.
@@ -83,6 +130,8 @@ Use `minehost supervisor status` para identificar o processo, `minehost supervis
 Na futura interface gráfica, abra **Rede** para ver quem está acessível e **Partida** para ver quem hospeda e qual revisão está publicada. Em cada painel, **Ver logs** abre a aba correspondente. Use **Todos** para correlacionar eventos e **Minecraft** para ler as mensagens do jogo. Você poderá pesquisar, filtrar por gravidade, pausar a rolagem e copiar erros.
 
 ## Se algo der errado
+
+Após uma queda, preserve a pasta de dados local, inclusive `minehost.db` e arquivos auxiliares. O SQLite guarda o diário e os eventos. Os arquivos do mundo ficam separados. Se houver erro de disco ou corrupção, interrompa as tentativas de hospedagem nessa máquina. Não apague o banco para remover uma pendência.
 
 | Situação | Como prosseguir |
 |---|---|
