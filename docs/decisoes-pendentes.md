@@ -10,15 +10,21 @@ Use este documento para discutir o que ainda falta definir antes de implementar 
 2. **Retenção de checkpoints.** Validar a proposta de três checkpoints e 12 GB por mundo, com espaço temporário para rotação e publicação final. Até definir a política, alertar sobre espaço e manter a limpeza manual.
 3. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de proprietários de arquivos, a automação de acessos e a revogação durante uma sessão.
 
+## Revisão incremental de segurança
+
+Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões correspondentes. SEC03 fica após o MVP. Para SEC04, descartamos o isolamento adicional do Java e mantemos aviso explícito na CLI, GUI e guia. A próxima discussão é [SEC05](riscos-seguranca.md#sec05--como-recuperar-o-controle-do-servidor).
+
 ## Antes de implementar o núcleo
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
 | D04 | Como autenticar os jogadores no Firebase? | Avaliar e-mail e senha ou login com Google. Testar a renovação e a revogação na CLI e definir como cadastrar os UIDs por grupo. O OAuth do rclone autoriza o Drive e continua independente. |
+| D24 | Como preservar o console Java após reiniciar o supervisor ou perder o canal (SEC05)? | Comparar entrada padrão direta, auxiliar local e RCON isolado. Validar CA16 e CA25 sem expor administração na rede. |
 | D05 | Como confirmar que o servidor está pronto e que salvou o mundo ao parar? | Definir os sinais do processo, dos registros e dos comandos administrativos que confirmam cada etapa. Testar inicialização lenta, falha de gravação e tempo limite. Na dúvida, preservar a reserva e os arquivos. |
 
 ## Evolução após o MVP
 
+- **SEC03 — Dispositivos comprometidos.** Avaliar controles adicionais de detecção e revogação após o MVP.
 - **D23 — Custom Runtime (pós-MVP).** Avaliar seleção manual de uma instalação Java externa por caminho local. Definir validação de compatibilidade e avisos sobre atualizações sob responsabilidade do usuário. Manter o modo gerenciado como padrão.
 - **D21 — Armazenamento delegado (alternativa B).** Implementar após o MVP a contribuição voluntária de outro membro disponível. Definir o protocolo e os critérios de seleção conforme o [plano de armazenamento](armazenamento-e-elegibilidade.md).
 - **D15 — Mods por mundo.** Definir carregadores, compatibilidade de versões, distribuição dos mods para clientes e servidor e recuperação do perfil. Manter o MVP em Java Vanilla.

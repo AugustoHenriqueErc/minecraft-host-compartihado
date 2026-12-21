@@ -142,6 +142,8 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 - **RF36** — Oferecer atualizações de manutenção dentro da versão principal exigida. Instalar lado a lado, testar em ambiente isolado e só então ativar. Preservar a versão anterior para reversão. Bloquear atualização, reversão e limpeza de runtime em uso. Não trocar de versão principal automaticamente nem remover artefatos necessários a perfis, recuperação ou reversão.
 - **RF37** — Exibir na GUI o progresso da preparação automática, erros acionáveis, versões instaladas e mundos que as utilizam. Disponibilizar pela GUI e CLI as operações de listar, instalar, verificar, atualizar, reverter e limpar runtimes gerenciados. Usar os [comandos do guia](guia-minehost.md#gerenciar-o-java-do-servidor).
 
+- **RF38** — Mostrar o [aviso de execução local do Java (SEC04)](riscos-seguranca.md#sec04--aviso-ao-operador) na primeira configuração de hospedagem pela CLI e pela GUI. Permitir consultá-lo novamente em `minehost doctor` e no diagnóstico gráfico. Não exigir aceite extra nem isolamento por conta dedicada. A escolha do canal administrativo permanece aberta na D24 (SEC05).
+
 ## 5. Protocolo de exclusividade e recuperação
 
 **Regra central** — Apenas uma sessão autorizada pode escrever no mundo. O Drive armazena os arquivos. A autorização vem de uma única transação no coordenador. Consultar uma pasta e depois criar um arquivo chamado lock permite corrida entre dois computadores.
@@ -236,6 +238,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA36 | Testar Fedora e Windows sem Java global, depois com PATH, JAVA_HOME e opções de JVM conflitantes. Alternar mundos com versões iguais e diferentes. | Cada sessão usa o runtime correto, reutiliza artefatos compatíveis e preserva o ambiente do usuário. |
 | CA37 | Interromper download, adulterar pacote e simular falha no teste de atualização. | Pacotes inválidos não são ativados. A instalação anterior e os mundos ficam intactos. |
 | CA38 | Exercitar gerenciamento na CLI e GUI, inclusive atualização durante partida, reversão e limpeza. | Runtime em uso permanece intacto. Após a partida, a atualização validada pode ser revertida. O histórico identifica a versão de cada sessão. |
+| CA39 | Configurar a primeira hospedagem pela CLI e pela GUI em instalações separadas e reabrir o diagnóstico. | Ambas exibem o risco de acesso aos arquivos pessoais e as recomendações da SEC04, sem exigir aceite adicional. |
 
 ## 8. Instruções de entrega ao Codex
 
@@ -243,7 +246,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, execução Java, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.
 3. Entregue fontes, exemplos sem segredos, CLI e GUI desktop, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos UIDs de cada grupo, configuração do Tailscale nos dois sentidos e primeira partida.
 4. Automatize testes unitários, integração com emulador e testes de arquivos temporários. Forneça roteiro manual reproduzível com dois PCs e mundo descartável. Não use o mundo real para validar falhas.
-5. Ao concluir, relacione CA01–CA38 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
+5. Ao concluir, relacione CA01–CA39 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
 
 **Definição de pronto** — A implementação deve demonstrar o ciclo completo de troca nos dois sentidos, a recusa de sessão concorrente e a recuperação de envio interrompido. Identificar explicitamente qualquer validação ainda pendente antes do uso com o mundo principal.
 

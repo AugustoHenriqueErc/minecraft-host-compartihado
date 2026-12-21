@@ -14,6 +14,10 @@ Se você só joga (PLAYER), precisa de acesso à rede privada, autorização na 
 
 ## Primeira configuração para hospedagem
 
+> **Antes de hospedar** — O servidor Minecraft roda com as permissões da sua conta e pode acessar arquivos pessoais. Use uma conta comum, sem privilégios de administrador ou root. Mantenha o Java gerenciado e o servidor atualizados. Importe apenas mundos de confiança e mantenha credenciais fora da pasta do mundo.
+
+O aviso está previsto na configuração inicial e no diagnóstico da GUI e da CLI (`minehost doctor`). Consulte o [registro de riscos](riscos-seguranca.md) para entender os limites da execução local.
+
 ### Preparar cada grupo
 
 Repita a configuração para cada grupo de amigos. Os exemplos de troca usam dois PCs.
