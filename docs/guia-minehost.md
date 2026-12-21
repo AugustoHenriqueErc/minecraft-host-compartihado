@@ -10,7 +10,7 @@ O **host** é o PC que executa o servidor de Minecraft Java. Durante a partida, 
 
 Seu papel vale para todos os mundos do grupo. O criador (OWNER) e os administradores (ADMIN) podem promover membros a ADMIN. Só o proprietário pode remover ou rebaixar administradores. O operador (OPERATOR) pode hospedar sem administrar o grupo. Hospedar uma partida não muda as permissões.
 
-Se você só joga (PLAYER), precisa de acesso à rede privada, autorização na lista do servidor e Minecraft Java na versão do mundo. Peça o endereço ao host e entre por **Multijogador → Conexão direta**. Pode pular a instalação de Docker e rclone e a autorização do Drive.
+Se você só joga (PLAYER), precisa de acesso à rede privada, autorização na lista do servidor e Minecraft Java na versão do mundo. Peça o endereço ao host e entre por **Multijogador → Conexão direta**. Pode pular a configuração do servidor Java, do rclone e do Drive.
 
 ## Primeira configuração para hospedagem
 
@@ -28,7 +28,7 @@ Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.
 
 ### Preparar cada PC
 
-1. No Fedora, instale o Docker Engine e o Compose v2. No Windows, configure o Docker Desktop com WSL2 e contêineres Linux. Inicie o Docker.
+1. No Fedora ou Windows, use o Minehost nativo. Para cada mundo, selecione uma instalação Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server) da versão escolhida. O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
 2. Instale o rclone e o Tailscale. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
 3. Execute `rclone config` e configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
 4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No primeiro PC, escolha criar o grupo. No segundo, entre no grupo existente. Cada jogador usa sua conta do Firebase e precisa ler e aceitar a EULA do Minecraft para hospedar.
@@ -127,7 +127,7 @@ Use `minehost supervisor status` para identificar o processo, `minehost supervis
 - Consulte avisos e erros recentes com `minehost supervisor logs --since 30m --level warn`. O histórico do supervisor fica no PC que hospedou a partida.
 - Para reiniciar apenas o supervisor, use `minehost supervisor restart`. Se a reassociação for recusada, consulte o diagnóstico antes de tentar recuperar a sessão.
 
-Na futura interface gráfica, abra **Rede** para ver quem está acessível e **Partida** para ver quem hospeda e qual revisão está publicada. Em cada painel, **Ver logs** abre a aba correspondente. Use **Todos** para correlacionar eventos e **Minecraft** para ler as mensagens do jogo. Você poderá pesquisar, filtrar por gravidade, pausar a rolagem e copiar erros.
+Na interface gráfica do MVP, abra **Rede** para ver quem está acessível e **Partida** para ver quem hospeda e qual revisão está publicada. Em cada painel, **Ver logs** abre a aba correspondente. Use **Todos** para correlacionar eventos e **Minecraft** para ler as mensagens do jogo. Você poderá pesquisar, filtrar por gravidade, pausar a rolagem e copiar erros.
 
 ## Se algo der errado
 

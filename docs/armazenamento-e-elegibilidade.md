@@ -43,7 +43,7 @@ As cotas são limites de uso do Minehost. Não reservam espaço físico no Googl
 
 ### Interface
 
-A [CLI](guia-minehost.md#configurar-o-armazenamento) mostra o limite determinante, saldo, estimativa, déficit e como corrigir a situação. Na futura GUI, apresentar um painel pessoal de consumo global e por grupo, discriminar checkpoints e revisões por mundo e indicar quem pode hospedar sem expor as cotas privadas dos demais.
+A [CLI](guia-minehost.md#configurar-o-armazenamento) mostra o limite determinante, saldo, estimativa, déficit e como corrigir a situação. Na GUI do MVP, apresentar um painel pessoal de consumo global e por grupo, discriminar checkpoints e revisões por mundo e indicar quem pode hospedar sem expor as cotas privadas dos demais.
 
 ## D21 — Alternativa B após o MVP
 

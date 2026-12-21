@@ -5,7 +5,7 @@ Use este documento para discutir o que ainda falta definir antes de implementar 
 ## Por onde começar
 
 
-1. **D11 — Interface gráfica (em aberto).** Quando incluir uma interface gráfica, quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Ambas usarão os mesmos casos de uso.
+1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Ambas usarão os mesmos casos de uso.
 
 2. **Retenção de checkpoints.** Validar a proposta de três checkpoints e 12 GB por mundo, com espaço temporário para rotação e publicação final. Até definir a política, alertar sobre espaço e manter a limpeza manual.
 3. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de proprietários de arquivos, a automação de acessos e a revogação durante uma sessão.
@@ -26,11 +26,11 @@ Use este documento para discutir o que ainda falta definir antes de implementar 
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
-| D06 | Onde executar o Minehost no Windows e guardar o mundo? | Comparar a CLI nativa com a execução dentro do WSL2. Validar acesso aos volumes Linux, caminhos com espaços e recuperação depois de reiniciar o PC. |
+| D22 | Como disponibilizar Java e o JAR oficial para cada versão do jogo? | Avaliar detecção de instalações locais e download assistido pela GUI e CLI. Validar a origem e a compatibilidade antes de executar. |
 | D07 | Como expor a porta do jogo apenas pelo Tailscale? | Testar a vinculação ao endereço privado e o encaminhamento TCP privado para localhost. Escolher por sistema após verificar entrada pelo Tailscale e bloqueio pela LAN comum. |
 | D08 | Onde guardar credenciais e configurações locais? | Avaliar o cofre do sistema e arquivos com acesso restrito. Documentar como renovar o acesso sem apagar uma sessão pendente. Manter segredos fora do perfil compartilhado, dos logs e dos backups. |
 | D09 | Qual margem usar na estimativa de crescimento e no primeiro envio de mundos novos? | Medir o espaço necessário para baixar, extrair e preservar a cópia anterior. Definir limites de alerta no PC e no Drive e um procedimento manual de limpeza que preserve a revisão publicada. A exclusão automática está fora do MVP. |
-| D10 | Quais parâmetros usar na primeira partida? | Combinar versão do Minecraft Java, imagem compatível fixada por digest, modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
+| D10 | Quais parâmetros usar na primeira partida? | Combinar versão do Minecraft Java, JAR oficial verificado e versão compatível do Java, modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
 
 ## Antes de distribuir
 
@@ -42,9 +42,11 @@ Use este documento para discutir o que ainda falta definir antes de implementar 
 
 **D01 — Arquitetura (aprovada).** O Minehost será um monólito modular em Go com arquitetura hexagonal. A separação entre núcleo e adaptadores permite testar as regras de sessão sem depender das integrações externas.
 
-**D02 — Supervisor (aprovada).** Processo nativo independente da CLI, com monitoramento, comandos administrativos e logs locais persistentes. A futura GUI incluirá um visualizador de logs.
+**D02 — Supervisor (aprovada).** Processo nativo independente da CLI, com monitoramento, comandos administrativos e logs locais persistentes. A GUI do MVP incluirá um visualizador de logs.
 
 **D03 — Persistência local (aprovada).** Usar SQLite para o diário, catálogo local de revisões, sessões e eventos de rede e partida desde o MVP. Sem diário paralelo em JSON. A segurança após queda depende da durabilidade das gravações e da recuperação, além da saúde do hardware.
+
+**D06 — Execução nativa (aprovada).** Manter o Minehost em Go e executar o servidor Vanilla em um processo Java separado no Windows e no Fedora. Usar diretórios locais por grupo e mundo. Dispensar Docker, WSL2 e wrappers. A lógica de sessão permanece comum, com diferenças de processos e arquivos tratadas nos adaptadores.
 
 **D13 — Vários mundos (aprovada).** Gerenciar vários mundos Java Vanilla com versões próprias e hospedar um por vez. Cada mundo tem perfil, arquivos e histórico isolados.
 
@@ -62,4 +64,4 @@ Use este documento para discutir o que ainda falta definir antes de implementar 
 
 **D20 — Elegibilidade (alternativa A aprovada).** O host usa a própria conta. Exigir papel autorizado, recursos locais e capacidade disponível após cotas global e por grupo, reserva pessoal e uploads pendentes. Ver [política de armazenamento](armazenamento-e-elegibilidade.md).
 
-O MVP prevê um único host autorizado por grupo e por instalação, Docker Compose, rede privada via Tailscale, cópias completas versionadas no Google Drive via rclone e cliente OAuth próprio. A especificação usa Firebase Authentication e Realtime Database como base do protocolo de coordenação. Qualquer mudança nessas premissas exige revisar os requisitos e os testes correspondentes.
+O MVP prevê um único host autorizado por grupo e por instalação, servidor Java nativo, rede privada via Tailscale, cópias completas versionadas no Google Drive via rclone e cliente OAuth próprio. A especificação usa Firebase Authentication e Realtime Database como base do protocolo de coordenação. Qualquer mudança nessas premissas exige revisar os requisitos e os testes correspondentes.
