@@ -42,6 +42,7 @@ Estas linhas registram a proposta em discussão. Até a aprovação, negar por p
 | Consultar checkpoints | Sim | Sim | Sim | Não |
 | Criar checkpoint manual | Se for host | Se for host | Se for host | Não |
 | Restaurar revisão ou checkpoint e autorizar recuperação excepcional | Sim | Sim | Não | Não |
+| Autorizar limpeza automática dos próprios checkpoints (D26) | Sim | Sim | Sim | Sim |
 | Configurar retenção | Sim | Sim | Não | Não |
 | Configurar armazenamento ou autorizar exclusão manual de backups | Sim | Não | Não | Não |
 

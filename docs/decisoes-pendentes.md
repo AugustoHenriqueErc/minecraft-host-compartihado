@@ -8,7 +8,7 @@ A migração das decisões arquiteturais para ADRs ficará para depois da conclu
 
 1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Toda operação da GUI terá equivalente na CLI (RF45).
 
-2. **D26 — Retenção de checkpoints.** Validar a proposta de três checkpoints e 12 GB por mundo, com espaço temporário para rotação e publicação final. Manter os alertas de espaço e a limpeza manual no MVP. Ver [política de armazenamento](armazenamento-e-elegibilidade.md) e [SEC08](riscos-seguranca.md#sec08).
+2. **D26 — Retenção de checkpoints.** Aprovadas a limpeza automática adiada pelo proprietário no MVP (A) e a centralizada após o MVP (C). Resta definir o orçamento de espaço para a publicação final. Ver [política de armazenamento](armazenamento-e-elegibilidade.md) e [SEC08](riscos-seguranca.md#sec08).
 3. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de outros membros que possuem arquivos, a automação de acessos e a revogação durante uma sessão.
 
 ## Revisão incremental de segurança
@@ -19,7 +19,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
-| D04 | Como autenticar os jogadores no Firebase? | Avaliar e-mail e senha ou login com Google. Testar a renovação e a revogação na CLI e definir como cadastrar os UIDs por grupo. O OAuth do rclone autoriza o Drive e continua independente. |
+| D04 | Como autenticar os jogadores no Firebase e validar o ingresso por link? | Avaliar e-mail e senha ou login com Google. Testar a renovação e a revogação na CLI e definir como vincular o convite ao UID autorizado. Escolher o formato do link e como abri-lo no Fedora e Windows em conjunto com a D27. O OAuth do rclone autoriza o Drive e continua independente. |
 
 ## Evolução após o MVP
 
@@ -41,7 +41,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
 | D07 | Como expor a porta do jogo apenas pelo Tailscale? | Testar a vinculação ao endereço privado e o encaminhamento TCP privado para localhost. Escolher por sistema após verificar entrada pelo Tailscale e bloqueio pela LAN comum. |
-| D09 | Qual margem usar na estimativa de crescimento e no primeiro envio de mundos novos? | Medir o espaço necessário para baixar, extrair e preservar a cópia anterior. Definir limites de alerta no PC e no Drive e um procedimento manual de limpeza que preserve a revisão publicada. A exclusão automática está fora do MVP. |
+| D09 | Qual margem usar na estimativa de crescimento e no primeiro envio de mundos novos? | Medir o espaço necessário para baixar, extrair e preservar a cópia anterior. Definir limites de alerta no PC e no Drive e um procedimento manual de limpeza que preserve a revisão publicada. A limpeza automática do MVP se limita aos checkpoints elegíveis conforme D26. |
 | D10 | Quais parâmetros usar na primeira partida? | Para a Java Edition 26.4, combinar modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
 
 ## Antes de distribuir
@@ -63,6 +63,10 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 **D06 — Execução nativa (aprovada).** Manter o Minehost em Go e executar o servidor Vanilla em um processo Java separado no Windows e no Fedora. Usar diretórios locais por grupo e mundo. Dispensar Docker, WSL2 e wrappers. A lógica de sessão permanece comum, com diferenças de processos e arquivos tratadas nos adaptadores.
 
 **D05 — Ciclo de vida do servidor (aprovada).** Confirmar prontidão por processo, logs, console e Server List Ping. Validar salvamento e parada por evidências combinadas, com prazos configuráveis por PC. O MVP começa exclusivamente com Minecraft Java Edition 26.4 Vanilla. Validar cada versão antes de ampliar o suporte. Ver RF07, RF09, RF22 e RF41–RF43 na [especificação](especificacao-minecraft-host-compartilhado.md).
+
+**D04 — Ingresso por link (parte aprovada).** No MVP, o participante recebe um link para identificar o grupo e iniciar o ingresso pela GUI ou CLI. A autorização depende do Firebase. Ver RF59 e CA58.
+
+**D30 — OAuth do Drive (aprovada).** Publicar o aplicativo OAuth do grupo em produção para uso pessoal, evitando a expiração semanal das autorizações do Drive em modo de teste. Conferir os requisitos de verificação dos escopos utilizados. Manter a autorização individual pelo rclone separada do login Firebase.
 
 **D08 — Credenciais e configurações locais (alternativa E aprovada).** Usar o cofre da conta do sistema operacional para segredos persistentes e arquivos temporários restritos ao usuário para tokens IPC. A separação mantém o diário e o controle local disponíveis quando o cofre está bloqueado. Sem senha mestra própria no MVP. O login no Firebase segue na D04 e o formato da configuração na D28. Ver RF56–RF58, CA54–CA56 e [SEC10](riscos-seguranca.md#sec10).
 

@@ -23,7 +23,7 @@ A troca desconecta os jogadores. A duração depende do tamanho do mundo e da co
 | Execução (D06 aprovada) | O supervisor em Go solicita ao auxiliar local que inicie o JAR oficial do Minecraft em processo Java separado, sem Docker ou WSL2. Usar diretório local próprio por grupo e mundo, versão fixa do jogo e Java compatível. |
 | Rede | Tailscale instalado nos PCs participantes e comunicação restrita ao grupo ativo. Porta TCP 25565 configurável. |
 | Persistência | Diretório de trabalho local e cópias completas versionadas em pasta privada compartilhada no Google Drive via rclone. |
-| Autenticação do Drive (decidida) | Usar OAuth 2.0 com um único cliente de aplicativo para computador criado no projeto Google Cloud do grupo, no Standard Tier gratuito. Cada operador autoriza sua conta Google individualmente. Desativar o uso do cliente padrão do rclone. |
+| Autenticação do Drive (decidida) | Usar OAuth 2.0 com um único cliente de aplicativo para computador criado no projeto Google Cloud do grupo, no Standard Tier gratuito. Publicar o aplicativo OAuth em produção para uso pessoal (D30). Cada operador autoriza sua conta Google individualmente. Desativar o uso do cliente padrão do rclone. |
 | Persistência local (D03) | SQLite local para diário, catálogo de revisões, sessões e eventos. Sem arquivos JSON para esses dados. JSON Lines permanece restrito aos logs técnicos. |
 | Acesso aos dados (D14) | GORM no adaptador SQLite com migrations versionadas. Driver inicial em Go puro `github.com/glebarez/sqlite`, sujeito a testes de compatibilidade e durabilidade. |
 | Checkpoints (D16) | Cópias remotas a cada 15 minutos de partida no MVP. Preservar a publicação final após parada segura. |
@@ -132,7 +132,7 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 
 - **RF28** — Confiar nos membros habilitados a hospedar. No MVP, aceitar apenas pasta privada do Meu Drive com editores individuais. Informar que Drives compartilhados institucionais ainda não são suportados. Verificar acesso entre contas e espaço da conta que envia. Indicar cota desconhecida quando necessário. Não presumir propriedade centralizada, exclusão definitiva ou espaço recuperado pela simples remoção de um arquivo da pasta.
 
-- **RF29** — Aplicar a [política de cotas](armazenamento-e-elegibilidade.md) por conta e grupo. Só o titular altera limites. Preservar a privacidade das contas e registrar objetos, proprietários e reservas de bytes no SQLite.
+- **RF29** — Aplicar a [política de cotas](armazenamento-e-elegibilidade.md) por conta e grupo. Só o titular altera limites. Preservar a privacidade das contas e registrar objetos, proprietários e reservas de bytes no SQLite. Aplicar a limpeza automática adiada por proprietário da D26 no MVP. Reservar o serviço centralizado para o pós-MVP.
 - **RF30** — Exibir elegibilidade por mundo no diagnóstico e revalidar antes da reserva de hospedagem. Conferir papel, recursos locais, acesso e saldo efetivo para checkpoint e publicação. Bloquear o início se a capacidade for insuficiente ou desconhecida, indicando a causa. Preservar acesso ao jogo.
 - **RF31** — Revalidar o saldo e reservar bytes antes de cada upload. Alertar sobre checkpoints atrasados e preservar capacidade para a publicação final. Em falha de publicação aplicar RF11. Não delegar uploads no MVP.
 
@@ -194,6 +194,10 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 
 - **RF57** — Proteger o diretório e os arquivos de execução desde a criação com permissões do proprietário no Fedora e ACL no Windows. Substituir o token do supervisor a cada início (RF47). Preservar o token do Worker enquanto durar a sessão, inclusive após queda do supervisor (RF52). Antes de limpar arquivos obsoletos, confirmar que nenhuma instância ou sessão ativa depende deles.
 - **RF58** — Exibir em `minehost doctor` e na GUI a disponibilidade do cofre e o estado das autorizações sem revelar valores. Se o cofre estiver bloqueado ou ausente, orientar desbloqueio ou renovação, sem gravar segredos em texto puro como alternativa. Preservar logs, diário, reserva e diagnóstico local autenticado. Manter a partida em modo degradado se necessário. Exigir controle validado e espaço para capturas locais e respeitar RF54 na reassociação. Bloquear nova hospedagem ou publicação sem as autorizações necessárias. Manter envios pendentes até recuperar o acesso e só liberar a reserva após publicação verificada.
+
+### Ingresso por link (D04)
+
+- **RF59** — Permitir que um membro autorizado gere um link de ingresso no MVP. Aceitar o link na GUI e na CLI, validar seu formato e destino e apresentar o projeto e o grupo para confirmação antes da autenticação. Não incluir tokens de sessão, credenciais do Drive ou chaves privadas no link. Exigir identidade autenticada e autorização no Firebase para acessar o grupo. Ignorar qualquer papel alegado pelo link. O ingresso não concede acesso ao Drive.
 
 ## 5. Protocolo de exclusividade e recuperação
 
@@ -283,6 +287,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA30 | Alternar uploads entre dois hosts em uma pasta do Meu Drive, baixar nos dois sentidos e simular bloqueio de compartilhamento ou falta de cota. Tentar selecionar um Drive compartilhado institucional. | Recusar o Drive institucional com orientação para usar Meu Drive. Cada upload usa a conta do host. Falhas são diagnosticadas sem perda de dados, liberação indevida ou exigência de Drive compartilhado institucional. |
 | CA31 | Variar cota global, limite por grupo, reserva pessoal, uploads pendentes e saldo desconhecido. Testar saldo exato e déficit de um byte. | O menor saldo determina elegibilidade. Falhas não reservam o mundo e não impedem jogar. Nenhum membro altera cota alheia. |
 | CA32 | Esgotar espaço durante checkpoint e antes da publicação final. Corrigir o saldo e executar retry. | Preserva checkpoint anterior e progresso local, mantém reserva até publicação confirmada e reconcilia o consumo sem duplicidade. |
+| CA32a | Alternar hosts com o titular anterior offline. Reabrir o aplicativo dele com uma pendência válida e outra que voltou a ser protegida. | O novo host usa a própria cota. Só o titular autorizado exclui o checkpoint ainda elegível. O saldo só aumenta após confirmação. |
 | CA33 | Hospedar com outro PC desligado e tentar novamente sem cota própria com outro membro disponível. | A primeira sessão funciona com saldo suficiente. A segunda é bloqueada sem delegação nem exposição de dados pessoais. |
 | CA34 | No Windows e Fedora, iniciar pela GUI e encerrar pela CLI, alternar perfis Java e testar JAR adulterado, Java incompatível e PID reutilizado após falha do supervisor. | O jogo roda sem Docker ou WSL2. Recusar binários inválidos antes de abrir o mundo. Não assumir nem encerrar processo alheio. |
 | CA35 | Medir com o mesmo mundo e carga em cada sistema a duração dos ticks (p95 e p99), uso de memória e duração da captura, com e sem checkpoint. | Registrar resultados por plataforma e separar tempo de captura do tempo de compactação e envio. |
@@ -308,6 +313,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA55 | Bloquear ou tornar indisponível o cofre durante uma partida, reiniciar o supervisor e simular expiração das autorizações. Restaurar acesso e repetir o envio. | Diagnóstico e diário locais disponíveis. Sem retomada indevida, armazenamento alternativo em texto puro ou liberação antecipada. Publicar uma única revisão após renovação. |
 | CA56 | Testar acesso aos arquivos IPC por outra conta e reiniciar o supervisor com Worker ativo. Finalizar a sessão e executar limpeza. | A outra conta não lê os tokens. Somente o token do supervisor muda no reinício. A limpeza preserva a sessão ativa e remove tokens obsoletos confirmados. |
 | CA57 | Tentar sair como OWNER, removê-lo, rebaixá-lo ou transferir o papel pela aplicação e por escrita direta no Firebase, inclusive no grupo inteiro. | Recusar as alterações e preservar o OWNER, os demais papéis e a reserva. |
+| CA58 | No Fedora e Windows, abrir o convite na GUI e na CLI. Testar destinatário autorizado, outra conta sem autorização, destino inválido e papel adulterado. | Mostrar o destino antes do login, rejeitar destino inválido e impedir acesso ou elevação de papel sem autorização no Firebase. O link não expõe credenciais. |
 
 ## 8. Instruções de entrega ao Codex
 
@@ -315,7 +321,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, execução Java, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.
 3. Entregue fontes, exemplos sem segredos, CLI e GUI desktop, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos UIDs de cada grupo, configuração do Tailscale nos dois sentidos e primeira partida.
 4. Automatize testes unitários, integração com emulador e testes de arquivos temporários. Forneça roteiro manual reproduzível com dois PCs e mundo descartável. Não use o mundo real para validar falhas.
-5. Ao concluir, relacione CA01–CA57 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
+5. Ao concluir, relacione CA01–CA58 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
 
 **Definição de pronto** — A implementação deve demonstrar o ciclo completo de troca nos dois sentidos, a recusa de sessão concorrente e a recuperação de envio interrompido. Identificar explicitamente qualquer validação ainda pendente antes do uso com o mundo principal.
 

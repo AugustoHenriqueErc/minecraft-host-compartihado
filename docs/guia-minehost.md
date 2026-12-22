@@ -25,10 +25,10 @@ O aviso está previsto na configuração inicial e no diagnóstico da GUI e da C
 Repita a configuração para cada grupo de amigos. Os exemplos de troca usam dois PCs.
 
 1. Em **Meu Drive**, crie uma pasta privada para este grupo, compartilhe com os operadores autorizados como editores e guarde o ID que aparece depois de `/folders/` no endereço da pasta.
-2. No Google Cloud, habilite a Google Drive API no projeto do grupo, configure a tela de consentimento e crie um cliente OAuth 2.0 do tipo **Aplicativo para computador**. Use o plano gratuito Standard Tier.
+2. No Google Cloud, habilite a Google Drive API no projeto do grupo, configure a tela de consentimento e crie um cliente OAuth 2.0 do tipo **Aplicativo para computador**. Para uso pessoal, publique o aplicativo OAuth em **In production** antes de autorizar as contas no rclone. Confira os escopos solicitados e as [orientações do rclone](https://rclone.org/drive/) sobre verificação. O Google pode exibir um aviso de aplicativo não verificado.
 3. Configure o Firebase Authentication e o Realtime Database para o grupo. Autorize nas regras do banco os identificadores de usuário (UIDs) por grupo e ação. O banco controla qual PC pode hospedar.
 
-O MVP aceita apenas uma pasta compartilhada do Meu Drive. Se a conta for institucional, confira as regras de compartilhamento da instituição. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. O envio de um novo checkpoint por outro host não libera espaço na sua conta. A limpeza é manual. Preserve a revisão publicada e confirme a liberação da cota antes de contar com esse espaço.
+O MVP aceita apenas uma pasta compartilhada do Meu Drive. Se a conta for institucional, confira as regras de compartilhamento da instituição. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. O envio de um novo checkpoint por outro host não libera espaço na sua conta. Com sua autorização, ao abrir o Minehost, o aplicativo verifica e exclui automaticamente seus checkpoints obsoletos, mesmo se você só for jogar. Você também pode solicitar a limpeza. Só conte com o espaço após a atualização da cota.
 
 Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.md) antes de mudar o acesso de um membro.
 
@@ -37,7 +37,7 @@ Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.
 1. No Fedora ou Windows, use o Minehost nativo. No MVP, use Minecraft Java Edition 26.4 Vanilla no servidor e nos clientes. Outras versões serão adicionadas após validação. O Minehost prepara o Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server). O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
 2. Instale o rclone e o Tailscale. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
 3. Em `rclone config`, use uma configuração local criptografada exclusiva do Minehost. Configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
-4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No primeiro PC, escolha criar o grupo. No segundo, entre no grupo existente. Cada jogador usa sua conta do Firebase e precisa ler e aceitar a EULA do Minecraft para hospedar.
+4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No primeiro PC, escolha criar o grupo. Nos demais PCs, abra o link de convite ou cole-o durante a configuração. Confira o projeto e o grupo com quem enviou o convite antes de entrar. O Firebase verifica a permissão da conta. Cada jogador usa sua conta do Firebase e precisa ler e aceitar a EULA do Minecraft para hospedar.
 
 ```sh
 minehost setup
@@ -125,7 +125,7 @@ Nos dois PCs, inclusive no host, abra o Minecraft Java na versão escolhida. Vá
 
 ## Acompanhar checkpoints
 
-A cada 15 minutos de partida, o host tenta salvar uma cópia de recuperação no Drive. Confira em `minehost status` o horário da última captura remota verificada. Uma conexão lenta ou falta de espaço pode aumentar o intervalo entre cópias válidas. Cada cópia ocupa espaço no Drive e a limpeza é manual.
+A cada 15 minutos de partida, o host tenta salvar uma cópia de recuperação no Drive. Confira em `minehost status` o horário da última captura remota verificada. Uma conexão lenta ou falta de espaço pode aumentar o intervalo entre cópias válidas. Por padrão, o grupo mantém os três checkpoints válidos mais recentes do mundo. Cópias antigas de outros hosts podem continuar ocupando espaço nas contas deles até a próxima limpeza.
 
 Se o PC cair, prefira executar `minehost recover` no host original. Compare o progresso local com as cópias verificadas antes de confirmar a restauração. Um checkpoint não libera o servidor para outro host. Para uma troca planejada, sempre use `minehost stop`.
 

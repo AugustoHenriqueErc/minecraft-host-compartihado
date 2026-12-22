@@ -13,7 +13,7 @@ O suporte a Drives compartilhados do Google Workspace fica fora do MVP. Uma cont
 | Cota pessoal global | Titular da conta | Soma dos objetos próprios do Minehost em todos os grupos |
 | Contribuição por grupo | Titular da conta | Limite da parcela dessa conta destinada ao grupo |
 | Reserva pessoal | Titular da conta | Espaço livre que o Minehost deve preservar para outros usos |
-| Retenção de checkpoints | Política do grupo, em discussão (D26) | Quantidade e volume por mundo, independentemente de quem enviou |
+| Retenção de checkpoints | Política do grupo (D26) | Quantidade e volume por mundo, independentemente de quem enviou |
 
 As cotas são limites de uso do Minehost. Não reservam espaço físico no Google. Somar as contribuições dos membros não determina quanto o host consegue enviar. Nenhum administrador pode alterar a cota alheia. Manter capacidade total, consumo pessoal e outros grupos privados. O grupo pode ver a elegibilidade para o mundo selecionado e quando foi verificada. Dados antigos ou desconhecidos devem ser sinalizados.
 
@@ -41,7 +41,26 @@ As cotas são limites de uso do Minehost. Não reservam espaço físico no Googl
 - Se o checkpoint não couber, avisar, registrar o atraso e preservar a última cópia válida. Nunca impedir o salvamento local ou o encerramento do jogo por falta de cota.
 - Se a publicação final não couber, manter a cópia local, a reserva do grupo e o diário para `minehost retry`. Não iniciar outra hospedagem nem trocar de conta automaticamente.
 - Registrar proprietário, grupo, mundo, objeto, tamanho e estado do envio. Guardar limites e reservas locais por conta, compartilhados pelos supervisores. Alterações no Drive e uploads de outros dispositivos podem mudar o saldo entre verificações. O MVP não promete exclusão mútua de gastos entre instalações.
-- A proposta da D26 de três checkpoints e 12 GB por mundo ainda depende de aprovação. A limpeza é manual no MVP. Uma exclusão só entra no cálculo quando a liberação de espaço for confirmada.
+
+## D26 — Retenção e limpeza de checkpoints
+
+**MVP aprovado · Alternativa A — Limpeza automática adiada por proprietário**
+
+O grupo mantém por padrão os três checkpoints válidos mais recentes por mundo, somando todos os hosts. A retenção vale para as cópias ativas. Os arquivos pendentes continuam ocupando espaço na conta do proprietário até a confirmação da liberação da cota. Pendências de limpeza de terceiros não bloqueiam a hospedagem.
+
+1. Ao atingir a retenção, preparar e validar a nova cópia local. Se o checkpoint mais antigo for do host atual e houver pelo menos dois válidos, excluir o mais antigo elegível antes do envio, preservando o mais recente. Se a retenção for um ou só restar uma cópia válida, enviar e validar a nova antes de descartar a anterior.
+2. Se o mais antigo pertencer a outro host, enviar com a cota do host atual. Só após validar o novo checkpoint, atualizar a lista ativa e registrar a pendência do proprietário no Firebase em uma única transação. Se faltar espaço, adiar o envio e alertar o host.
+3. Ao abrir o Minehost, mesmo sem hospedar, ou ao solicitar limpeza, o aplicativo do titular processa as pendências com seu próprio OAuth e consentimento prévio. As credenciais ficam no dispositivo.
+4. Antes de qualquer exclusão definitiva, conferir a conta, o identificador do arquivo, o grupo, o mundo e a retenção atual. Confirmar que o arquivo é um checkpoint do Minehost e impedir que seja selecionado para recuperação durante a exclusão. Preservar a revisão publicada, arquivos protegidos e a última cópia válida. Se houver dúvida, suspender a exclusão e reconciliar antes de tentar novamente.
+
+**Exemplo de consumo distribuído.** Dez contas com três arquivos de 3 GB cada ocupam 90 GB no total. São 9 GB ativos e 81 GB pendentes, com 9 GB por conta apenas para checkpoints.
+
+**Pós-MVP aprovado · Alternativa C — Serviço centralizado de limpeza**
+
+O serviço poderá processar pendências com o dispositivo do proprietário desligado, mediante autorização OAuth individual e revogável. Prever proteção das credenciais, auditoria das exclusões e as mesmas verificações de segurança do MVP.
+
+### Exemplo de troca de host
+
 - Exemplo da proposta, contando apenas checkpoints de 3 GB por mundo. Se A possui três e B envia mais dois, A continua usando 9 GB e B usa 6 GB. Se os dois mais antigos de A forem descartáveis, após a exclusão definitiva pelo titular e a atualização da cota, A passa a usar 3 GB. Os [itens na lixeira ainda consomem espaço](https://support.google.com/drive/answer/6374270?hl=pt-BR). A revisão publicada, outras cópias e os arquivos temporários são contabilizados à parte.
 
 ### Interface
