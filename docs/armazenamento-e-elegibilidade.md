@@ -4,6 +4,8 @@
 
 Cada host envia checkpoints e revisões com o próprio OAuth. O Minehost usa a pasta do grupo no Meu Drive e verifica a capacidade da conta que fará o upload. O PC de outro membro pode ficar desligado. Uma conta sem capacidade suficiente continua apta a jogar se estiver autorizada.
 
+O suporte a Drives compartilhados do Google Workspace fica fora do MVP. Uma conta institucional ainda pode usar uma pasta do Meu Drive se as regras da instituição permitirem.
+
 ### Limites e privacidade
 
 | Controle | Quem define | Aplicação |
@@ -40,6 +42,7 @@ As cotas são limites de uso do Minehost. Não reservam espaço físico no Googl
 - Se a publicação final não couber, manter a cópia local, a reserva do grupo e o diário para `minehost retry`. Não iniciar outra hospedagem nem trocar de conta automaticamente.
 - Registrar proprietário, grupo, mundo, objeto, tamanho e estado do envio. Guardar limites e reservas locais por conta, compartilhados pelos supervisores. Alterações no Drive e uploads de outros dispositivos podem mudar o saldo entre verificações. O MVP não promete exclusão mútua de gastos entre instalações.
 - A proposta da D26 de três checkpoints e 12 GB por mundo ainda depende de aprovação. A limpeza é manual no MVP. Uma exclusão só entra no cálculo quando a liberação de espaço for confirmada.
+- Exemplo da proposta, contando apenas checkpoints de 3 GB por mundo. Se A possui três e B envia mais dois, A continua usando 9 GB e B usa 6 GB. Se os dois mais antigos de A forem descartáveis, após a exclusão definitiva pelo titular e a atualização da cota, A passa a usar 3 GB. Os [itens na lixeira ainda consomem espaço](https://support.google.com/drive/answer/6374270?hl=pt-BR). A revisão publicada, outras cópias e os arquivos temporários são contabilizados à parte.
 
 ### Interface
 

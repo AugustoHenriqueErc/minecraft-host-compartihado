@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph PC["PC que hospeda o mundo"]
+        subgraph UI["Interfaces independentes"]
+            CLI["CLI · comandos e automação"] --> Client
+            GUI["GUI · painéis e ações"] --> Client
+            Client["Minehost Client · biblioteca Go compartilhada<br/>Autenticação, reconexão e eventos"]
+        end
+        subgraph SUP["Minehost Supervisor · um processo Go"]
+            API["API local · permissões, comandos e eventos"]
+            API --> N["n-supervisor · Rede<br/>Pares, latência e conectividade"]
+            API --> S["s-supervisor · Partida<br/>Reserva, sessão, checkpoints e publicação"]
+            S --> Core["Casos de uso e domínio · regras de sessão"]
+            Core --> Ports["Portas e adaptadores"]
+        end
+        Client <-->|gRPC local| API
+        N --> TS["Tailscale · rede privada"]
+        N --> DB[("SQLite · diário local<br/>Operações e eventos")]
+        Ports --> DB
+        Ports --> R["rclone · transferência de revisões"]
+        Ports <-->|gRPC dedicado à sessão| W["JVM Worker · processo por sessão<br/>Console, logs e proteção do salvamento"]
+        W -.->|Reinício limitado após queda| API
+        W <-->|Comandos e saída| J["Minecraft Java Vanilla<br/>Partida e salvamento local"]
+        J --> Files[("Mundo ativo em disco")]
+        Files -->|Captura consistente| Ports
+    end
+    Ports <-->|Identidade, reserva e revisão atual| FB["Firebase Auth e Realtime Database"]
+    R <-->|Cópias versionadas| Drive["Google Drive"]
+    Peers["Outros PCs · jogadores"] -->|Conexão privada| TS
+    TS -->|Porta do jogo| J
+    classDef app fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    classDef game fill:#dcfce7,stroke:#15803d,color:#14532d
+    classDef data fill:#fef3c7,stroke:#b45309,color:#78350f
+    class API,N,S,Client,Core,Ports app
+    class W,J,TS game
+    class DB,Files,Drive,FB data

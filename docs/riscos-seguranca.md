@@ -1,6 +1,6 @@
 # Minehost — Riscos de segurança e recuperação
 
-Registro de decisões de projeto, atualizado em 21/12/2026. Os cenários abaixo orientam a discussão e os testes. Nenhuma vulnerabilidade foi confirmada em uma implementação. P0 indica impacto potencial crítico para o MVP e P1 indica robustez operacional. A coluna de situação registra as decisões de escopo, independentemente da prioridade inicial.
+Registro de decisões de projeto, atualizado em 22/12/2026. Os cenários abaixo orientam a discussão e os testes. Nenhuma vulnerabilidade foi confirmada em uma implementação. P0 indica impacto potencial crítico para o MVP e P1 indica robustez operacional. A coluna de situação registra as decisões de escopo, independentemente da prioridade inicial.
 
 ## Como usar este documento
 
@@ -35,7 +35,7 @@ Registro de decisões de projeto, atualizado em 21/12/2026. Os cenários abaixo 
 | [SEC07](#sec07) | Uma queda do Tailscale é confundida com fim de sessão. | P1 · D12 aprovada, comportamento de reconexão na D07 | Simular desconexão e retorno com endereço alterado. Preservar reserva e progresso, informar degradação e impedir segunda hospedagem (CA19). |
 | [SEC08](#sec08) | Exaustão de memória, disco ou CPU interrompe a partida ou publicação. | P1 · D09, D20 e D26 | Medir o processo inteiro, além do heap. Testar espaço insuficiente e sobreposição de checkpoints (CA24, CA32 e CA35). |
 | [SEC09](#sec09) | Restaurar um backup reativa membros ou privilégios antigos. | P0 · D18 e D19 | Restaurar uma revisão anterior à saída de um membro. Aplicar a whitelist atual e validar OP, endereço e porta antes de aceitar conexões. |
-| [SEC10](#sec10) | Tokens locais vazam em logs, argumentos, ambiente do Java ou backups. | P0 · D08 aberta | Usar credenciais fictícias e verificar arquivos exportados, logs, configuração de lançamento e permissões locais (RNF01 e RNF05). |
+| [SEC10](#sec10) | Tokens locais vazam em logs, argumentos, ambiente do Java ou backups. | P0 · D08 aprovada, ensaios pendentes | Usar credenciais fictícias e verificar arquivos exportados, logs, configuração de lançamento e permissões locais (RNF01 e RNF05). |
 | [SEC11](#sec11) | Revogação no Firebase deixa acesso externo ativo. | P0 · D19 aberta | Conferir Drive, rede e Minecraft separadamente. Mostrar pendências até confirmação e preservar a reserva se o removido for host (RF27 e CA26). |
 | [SEC12](#sec12) | Um mundo importado fornece código ou caminhos indevidos. | P0 · D22 aprovada | Rejeitar caminhos inseguros, ignorar scripts e usar somente artefatos oficiais verificados pelo Minehost (CA11, CA34 e CA37). |
 
@@ -140,9 +140,13 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 
 **Proteção prevista.** O canal atende apenas clientes locais autenticados. Validar a ação e o vínculo com a sessão atual, mesmo quando a origem é local. Separar consultas de comandos que mudam o mundo. Não oferecer um terminal genérico por meio da API. Uma solicitação inválida não deve alterar o diário, a reserva ou o processo Java.
 
-**D25 parcialmente aprovada.** A CLI e a GUI usam o Minehost Client, que se comunica com o supervisor por gRPC com Protocol Buffers (D25.2). O supervisor deve autenticar e autorizar as solicitações mesmo quando chegam pelo cliente compartilhado. A D25.1 define Unix domain socket no Fedora e named pipe local no Windows (CA44). Verificar as permissões por usuário e a rejeição de clientes remotos. A autenticação (D25.3) e o canal entre supervisor e auxiliar (D25.5) seguem em discussão.
+**D25 aprovada, ensaios pendentes.** A CLI e a GUI usam o Minehost Client, que se comunica com o supervisor por gRPC com Protocol Buffers (D25.2). O supervisor deve autenticar e autorizar as solicitações mesmo quando chegam pelo cliente compartilhado. A D25.1 define Unix domain socket no Fedora e named pipe local no Windows (CA44). Verificar as permissões por usuário e a rejeição de clientes remotos. A D25.3 combina permissões nativas e token temporário por execução do supervisor (RF47). O Worker exige um token independente por sessão e aceita comandos apenas da instância do supervisor com controle vigente (D25.5). Testar troca de autoridade e isolamento das credenciais (CA51 e CA52).
 
-**Ensaio.** Com credenciais fictícias, testar cliente autorizado, credencial ausente, credencial antiga após reinício e conta local diferente. Verificar rejeição pela LAN e pelo Tailscale. Confirmar que o supervisor continua funcional e que o motivo registrado não inclui a credencial.
+**Risco residual.** Um programa executado pela mesma conta pode obter o token se tiver acesso aos segredos locais. O MVP pressupõe uma conta confiável. A proteção contra comprometimento da própria conta fica para depois do MVP (SEC03).
+
+**Reconexão (D25.4 e D25.5).** Clientes e Worker compartilham o limite de reinícios e a exclusão mútua. Sem interfaces abertas, testar também a queda durante captura e o esgotamento das tentativas (CA53). Uma falha de autenticação ou de comunicação isolada não justifica iniciar outro supervisor. Após reinício, exigir credencial atual e nova verificação de permissões antes de consultar uma operação anterior ou retomar eventos. Testar perda de resposta, troca de instância e reinícios concorrentes (CA47–CA50).
+
+**Ensaio pendente (CA46).** Com credenciais fictícias, testar cliente autorizado, credencial ausente, credencial antiga após reinício e conta local diferente. Verificar rejeição pela LAN e pelo Tailscale. Confirmar que o supervisor continua funcional e que o motivo registrado não inclui a credencial.
 
 <a id="sec07"></a>
 
@@ -194,7 +198,9 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 
 **Cenário.** Um erro de autenticação imprime uma URL autenticada. O jogador copia o diagnóstico da GUI para pedir ajuda ou inclui a configuração do rclone em um backup.
 
-**Proteção.** Manter tokens, credenciais locais, chaves do canal administrativo e eventuais senhas RCON fora de argumentos, perfis e arquivos exportados. Limitar o ambiente herdado pelo Java. Aplicar a remoção de segredos antes de gravar logs, inclusive em erros originados por dependências. A escolha entre cofre do sistema e arquivos protegidos segue em D08.
+**Proteção.** Manter tokens, credenciais locais, chaves do canal administrativo e eventuais senhas RCON fora de argumentos, perfis e arquivos exportados. Limitar o ambiente herdado pelo Java. Aplicar a remoção de segredos antes de gravar logs, inclusive em erros originados por dependências. A D08 separa segredos persistentes no cofre, OAuth na configuração criptografada do rclone e tokens IPC em arquivos temporários restritos. Um processo com acesso à mesma conta ainda pode alcançar esses segredos (SEC03).
+
+**Cofre indisponível.** Manter o diário e as pendências. Orientar o usuário a recuperar o acesso sem exportar credenciais ou desativar a proteção. Testar bloqueio, renovação e limpeza de tokens nos dois sistemas (CA54–CA56).
 
 **Se houver exposição.** Interromper o compartilhamento do diagnóstico, revogar ou renovar a credencial afetada no provedor e conferir as cópias já distribuídas. Guardar apenas evidências sem segredos. Retomar operações pendentes sem apagar o diário.
 

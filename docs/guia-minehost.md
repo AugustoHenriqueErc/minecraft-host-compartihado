@@ -10,7 +10,7 @@ O **host** é o PC que executa o servidor de Minecraft Java. Durante a partida, 
 
 ## Quem pode hospedar ou jogar?
 
-Seu papel vale para todos os mundos do grupo. O criador (OWNER) e os administradores (ADMIN) podem promover membros a ADMIN. Só o proprietário pode remover ou rebaixar administradores. O operador (OPERATOR) pode hospedar sem administrar o grupo. Hospedar uma partida não muda as permissões.
+Seu papel vale para todos os mundos do grupo. O criador (OWNER) e os administradores (ADMIN) podem promover membros a ADMIN. Só o proprietário pode remover ou rebaixar administradores. O operador (OPERATOR) pode hospedar sem administrar o grupo. Hospedar uma partida não muda as permissões. No MVP, o OWNER pode deixar de hospedar, mas não pode sair do grupo nem transferir a titularidade.
 
 Se você só joga (PLAYER), precisa de acesso à rede privada, autorização na lista do servidor e Minecraft Java na versão do mundo. Peça o endereço ao host e entre por **Multijogador → Conexão direta**. Pode pular a configuração do servidor Java, do rclone e do Drive.
 
@@ -28,7 +28,7 @@ Repita a configuração para cada grupo de amigos. Os exemplos de troca usam doi
 2. No Google Cloud, habilite a Google Drive API no projeto do grupo, configure a tela de consentimento e crie um cliente OAuth 2.0 do tipo **Aplicativo para computador**. Use o plano gratuito Standard Tier.
 3. Configure o Firebase Authentication e o Realtime Database para o grupo. Autorize nas regras do banco os identificadores de usuário (UIDs) por grupo e ação. O banco controla qual PC pode hospedar.
 
-Não é necessário um Drive compartilhado institucional. Confirme que a instituição permite compartilhar a pasta com seus amigos. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. A cota estudantil do dono da pasta não é automaticamente compartilhada.
+O MVP aceita apenas uma pasta compartilhada do Meu Drive. Se a conta for institucional, confira as regras de compartilhamento da instituição. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. O envio de um novo checkpoint por outro host não libera espaço na sua conta. A limpeza é manual. Preserve a revisão publicada e confirme a liberação da cota antes de contar com esse espaço.
 
 Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.md) antes de mudar o acesso de um membro.
 
@@ -36,7 +36,7 @@ Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.
 
 1. No Fedora ou Windows, use o Minehost nativo. No MVP, use Minecraft Java Edition 26.4 Vanilla no servidor e nos clientes. Outras versões serão adicionadas após validação. O Minehost prepara o Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server). O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
 2. Instale o rclone e o Tailscale. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
-3. Execute `rclone config` e configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
+3. Em `rclone config`, use uma configuração local criptografada exclusiva do Minehost. Configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
 4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No primeiro PC, escolha criar o grupo. No segundo, entre no grupo existente. Cada jogador usa sua conta do Firebase e precisa ler e aceitar a EULA do Minecraft para hospedar.
 
 ```sh
@@ -45,6 +45,12 @@ minehost doctor
 ```
 
 Resolva as falhas indicadas pelo diagnóstico antes de continuar. Com os dois PCs ligados, teste a conexão entre eles. Para hospedar sozinho depois, o outro PC pode ficar desligado.
+
+### Se o cofre de credenciais estiver bloqueado
+
+O Minehost usa o Gerenciador de Credenciais no Windows e o chaveiro da sua conta no Fedora. A senha da configuração do rclone e o token de renovação do Firebase ficam nesse cofre. Cada host configura o acesso no próprio PC.
+
+Consulte `minehost doctor` ou o diagnóstico da GUI. Desbloqueie o cofre na conta que iniciou a hospedagem e renove a autorização indicada, se necessário. Preserve a pasta de dados e o diário. Se o servidor já parou e há um envio pendente, execute `minehost retry` no PC original. Aguarde a confirmação da publicação e da liberação da reserva antes de trocar de host.
 
 ## Gerenciar o Java do servidor
 
@@ -155,6 +161,10 @@ Na interface gráfica do MVP, abra **Rede** para ver quem está acessível e **P
 ## Se algo der errado
 
 Os prazos de inicialização, comandos, salvamento, captura e parada são configuráveis por PC. Se o prazo expirar, consulte o diagnóstico antes de tentar novamente. Aguarde a confirmação de que a partida está disponível antes de compartilhar o endereço.
+
+Se a interface perder contato com o supervisor, os dados anteriores ficarão marcados como desatualizados. Aguarde a sincronização antes de solicitar outra alteração. Se a resposta de um comando se perder, consulte `minehost status` antes de repeti-lo. Fechar a janela ou interromper o acompanhamento não cancela uma operação já aceita.
+
+Após uma queda confirmada, o JVM Worker pode reiniciar o supervisor mesmo com a GUI e a CLI fechadas. O limite de três tentativas em cinco minutos vale para todos os clientes e o Worker juntos. Enquanto o supervisor estiver indisponível, os checkpoints ficam suspensos. Se as tentativas falharem, consulte `minehost doctor` no PC original. Uma parada intencional será respeitada.
 
 Se apenas o supervisor cair, o auxiliar local mantém o servidor e os jogadores conectados. Ao reabrir o Minehost, consulte `minehost status` e confirme que o supervisor recuperou o controle da mesma partida.
 
