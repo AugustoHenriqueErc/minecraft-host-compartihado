@@ -197,7 +197,7 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 
 ### Ingresso por link (D04)
 
-- **RF59** — Permitir que um membro autorizado gere um link de ingresso no MVP. Aceitar o link na GUI e na CLI, validar seu formato e destino e apresentar o projeto e o grupo para confirmação antes da autenticação. Não incluir tokens de sessão, credenciais do Drive ou chaves privadas no link. Exigir identidade autenticada e autorização no Firebase para acessar o grupo. Ignorar qualquer papel alegado pelo link. O ingresso não concede acesso ao Drive.
+- **RF59** — Disponibilizar aos membros autorizados um link permanente `minehost://` por grupo, reutilizável por vários participantes sem expiração automática. Permitir abertura direta pelo sistema operacional e colagem na GUI e na CLI mesmo sem registro do protocolo. Validar formato e destino e apresentar o projeto e o grupo para confirmação antes da autenticação. Não incluir tokens de sessão, credenciais do Drive ou chaves privadas no link. Exigir identidade autenticada e autorização no Firebase para acessar o grupo. Ignorar qualquer papel alegado pelo link. O ingresso não concede acesso ao Drive.
 
 ## 5. Protocolo de exclusividade e recuperação
 
@@ -313,7 +313,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA55 | Bloquear ou tornar indisponível o cofre durante uma partida, reiniciar o supervisor e simular expiração das autorizações. Restaurar acesso e repetir o envio. | Diagnóstico e diário locais disponíveis. Sem retomada indevida, armazenamento alternativo em texto puro ou liberação antecipada. Publicar uma única revisão após renovação. |
 | CA56 | Testar acesso aos arquivos IPC por outra conta e reiniciar o supervisor com Worker ativo. Finalizar a sessão e executar limpeza. | A outra conta não lê os tokens. Somente o token do supervisor muda no reinício. A limpeza preserva a sessão ativa e remove tokens obsoletos confirmados. |
 | CA57 | Tentar sair como OWNER, removê-lo, rebaixá-lo ou transferir o papel pela aplicação e por escrita direta no Firebase, inclusive no grupo inteiro. | Recusar as alterações e preservar o OWNER, os demais papéis e a reserva. |
-| CA58 | No Fedora e Windows, abrir o convite na GUI e na CLI. Testar destinatário autorizado, outra conta sem autorização, destino inválido e papel adulterado. | Mostrar o destino antes do login, rejeitar destino inválido e impedir acesso ou elevação de papel sem autorização no Firebase. O link não expõe credenciais. |
+| CA58 | No Fedora e Windows, abrir o mesmo link pelo sistema e colá-lo na GUI e na CLI sem registro do protocolo. Testar duas contas autorizadas, uma sem acesso, revogação, destino inválido e papel adulterado. | Confirmar o destino antes do login e rejeitar destinos inválidos. O link permanece válido para os demais após revogar uma conta. O Firebase impede acesso indevido e elevação de papel. O link não expõe credenciais. |
 
 ## 8. Instruções de entrega ao Codex
 

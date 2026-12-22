@@ -19,9 +19,11 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
-| D04 | Como autenticar os jogadores no Firebase e validar o ingresso por link? | Avaliar e-mail e senha ou login com Google. Testar a renovação e a revogação na CLI e definir como vincular o convite ao UID autorizado. Escolher o formato do link e como abri-lo no Fedora e Windows em conjunto com a D27. O OAuth do rclone autoriza o Drive e continua independente. |
+| D04 | Como autenticar os jogadores no Firebase e validar o ingresso por link? | Avaliar e-mail e senha ou login com Google. Testar renovação e revogação na CLI e definir como vincular a conta previamente autorizada ao UID do grupo. O OAuth do rclone autoriza o Drive e continua independente. |
 
 ## Evolução após o MVP
+
+- **D04 — Página web de ingresso (alternativa B).** Avaliar uma página HTTPS para abrir o Minehost ou orientar a instalação.
 
 - **D18 — Transferência assistida do grupo.** Avaliar a sucessão do OWNER com verificação dos acessos ao Firebase, OAuth, armazenamento, rede e revisão publicada antes da saída do responsável anterior.
 - **D19 — Drive compartilhado institucional (baixa prioridade).** Avaliar suporte ao Google Workspace com administrador designado, propriedade organizacional e regras próprias de capacidade e retenção.
@@ -46,7 +48,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 ## Antes de distribuir
 
-- **D27 — Instalação e atualização.** Escolher entre binários por plataforma e instaladores. Sugiro validar primeiro se o segundo jogador consegue configurar o ambiente apenas com o guia e o diagnóstico de `minehost doctor`.
+- **D27 — Instalação e atualização.** Escolher entre binários por plataforma e instaladores. Definir como registrar o protocolo `minehost://` no Fedora e no Windows, mantendo a entrada manual sem registro. Sugiro validar primeiro se o segundo jogador consegue configurar o ambiente apenas com o guia e o diagnóstico de `minehost doctor`.
 - **D28 — Ferramentas de desenvolvimento.** Decidir se a CLI precisa de Cobra, se a configuração local usará TOML ou JSON e se a biblioteca padrão de testes do Go é suficiente. Avaliar Testify, golangci-lint, GitHub Actions e GoReleaser conforme surgirem necessidades de teste e distribuição.
 - **D29 — Processo de desenvolvimento.** Escolher entre manter especificação, plano de tarefas e testes no repositório ou adotar Spec Kit. Sugiro começar com os documentos existentes e escrever primeiro os testes de concorrência e recuperação.
 
@@ -64,7 +66,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D05 — Ciclo de vida do servidor (aprovada).** Confirmar prontidão por processo, logs, console e Server List Ping. Validar salvamento e parada por evidências combinadas, com prazos configuráveis por PC. O MVP começa exclusivamente com Minecraft Java Edition 26.4 Vanilla. Validar cada versão antes de ampliar o suporte. Ver RF07, RF09, RF22 e RF41–RF43 na [especificação](especificacao-minecraft-host-compartilhado.md).
 
-**D04 — Ingresso por link (parte aprovada).** No MVP, o participante recebe um link para identificar o grupo e iniciar o ingresso pela GUI ou CLI. A autorização depende do Firebase. Ver RF59 e CA58.
+**D04 — Ingresso por link (parte aprovada).** Alternativa C no MVP. Cada grupo tem um link permanente e reutilizável `minehost://` para abrir o aplicativo ou colar na GUI ou CLI. O Firebase verifica a autorização de cada conta, independentemente de quem compartilhou o link. Ver RF59 e CA58.
 
 **D30 — OAuth do Drive (aprovada).** Publicar o aplicativo OAuth do grupo em produção para uso pessoal, evitando a expiração semanal das autorizações do Drive em modo de teste. Conferir os requisitos de verificação dos escopos utilizados. Manter a autorização individual pelo rclone separada do login Firebase.
 
