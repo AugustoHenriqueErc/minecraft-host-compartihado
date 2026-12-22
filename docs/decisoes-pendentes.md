@@ -19,7 +19,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
-| D04 | Como autenticar os jogadores no Firebase e validar o ingresso por link? | Avaliar e-mail e senha ou login com Google. Testar renovação e revogação na CLI e definir como vincular a conta previamente autorizada ao UID do grupo. O OAuth do rclone autoriza o Drive e continua independente. |
+| D04 | Como cadastrar o primeiro OWNER e gerir os convites? | Definir validade dos convites individuais e validar o vínculo ao UID, renovação e revogação na CLI e na GUI. O OAuth do rclone autoriza o Drive e continua independente. |
 
 ## Evolução após o MVP
 
@@ -66,11 +66,13 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D05 — Ciclo de vida do servidor (aprovada).** Confirmar prontidão por processo, logs, console e Server List Ping. Validar salvamento e parada por evidências combinadas, com prazos configuráveis por PC. O MVP começa exclusivamente com Minecraft Java Edition 26.4 Vanilla. Validar cada versão antes de ampliar o suporte. Ver RF07, RF09, RF22 e RF41–RF43 na [especificação](especificacao-minecraft-host-compartilhado.md).
 
-**D04 — Ingresso por link (parte aprovada).** Alternativa C no MVP. Cada grupo tem um link permanente e reutilizável `minehost://` para abrir o aplicativo ou colar na GUI ou CLI. O Firebase verifica a autorização de cada conta, independentemente de quem compartilhou o link. Ver RF59 e CA58.
+**D04 — Autenticação e admissão (aprovadas).** Login no Minehost exclusivamente com Google. Para ingressar em um grupo existente, exigir convite prévio por e-mail verificado e vincular o UID do Firebase no aceite (alternativa B). Quem só joga pode ser autorizado sem instalar o Minehost ou criar conta no Firebase (modelo 2). Discutir na D18 se PLAYER precisa de um papel próprio na aplicação. Ver RF60, CA29 e CA59.
+
+**D04 — Ingresso por link (aprovado).** Alternativa C no MVP. Cada grupo tem um link permanente e reutilizável `minehost://` para abrir o aplicativo ou colar na GUI ou CLI. O Firebase verifica a autorização de cada conta, independentemente de quem compartilhou o link. Ver RF59 e CA58.
 
 **D30 — OAuth do Drive (aprovada).** Publicar o aplicativo OAuth do grupo em produção para uso pessoal, evitando a expiração semanal das autorizações do Drive em modo de teste. Conferir os requisitos de verificação dos escopos utilizados. Manter a autorização individual pelo rclone separada do login Firebase.
 
-**D08 — Credenciais e configurações locais (alternativa E aprovada).** Usar o cofre da conta do sistema operacional para segredos persistentes e arquivos temporários restritos ao usuário para tokens IPC. A separação mantém o diário e o controle local disponíveis quando o cofre está bloqueado. Sem senha mestra própria no MVP. O login no Firebase segue na D04 e o formato da configuração na D28. Ver RF56–RF58, CA54–CA56 e [SEC10](riscos-seguranca.md#sec10).
+**D08 — Credenciais e configurações locais (alternativa E aprovada).** Usar o cofre da conta do sistema operacional para segredos persistentes e arquivos temporários restritos ao usuário para tokens IPC. A separação mantém o diário e o controle local disponíveis quando o cofre está bloqueado. Sem senha mestra própria no MVP. A D04 define o login com Google e o formato da configuração na D28. Ver RF56–RF58, CA54–CA56 e [SEC10](riscos-seguranca.md#sec10).
 
 **D13 — Vários mundos (aprovada).** Gerenciar vários mundos Java Vanilla com versões próprias e hospedar um por vez. Cada mundo tem perfil, arquivos e histórico isolados.
 
@@ -97,6 +99,8 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 **D25.4 — Reconexão e recuperação (aprovada).** Reconectar com espera exponencial e variação aleatória. Correlacionar solicitações e operações persistidas para evitar efeitos duplicados. Sincronizar o estado inicial e acompanhar eventos com histórico seletivo e buffer circular. Após reinício, reautenticar e sincronizar novamente. Clientes e Worker devem compartilhar o limite para restringir o reinício automático após queda confirmada a três tentativas em cinco minutos. Ver RF48–RF51 e CA47–CA50.
 
 **D25.5 — Canal do JVM Worker (aprovada).** Um Worker por sessão usa gRPC e Protobuf em IPC nativo dedicado, token independente por sessão e operações tipadas. A reassociação exige validação completa e controle exclusivo. Em modo degradado, o Worker protege o salvamento e pode reiniciar o supervisor mesmo sem interfaces abertas (alternativa B do MVP). Isso reduz o período sem checkpoints sem transferir a gestão do mundo ao Worker. Ver RF51–RF55, CA50–CA53 e [SEC06](riscos-seguranca.md#sec06). Ensaios pendentes.
+
+**D31 — Assistente de partida (aprovada).** No MVP, combinar avisos, atalhos públicos `!mh` e menu privado clicável (alternativa C) para consultar a partida e solicitar backup ou troca de host sem sair do jogo. Vincular UUID Minecraft e UID Firebase por grupo para pedidos e aprovações. Preservar a decisão do host e a exclusividade da sessão. Administração completa pelo chat fica fora do MVP. Ver RF09–RF09.5 e CA60–CA63. Validar os fluxos no Vanilla 26.4 antes da entrega.
 
 **D24 — Controle do Java (opção B aprovada).** Um auxiliar local mantém o console e os logs do Java com RCON desligado. O MVP adota tolerância intermediária a falhas. A partida continua durante falhas isoladas do supervisor. Se o controle não puder ser recuperado, orientar recuperação assistida e admitir parada controlada em último caso, desde que seja seguro comandar a sessão. A D25.5 especifica o canal e o modo degradado.
 

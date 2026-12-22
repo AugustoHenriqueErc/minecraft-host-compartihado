@@ -23,6 +23,18 @@ A [elegibilidade para hospedar](armazenamento-e-elegibilidade.md) é avaliada po
 
 Mesmo o proprietário deve seguir o protocolo de recuperação quando o host está indisponível. Nenhum papel autoriza iniciar uma segunda sessão para o mesmo grupo.
 
+## Assistente de partida aprovado (D31)
+
+Todo jogador admitido pode abrir o menu e consultar o resumo da partida, inclusive sem conta Minehost. O resumo omite dados pessoais, endereços e acesso aos arquivos.
+
+| Ação | OWNER | ADMIN | OPERATOR | PLAYER |
+|---|---|---|---|---|
+| Solicitar backup ou se oferecer como próximo host pelo jogo | Vinculado | Vinculado | Vinculado | Não |
+| Aprovar ou recusar pedidos pelo jogo | Host vinculado | Host vinculado | Host vinculado | Não |
+| Criar checkpoint manual após confirmação | Se for host | Se for host | Se for host | Não |
+
+O host pode decidir pela CLI ou GUI autenticada sem estar no jogo. Aplicar RF09.3–RF09.5 a cada pedido e confirmação.
+
 ## Permissões propostas para validação
 
 Estas linhas registram a proposta em discussão. Até a aprovação, negar por padrão as ações administrativas ainda indefinidas. A tabela não dispensa os requisitos de reserva exclusiva, confirmação e validação da [especificação](especificacao-minecraft-host-compartilhado.md).
@@ -40,7 +52,6 @@ Estas linhas registram a proposta em discussão. Até a aprovação, negar por p
 | Solicitar troca de host | Sim | Sim | Sim | Não |
 | Solicitar encerramento ao host remoto | Sim | Sim | Não | Não |
 | Consultar checkpoints | Sim | Sim | Sim | Não |
-| Criar checkpoint manual | Se for host | Se for host | Se for host | Não |
 | Restaurar revisão ou checkpoint e autorizar recuperação excepcional | Sim | Sim | Não | Não |
 | Autorizar limpeza automática dos próprios checkpoints (D26) | Sim | Sim | Sim | Sim |
 | Configurar retenção | Sim | Sim | Não | Não |
@@ -65,7 +76,7 @@ Consulte as orientações do Google sobre [compartilhamento](https://support.goo
 
 ## Roteiro de conferência de acesso
 
-1. **Entrada.** Confirme grupo, UID, conta Minecraft e dispositivo. Para quem vai hospedar, teste envio e leitura de arquivos descartáveis nos dois sentidos com contas diferentes. PLAYER participa sem rclone.
+1. **Entrada.** Confirme grupo, conta Minecraft e dispositivo. Para quem só joga, a autorização na rede e na whitelist dispensa UID Firebase. Para acesso ao Minehost, confira também o convite prévio e o UID vinculado no aceite. Para quem vai hospedar, teste envio e leitura de arquivos descartáveis nos dois sentidos com contas diferentes. PLAYER participa sem rclone.
 2. **Mudança de papel.** Reavalie cada sistema separadamente. Ao rebaixar para PLAYER, retire o acesso aos backups e preserve o acesso ao jogo. Para uma promoção, valide o Drive antes de hospedar.
 3. **Saída planejada de membros sem papel OWNER.** Se o membro hospeda, conclua a publicação antes da saída. Confira se o grupo continuará tendo acesso aos arquivos dele. Quando necessário, faça cópias verificadas sob uma conta que permanecerá no grupo e reconcilie as referências antes de retirar o acesso.
 4. **Revogação.** Confira Firebase, pasta e compartilhamentos diretos, rede, whitelist e OP. Registre verificações incompletas como pendentes. A remoção não apaga cópias já baixadas. Se a saída for emergencial, preserve o bloqueio para recuperação.
