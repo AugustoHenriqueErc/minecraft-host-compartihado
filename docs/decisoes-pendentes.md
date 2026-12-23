@@ -29,7 +29,7 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 | ID | Estado | Evidência esperada |
 |---|---|---|
 | L06 | Aberta | Em mundo descartável na versão 26.4, restaurar uma captura válida e demonstrar que uma captura interrompida é descartada e que o salvamento volta após queda do supervisor (D05, RF22, SEC05). |
-| L07 | Aberta | No emulador Firebase, disputar a reserva entre dois hosts, simular perda da resposta e comprovar que só o vencedor pode publicar. Repetir após invalidar a sessão antiga e cobrir a criação concorrente do grupo e do primeiro mundo (seção 5, CA65–CA65.2). |
+| L07 | Resolvida | [Ensaio local no Fedora](testes/l07-firebase.md) com criação concorrente do grupo e primeiro mundo, reserva exclusiva, publicação, resposta perdida e invalidação. A validação completa de CA65–CA65.2 continua na M2A. |
 | L08 | Aberta | Interromper o envio ao Drive e a confirmação no Firebase em momentos distintos. Retomar sem duplicar revisões ou checkpoints nem excluir a última cópia válida (RF12, CA21.1–CA21.3, CA23.2, CA24.1, CA82). |
 | L09 | Aberta | No Fedora e no Windows, recuperar o canal autenticado com o Worker após queda do supervisor sem iniciar outra JVM. Verificar o bloqueio quando a identidade divergir (RF52–RF55, SEC06). |
 | L10 | Aberta | Com dois PCs, confirmar acesso pela rede do grupo, isolamento da LAN e de outro grupo e comportamento durante queda e retorno do Tailscale (D07, SEC01, SEC02, SEC07). |

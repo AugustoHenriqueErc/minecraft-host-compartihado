@@ -38,3 +38,12 @@ tasks:
     cmds:
       - go test -coverpkg=./internal/... -coverprofile=coverage.out ./...
       - go tool cover -func=coverage.out
+  test:firebase:
+    desc: Executa L07 com identidades fictícias e banco local descartável
+    preconditions:
+      - sh: node --version
+        msg: Instale Node.js e npm para executar o ensaio L07.
+      - sh: java -version
+        msg: Instale Java para o emulador do Realtime Database.
+    cmds:
+      - npx --yes firebase-tools@14.27.0 emulators:exec --config firebase/l07/firebase.json --project demo-minehost --only auth,database "go test -count=1 -tags=firebase -v ./tests/firebase"

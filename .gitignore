@@ -14,3 +14,7 @@
 !.env.example
 node_modules/
 .svelte-kit/
+.firebase/
+firebase-debug*.log
+database-debug*.log
+ui-debug*.log
