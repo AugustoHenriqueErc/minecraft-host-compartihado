@@ -6,7 +6,7 @@ A D29 orienta a preparação do plano de implementação. As lacunas abaixo acom
 
 ## Por onde começar
 
-**L04.2.4 — Ciclo de vida do Minecraft.** Como mostrar que o Java está ativo, que o servidor está pronto para jogar e que há um salvamento em andamento (RF07 e RF22)?
+**L05 — Plano de implementação.** Ordenar as entregas do MVP, identificar o que a dupla pode desenvolver em paralelo e associar os critérios de aceitação aos testes automatizados e aos ensaios com dois PCs.
 
 ## Lacunas para o plano de implementação
 
@@ -19,7 +19,7 @@ Todos os itens começam em aberto. Ao avançar, registre na linha o estado, a co
 | L01 | Resolvida | Quem pode intervir e como preservar cópias durante a saída? | [D19 aprovada](matriz-permissoes.md). OWNER ou ADMIN recupera sessões. Só OWNER remove o host em emergência. Migrar cópias na saída planejada e verificar acessos externos separadamente (SEC11). |
 | L02 | Resolvida | Como criar o primeiro mundo sem contornar a RF63? | [Alternativa C aprovada](especificacao-minecraft-host-compartilhado.md#l02). Grupo criado com OWNER e estado livre em uma operação. Assistente opcional e reserva exclusiva para cada criação (RF03, RF63, CA65–CA65.2). |
 | L03 | Resolvida | Como manter os dados consistentes entre Firebase, Drive e SQLite? | [Fontes oficiais](especificacao-minecraft-host-compartilhado.md#l033), [atomicidade por serviço](especificacao-minecraft-host-compartilhado.md#l034) e [retomada limitada](especificacao-minecraft-host-compartilhado.md#l035) aprovadas. Ensaios pendentes em L07 e L08. |
-| L04 | Em discussão | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | Contagem e publicação pendente aprovadas (RF80.1, RF11.1–RF11.2). Critérios de recuperação aprovados (RF55.1). Resumo local derivado aprovado (RF15.3). Ciclo do supervisor aprovado (RF51.1–RF51.2). Ciclo e segurança do Worker aprovados (RF52.1–RF52.2). Mapear transições restantes da sessão, do Minecraft, da rede e do diário. Cobrir cancelamento da contagem, perda de autenticação, queda do supervisor e falha de publicação. Indicar quem pode retomar e quando liberar a reserva (seção 5, RF55, RF67, RF80). |
+| L04 | Resolvida | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | [Estados das operações](especificacao-minecraft-host-compartilhado.md#l044) e [transições entre componentes](especificacao-minecraft-host-compartilhado.md#l045) definidos. Validar com CA48.2–CA48.4 e ensaios L06–L10. |
 | L05 | Aberta | Quais entregas dependem umas das outras e como validar cada etapa? | Relacionar os blocos do MVP às decisões, riscos e critérios CA01–CA91. Identificar as entregas que podem avançar em paralelo, os contratos compartilhados e os pontos de integração da dupla (D29.1). Mapear dependências da D11, D27 e D28 e separar testes automatizados dos ensaios com dois PCs. |
 
 ### Ensaios a prever no plano
@@ -87,6 +87,18 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 - **D28 — Ferramentas de desenvolvimento.** Avaliar se a interface web do Wails precisa de um framework frontend. Decidir se a CLI precisa de Cobra, se a configuração local usará TOML ou JSON e se a biblioteca padrão de testes do Go é suficiente. Avaliar Testify, golangci-lint, GitHub Actions e GoReleaser conforme surgirem necessidades de teste e distribuição.
 
 ## O que já está definido
+
+**L04.5 — Transições e recuperação aprovadas.** Preservar a reserva durante falhas locais. A gravação incerta exige recuperação assistida. Somente uma publicação confirmada, o cancelamento seguro da preparação ou a invalidação excepcional auditada podem liberar o grupo (RF19.6).
+
+**L04.4 — Operações locais (B aprovada).** Nove estados independentes da etapa. Reconciliar efeitos incertos, preservar a identidade da operação bloqueada e distinguir cancelamento solicitado de cancelamento confirmado (RF19.4–RF19.5).
+
+**L04.2.4 — Minecraft (B aprovada).** Seis estados de execução e seis condições independentes de salvamento. A observação inconclusiva do Java não comprova queda. Ver RF07.1, RF22.1 e CA53.3.
+
+**L04.3.3 — Google Drive (aprovada).** Avaliar conectividade, autorização da conta pelo rclone, acesso à pasta por grupo e capacidade por operação conforme D09. Verificar cada arquivo nas transferências e migrações (RF74.1–RF74.2 e CA79.1).
+
+**L04.3.2 — Firebase (B aprovada).** Diagnosticar separadamente conectividade, autenticação por projeto e conta e autorização por grupo. A permissão para uma ação depende do papel do membro. Ver RF65.1 e CA69.1.
+
+**L04.3.1 — Conectividade por serviço (C aprovada).** A CLI e a GUI apresentam um resumo derivado das verificações independentes de Tailscale, Firebase e Drive. Indicar ações disponíveis, bloqueios e orientações para cada falha. Ver RF72.1 e CA76.1.
 
 **L04.2.3 e L04.2.3.1 — JVM Worker (aprovadas).** Sete estados de ciclo de vida e quatro condições de segurança independentes (C). A reassociação não elimina alertas de salvamento por si só. Ver RF52.1–RF52.2 e CA53.2.
 

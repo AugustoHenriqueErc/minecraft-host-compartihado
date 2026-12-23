@@ -111,11 +111,15 @@ Após a confirmação no Firebase, a sessão antiga fica impedida de publicar. C
 
 ## Login e saída da conta
 
+No diagnóstico do Firebase, confira a conexão, o login da conta e a autorização em cada grupo. Se aparecer `OFFLINE`, verifique a conexão. Para `REAUTH_REQUIRED`, entre novamente com a mesma conta. Se apenas um grupo mostrar `ACCESS_DENIED`, confira o acesso com o responsável pelo grupo. Em `PENDING_INVITE`, aceite o convite para ingressar. Mesmo com `AUTHORIZED`, as ações disponíveis dependem do seu papel.
+
 O Minehost mantém o login após reiniciar o computador. A CLI e a GUI compartilham a sessão da conta em cada projeto Firebase. Fechar a janela mantém a sessão. Sair da conta neste PC desconecta os grupos daquele projeto que usam essa conta, preservando a participação nos grupos e as autorizações do Drive e do Tailscale.
 
 Se estiver hospedando, escolha cancelar ou encerrar a partida e sair. Se a publicação falhar, corrija o problema e use `minehost retry` no PC original. Aguarde a confirmação da publicação e da liberação da reserva antes de sair ou remover o host pelo fluxo normal.
 
 Sem conexão, a GUI e a CLI podem mostrar os dados que você já consultou neste PC. Confira a hora da última atualização. Um histórico parcial pode omitir revisões, e um mundo nunca consultado aparece sem dados locais. Mesmo que a última consulta tenha mostrado o grupo livre, aguarde a confirmação online antes de iniciar uma partida.
+
+No diagnóstico de conectividade, confira quais ações continuam disponíveis e a última verificação do Tailscale, do Firebase e do Google Drive. Se apenas o Tailscale cair, o acesso dos jogadores pela rede privada fica indisponível, mas o host ainda pode publicar o mundo. Se apenas o Drive cair, a partida pode continuar com salvamento local seguro. Após encerrar, aguarde a publicação e a liberação do mundo antes de trocar de host.
 
 Se o Firebase ficar indisponível, acompanhe os avisos de espaço, salvamento e tempo desde o último checkpoint remoto confirmado. Uma cópia local ainda não está disponível para outro host. Se o Minehost pedir nova autenticação, use a mesma conta Google no mesmo projeto. Não apague os dados locais nem inicie outra hospedagem.
 
@@ -128,6 +132,8 @@ Antes de hospedar ou entrar no jogo, selecione também a rede correspondente no 
 Ao remover um membro, revise as permissões no Firebase, no Drive, no Tailscale e na lista de jogadores do servidor.
 
 ## Configurar o armazenamento
+
+Na GUI ou em `minehost doctor`, confira a conexão com o Drive, a autorização da conta pelo rclone, o acesso à pasta do grupo e o espaço para a operação. Se a pasta estiver em `READ_ONLY`, você pode baixar arquivos acessíveis, mas precisa de permissão de escrita para hospedar. Se apenas um arquivo falhar em uma migração, confira o compartilhamento dele com o titular antes de tentar novamente.
 
 Cada host usa a própria conta. Depois de selecionar o grupo, ajuste os valores abaixo à sua capacidade. Os números são exemplos.
 
@@ -227,6 +233,8 @@ No host, `minehost start` ativa o supervisor de Partida. Use `minehost s-supervi
 
 Em **Início**, confira o resumo do funcionamento deste PC. Abra o diagnóstico gráfico ou use `minehost doctor` para consultar separadamente o supervisor, o JVM Worker e o Minecraft. Se a interface perder contato com o supervisor, o jogo pode continuar ativo. Confira quais informações estão desatualizadas e aguarde a sincronização antes de tentar iniciar outra partida.
 
+O diagnóstico mostra separadamente o estado do Minecraft e o salvamento. Durante um checkpoint, `READY` com `FLUSHING` indica que o servidor continua pronto enquanto grava o mundo. Se o salvamento automático foi suspenso, aguarde `ENABLED` para confirmar a retomada. Em `RESUMING`, o Minehost ainda aguarda essa confirmação.
+
 No diagnóstico do JVM Worker, confira também a condição de segurança. `DETACHED` indica que o Worker perdeu contato com o supervisor. Durante `REATTACHING`, ele valida a reconexão. Mesmo que volte a `ATTACHED`, confira se o salvamento foi confirmado. Se a segurança aparecer como `CRITICAL`, peça aos jogadores que pausem as atividades e siga a recuperação assistida no PC original.
 
 Use `minehost supervisor status` para identificar o processo, `minehost supervisor health` para diagnosticar falhas e `minehost supervisor metrics` para consultar o consumo de recursos.
@@ -238,6 +246,22 @@ Use `minehost supervisor status` para identificar o processo, `minehost supervis
 Na interface gráfica do MVP, abra **Rede** para ver quem está acessível e **Partida** para ver quem hospeda e qual revisão está publicada. Em cada painel, **Ver logs** abre a aba correspondente. Use **Todos** para correlacionar eventos e **Minecraft** para ler as mensagens do jogo. Você poderá pesquisar, filtrar por gravidade, pausar a rolagem e copiar erros.
 
 ## Se algo der errado
+
+### Como interpretar uma operação pendente
+
+A **etapa** mostra o trabalho em curso, como enviar um ZIP. O **estado** indica o que o Minehost está fazendo e se precisa da sua intervenção.
+
+| Estado | Como agir |
+|---|---|
+| `PENDING` ou `RUNNING` | A operação está na fila ou em execução. Acompanhe o andamento sem repetir o pedido. |
+| `WAITING_RETRY` | Aguarde a próxima tentativa automática no horário indicado. |
+| `RECONCILING` | O Minehost verifica se a etapa já foi concluída. Aguarde antes de tentar novamente. |
+| `BLOCKED` | Confira o motivo e corrija a causa. Se o mundo foi salvo e apenas a publicação ficou pendente, retome pela GUI ou com `minehost retry` no PC original. |
+| `CANCELLING` ou `CANCELLED` | No primeiro caso, aguarde a confirmação. No segundo, o cancelamento terminou. Se cancelou a contagem, a partida continua reservada ao mesmo host. |
+| `COMPLETED` | Confira qual operação terminou. Mesmo após o encerramento do Java, aguarde a publicação e a liberação antes de trocar de host. |
+| `FAILED` | A operação terminou com falha. Consulte o diagnóstico. Se houver dúvida sobre o salvamento, preserve os arquivos e use `minehost recover` no PC original. |
+
+### Conexão e recuperação do supervisor
 
 Os prazos de inicialização, comandos, salvamento, captura e parada são configuráveis por PC. Se o prazo expirar, consulte o diagnóstico antes de tentar novamente. Aguarde a confirmação de que a partida está disponível antes de compartilhar o endereço.
 
