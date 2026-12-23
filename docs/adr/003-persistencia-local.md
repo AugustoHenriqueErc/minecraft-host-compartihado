@@ -18,7 +18,7 @@ O catálogo sob demanda permite consultas offline sem sincronizar todos os grupo
 
 ## Consequências
 
-O catálogo pode ser reconstruído. O diário pendente precisa ser preservado, inclusive os arquivos auxiliares do SQLite. O cache não concede acesso. Em corrupção, bloquear escritas e orientar recuperação. O driver inicial em Go puro e as opções de durabilidade da RNF07 ainda exigem ensaio.
+O catálogo pode ser reconstruído. O diário pendente precisa ser preservado, inclusive os arquivos auxiliares do SQLite. O cache não concede acesso. Em corrupção, bloquear escritas e orientar recuperação. O [ensaio local de M1B](../testes/m1-troca-simulada.md#m1b) cobre o driver em Go puro e as opções da RNF07 no Fedora. Validar no Windows e após queda de VM.
 
 ## Verificação
 

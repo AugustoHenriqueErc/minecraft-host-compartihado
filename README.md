@@ -2,7 +2,7 @@
 
 Hospedagem alternada de um mundo Minecraft Java Edition entre computadores Fedora e Windows.
 
-**M1A em desenvolvimento.** O núcleo Go já permite testar reservas e publicação em memória. O aplicativo, a integração com Minecraft e os instaladores ainda estão previstos para os próximos marcos.
+**M1B em desenvolvimento.** O núcleo Go usa um diário SQLite real para testar reservas simuladas e retomada após interrupções. O aplicativo, a integração com Minecraft e os instaladores ainda estão previstos para os próximos marcos.
 
 [Plano de implementação](docs/plano-implementacao/README.md) · [Especificação](docs/especificacao-minecraft-host-compartilhado.md) · [Guia de uso previsto](docs/guia-minehost.md)
 

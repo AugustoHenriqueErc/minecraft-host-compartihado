@@ -25,3 +25,16 @@ tasks:
     cmds:
       - task: lint
       - task: test
+  test:unit:
+    cmds:
+      - go test ./internal/...
+  test:integration:
+    cmds:
+      - go test ./tests/integration/...
+  test:race:
+    cmds:
+      - go test -race ./...
+  coverage:
+    cmds:
+      - go test -coverpkg=./internal/... -coverprofile=coverage.out ./...
+      - go tool cover -func=coverage.out

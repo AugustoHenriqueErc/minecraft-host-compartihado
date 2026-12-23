@@ -147,3 +147,13 @@ func (g *Group) Invalidate(l Lease) error {
 }
 
 func (g *Group) release() { g.generation++; g.active = Lease{} }
+
+// Lookup consulta o histórico imutável, inclusive depois de outra publicação.
+func (g *Group) Lookup(worldID, revisionID string) (Revision, bool) {
+	w := g.worlds[worldID]
+	if w == nil {
+		return Revision{}, false
+	}
+	r, ok := w.history[revisionID]
+	return r, ok
+}

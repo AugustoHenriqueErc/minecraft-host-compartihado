@@ -107,3 +107,15 @@ func (m *Memory) Invalidate(l session.Lease) error {
 	}
 	return g.state.Invalidate(l)
 }
+
+// Lookup retorna uma revisão já publicada no grupo de teste.
+func (m *Memory) Lookup(k session.Key, worldID, revisionID string) (session.Revision, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	g, ok := m.groups[k]
+	if !ok {
+		return session.Revision{}, false, session.ErrMissing
+	}
+	r, found := g.state.Lookup(worldID, revisionID)
+	return r, found, nil
+}

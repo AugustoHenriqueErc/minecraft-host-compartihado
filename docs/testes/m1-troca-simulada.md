@@ -33,3 +33,24 @@ Cada execução de CA02 começa com um grupo novo por rodada e uma revisão inic
 ## Evidência local
 
 Fedora 45 x86_64, Git 2.56.1, Go 1.27.5 e Task 3.55.0, árvore de trabalho de `feat/reserva` sobre `876864f`. Verificações locais aprovadas, incluindo dez execuções com detector de corridas (1.000 rodadas de CA02). Compilação cruzada dos pacotes para Windows amd64 aprovada. Execução nativa no Windows e revisão dos contratos pela dupla pendentes.
+
+<a id="m1b"></a>
+
+## M1B — Persistência e retomada
+
+Na raiz, executar `task setup`, `task check`, `task test:unit`, `task test:integration`, `task test:race` quando suportado e `task coverage`. Para testar o driver em Go puro no Fedora, usar `CGO_ENABLED=0 go test -count=1 ./...` e `CGO_ENABLED=0 go build ./...`. No PowerShell, definir `$env:CGO_ENABLED = '0'` em um terminal separado e executar os mesmos comandos Go. O detector de corridas precisa de cgo habilitado.
+
+Os testes usam um [diário SQLite](../diario-local.md) em diretório temporário por instalação. Para localizar os cenários, executar `go test -count=1 -v ./internal/adapters/sqlite ./tests/integration`.
+
+| Critérios | Evidência local | Limite da prova |
+|---|---|---|
+| CA14 | Trocar diretórios, reabrir a intenção e identificar a cópia ativa e a anterior | Marcadores fictícios, sem JVM |
+| CA21, CA22 | Encerrar subprocesso com transação aberta. Preservar a última gravação confirmada. Recusar banco corrompido e escrita em conexão somente leitura | Reinício abrupto de VM pendente |
+| CA21.1, CA48.1 | A perde a confirmação. B reserva ou avança a revisão. Reabrir A conclui o diário sem repetir o envio ou alterar B. Cinco operações distintas permanecem na sessão | Coordenador e Minecraft simulados |
+| CA21.3, CA48.2 | Interromper envio, recusar B, reabrir durante cada prazo e verificar os dois lados do vencimento. Após esgotamento, exigir ação manual e reutilizar IDs | Demais etapas externas, cotas e limpeza em M2 e M5 |
+| CA22.1 | Separar catálogo parcial, vazio e nunca consultado por conta. Reabrir eventos e preservar operação pendente na atualização | Comparação CLI e GUI posterior |
+| CA27 | Driver sem cgo, migração, WAL, integridade e concorrência no Fedora | Execução nativa no Windows pendente |
+| CA48 | Repetir a mesma solicitação em oito chamadas concorrentes e após reabertura. Recusar contexto diferente | Reautorização real em M2 e M3 |
+| CA48.3, CA48.4 | Persistir a decisão entre cancelamento e gravação. Impedir publicação de captura incerta. Bloquear acesso negado e isolar cópia revogada | Combinar falhas de Java, rede e autenticação reais em M3 e M4 |
+
+**Resultado em Fedora 45 amd64.** Árvore de trabalho de `feat/diario` sobre `effa8d7`. Testes locais, detector de corridas e compilação sem cgo aprovados. A compilação cruzada dos pacotes e do teste de integração para Windows amd64 passou. Registrar a execução nativa separadamente.
