@@ -2,22 +2,29 @@
 
 A mesma pessoa pode administrar o grupo MPMG e apenas jogar no grupo Faculdade. Dentro de cada grupo, seu papel vale para todos os mundos. **Host** é quem detém a reserva da sessão. Hospedar não promove o membro nem concede OP no Minecraft.
 
+## Dois cadastros por grupo
+
+- **Membros do Minehost** têm UID Firebase e um dos três papéis abaixo. O papel permite operações na aplicação.
+- **Jogadores do Minecraft** entram pela whitelist do grupo, identificados pelo UUID do perfil, com acesso autorizado pela rede privada. Podem jogar em todos os mundos do grupo sem UID Firebase. Essa autorização é necessária inclusive para o OWNER jogar.
+
+O vínculo opcional entre os cadastros permite identificar o membro no assistente de partida (D31). Cada cadastro mantém permissões próprias.
+
 ## Regras aprovadas para o MVP
 
-O criador recebe `OWNER`. No MVP, ele não pode sair do grupo, ser removido ou rebaixado, nem transferir a titularidade. Essa regra vale também para alterações diretas no Firebase. O grupo confia em todos os participantes habilitados a hospedar, pois eles têm acesso aos arquivos locais e aos backups no Drive.
+Somente o UID registrado pelo proprietário no console do Firebase pode criar grupos naquele projeto. O criador recebe `OWNER` em cada grupo. Os demais membros precisam de autorização específica em cada grupo. No MVP, ele não pode sair do grupo, ser removido ou rebaixado, nem transferir a titularidade. Essa regra vale também para alterações diretas no Firebase. O grupo confia em todos os participantes habilitados a hospedar, pois eles têm acesso aos arquivos locais e aos backups no Drive.
 
-| Ação | OWNER | ADMIN | OPERATOR | PLAYER |
-|---|---|---|---|---|
-| Jogar em qualquer mundo do grupo | Sim | Sim | Sim | Sim |
-| Hospedar com capacidade suficiente e reserva exclusiva | Sim | Sim | Sim | Não |
-| Definir cotas da própria conta de hospedagem | Sim | Sim | Sim | Não |
-| Alterar a contribuição de outro membro | Não | Não | Não | Não |
-| Acessar backups pelo Drive | Sim | Sim | Sim | Não |
-| Publicar o progresso da sessão ativa | Se for host | Se for host | Se for host | Não |
-| Encerrar a partida local com `minehost stop` | Se for host | Se for host | Se for host | Não |
-| Promover outro membro a ADMIN | Sim | Sim | Não | Não |
-| Rebaixar ou remover ADMIN | Sim | Não | Não | Não |
-| Promover a si mesmo ou liberar uma reserva por mudança de papel | Não | Não | Não | Não |
+| Ação | OWNER | ADMIN | OPERATOR |
+|---|---|---|---|
+| Cadastrar, alterar ou remover jogadores do grupo | Sim | Sim | Não |
+| Hospedar com capacidade suficiente e reserva exclusiva | Sim | Sim | Sim |
+| Definir cotas da própria conta de hospedagem | Sim | Sim | Sim |
+| Alterar a contribuição de outro membro | Não | Não | Não |
+| Acessar backups pelo Drive | Sim | Sim | Sim |
+| Publicar o progresso da sessão ativa | Se for host | Se for host | Se for host |
+| Encerrar a partida local com `minehost stop` | Se for host | Se for host | Se for host |
+| Promover outro membro a ADMIN | Sim | Sim | Não |
+| Rebaixar ou remover ADMIN | Sim | Não | Não |
+| Promover a si mesmo ou liberar uma reserva por mudança de papel | Não | Não | Não |
 
 A [elegibilidade para hospedar](armazenamento-e-elegibilidade.md) é avaliada por mundo. O papel continua válido para o grupo inteiro. Não ter espaço para hospedar não impede jogar.
 
@@ -27,11 +34,11 @@ Mesmo o proprietário deve seguir o protocolo de recuperação quando o host est
 
 Todo jogador admitido pode abrir o menu e consultar o resumo da partida, inclusive sem conta Minehost. O resumo omite dados pessoais, endereços e acesso aos arquivos.
 
-| Ação | OWNER | ADMIN | OPERATOR | PLAYER |
-|---|---|---|---|---|
-| Solicitar backup ou se oferecer como próximo host pelo jogo | Vinculado | Vinculado | Vinculado | Não |
-| Aprovar ou recusar pedidos pelo jogo | Host vinculado | Host vinculado | Host vinculado | Não |
-| Criar checkpoint manual após confirmação | Se for host | Se for host | Se for host | Não |
+| Ação | OWNER | ADMIN | OPERATOR |
+|---|---|---|---|
+| Solicitar backup ou se oferecer como próximo host pelo jogo | Vinculado | Vinculado | Vinculado |
+| Aprovar ou recusar pedidos pelo jogo | Host vinculado | Host vinculado | Host vinculado |
+| Criar checkpoint manual após confirmação | Se for host | Se for host | Se for host |
 
 O host pode decidir pela CLI ou GUI autenticada sem estar no jogo. Aplicar RF09.3–RF09.5 a cada pedido e confirmação.
 
@@ -39,23 +46,22 @@ O host pode decidir pela CLI ou GUI autenticada sem estar no jogo. Aplicar RF09.
 
 Estas linhas registram a proposta em discussão. Até a aprovação, negar por padrão as ações administrativas ainda indefinidas. A tabela não dispensa os requisitos de reserva exclusiva, confirmação e validação da [especificação](especificacao-minecraft-host-compartilhado.md).
 
-| Ação | OWNER | ADMIN | OPERATOR | PLAYER |
-|---|---|---|---|---|
-| Consultar grupo, membros, mundos e host | Sim | Sim | Sim | Sim |
-| Consultar histórico público do grupo sem dados de acesso aos arquivos | Sim | Sim | Sim | Sim |
-| Editar grupo, convidar e remover jogadores ou operadores | Sim | Sim | Não | Não |
-| Atribuir OPERATOR a um jogador | Sim | Sim | Não | Não |
-| Excluir grupo | Sim | Não | Não | Não |
-| Sair do grupo | Não (decidido) | Sim | Sim | Sim |
-| Criar, importar, configurar ou arquivar mundo | Sim | Sim | Não | Não |
-| Excluir mundo permanentemente | Sim | Não | Não | Não |
-| Solicitar troca de host | Sim | Sim | Sim | Não |
-| Solicitar encerramento ao host remoto | Sim | Sim | Não | Não |
-| Consultar checkpoints | Sim | Sim | Sim | Não |
-| Restaurar revisão ou checkpoint e autorizar recuperação excepcional | Sim | Sim | Não | Não |
-| Autorizar limpeza automática dos próprios checkpoints (D26) | Sim | Sim | Sim | Sim |
-| Configurar retenção | Sim | Sim | Não | Não |
-| Configurar armazenamento ou autorizar exclusão manual de backups | Sim | Não | Não | Não |
+| Ação | OWNER | ADMIN | OPERATOR |
+|---|---|---|---|
+| Consultar grupo, membros, mundos e host | Sim | Sim | Sim |
+| Consultar histórico público do grupo sem dados de acesso aos arquivos | Sim | Sim | Sim |
+| Editar grupo, convidar e remover operadores | Sim | Sim | Não |
+| Excluir grupo | Sim | Não | Não |
+| Sair do grupo | Não (decidido) | Sim | Sim |
+| Criar, importar, configurar ou arquivar mundo | Sim | Sim | Não |
+| Excluir mundo permanentemente | Sim | Não | Não |
+| Solicitar troca de host | Sim | Sim | Sim |
+| Solicitar encerramento ao host remoto | Sim | Sim | Não |
+| Consultar checkpoints | Sim | Sim | Sim |
+| Restaurar revisão ou checkpoint e autorizar recuperação excepcional | Sim | Sim | Não |
+| Autorizar limpeza automática dos próprios checkpoints (D26) | Sim | Sim | Sim |
+| Configurar retenção | Sim | Sim | Não |
+| Configurar armazenamento ou autorizar exclusão manual de backups | Sim | Não | Não |
 
 ## Onde cada permissão é aplicada
 
@@ -76,8 +82,8 @@ Consulte as orientações do Google sobre [compartilhamento](https://support.goo
 
 ## Roteiro de conferência de acesso
 
-1. **Entrada.** Confirme grupo, conta Minecraft e dispositivo. Para quem só joga, a autorização na rede e na whitelist dispensa UID Firebase. Para acesso ao Minehost, confira também o convite prévio e o UID vinculado no aceite. Para quem vai hospedar, teste envio e leitura de arquivos descartáveis nos dois sentidos com contas diferentes. PLAYER participa sem rclone.
-2. **Mudança de papel.** Reavalie cada sistema separadamente. Ao rebaixar para PLAYER, retire o acesso aos backups e preserve o acesso ao jogo. Para uma promoção, valide o Drive antes de hospedar.
+1. **Entrada.** Confirme grupo, conta Minecraft e dispositivo. Para quem só joga, a autorização na rede e na whitelist dispensa UID Firebase. Para acesso ao Minehost, confira também o convite prévio e o UID vinculado no aceite. Para quem vai hospedar, teste envio e leitura de arquivos descartáveis nos dois sentidos com contas diferentes. Quem só joga dispensa rclone.
+2. **Mudança de papel.** Reavalie cada sistema separadamente. Se um operador passar a apenas jogar, remova sua associação ao Minehost, invalide o vínculo e retire o acesso aos backups. Preserve o cadastro de jogador e o acesso à porta do jogo. Para uma promoção, valide o Drive antes de hospedar.
 3. **Saída planejada de membros sem papel OWNER.** Se o membro hospeda, conclua a publicação antes da saída. Confira se o grupo continuará tendo acesso aos arquivos dele. Quando necessário, faça cópias verificadas sob uma conta que permanecerá no grupo e reconcilie as referências antes de retirar o acesso.
 4. **Revogação.** Confira Firebase, pasta e compartilhamentos diretos, rede, whitelist e OP. Registre verificações incompletas como pendentes. A remoção não apaga cópias já baixadas. Se a saída for emergencial, preserve o bloqueio para recuperação.
 

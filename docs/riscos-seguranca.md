@@ -210,15 +210,15 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 
 ## SEC11 — Revogação incompleta
 
-**Cenário.** Um operador é rebaixado para PLAYER. Ele deve continuar jogando, mas perde a autorização de hospedar e acessar backups. Uma mudança no Firebase não comprova a remoção de compartilhamentos do Drive.
+**Cenário.** Um operador deixa de ser membro do Minehost e mantém o cadastro de jogador. Ele deve continuar jogando, mas perde a autorização de hospedar e acessar backups. Uma mudança no Firebase não comprova a remoção de compartilhamentos do Drive.
 
-1. Identificar grupo, papel anterior, papel desejado e existência de sessão ativa.
+1. Identificar o grupo, a sessão ativa e quais acessos revogar. Distinguir o UID Firebase do membro e o UUID Minecraft do jogador. Invalidar o vínculo e pedidos pendentes quando um dos cadastros for removido.
 2. Validar o papel efetivo no Firebase e registrar o resultado de cada integração separadamente.
 3. Conferir pasta e compartilhamentos diretos no Drive, políticas de rede, whitelist e OP conforme o acesso desejado.
 4. Mostrar cada verificação como confirmada, pendente ou indisponível. Uma integração inacessível impede declarar revogação completa.
 5. Se o membro for o host atual, preservar a reserva. Na saída planejada, concluir a publicação antes da remoção. A D19 ainda precisa definir quem autoriza a recuperação emergencial.
 
-**Ensaio.** Testar rebaixamento e remoção completa como operações distintas, inclusive com o Drive indisponível. Confirmar que outro grupo do mesmo usuário não foi alterado. Conferir propriedade e disponibilidade dos backups antes da saída planejada. Cópias já baixadas podem permanecer em outros computadores. Ver CA26, CA28 e CA29.
+**Ensaio.** Testar remoção apenas do membro, remoção apenas do jogador e revogação completa como operações distintas, inclusive com o Drive indisponível. Confirmar que outro grupo do mesmo usuário não foi alterado. Conferir propriedade e disponibilidade dos backups antes da saída planejada. Cópias já baixadas podem permanecer em outros computadores. Ver CA26, CA28, CA29 e CA64.
 
 <a id="sec12"></a>
 

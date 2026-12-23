@@ -19,9 +19,11 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
-| D04 | Como cadastrar o primeiro OWNER e gerir os convites? | Definir validade dos convites individuais e validar o vínculo ao UID, renovação e revogação na CLI e na GUI. O OAuth do rclone autoriza o Drive e continua independente. |
+| D04 | Como gerir convites e sessões autenticadas? | Definir validade dos convites individuais e validar o vínculo ao UID, renovação e revogação na CLI e na GUI. O OAuth do rclone autoriza o Drive e continua independente. |
 
 ## Evolução após o MVP
+
+- **D04 — Provisionamento automatizado (alternativa D).** Avaliar configuração automática do Firebase, publicação das regras e cadastro inicial do proprietário com privilégios administrativos temporários e recuperação de falhas parciais.
 
 - **D04 — Página web de ingresso (alternativa B).** Avaliar uma página HTTPS para abrir o Minehost ou orientar a instalação.
 
@@ -66,11 +68,13 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D05 — Ciclo de vida do servidor (aprovada).** Confirmar prontidão por processo, logs, console e Server List Ping. Validar salvamento e parada por evidências combinadas, com prazos configuráveis por PC. O MVP começa exclusivamente com Minecraft Java Edition 26.4 Vanilla. Validar cada versão antes de ampliar o suporte. Ver RF07, RF09, RF22 e RF41–RF43 na [especificação](especificacao-minecraft-host-compartilhado.md).
 
-**D04 — Autenticação e admissão (aprovadas).** Login no Minehost exclusivamente com Google. Para ingressar em um grupo existente, exigir convite prévio por e-mail verificado e vincular o UID do Firebase no aceite (alternativa B). Quem só joga pode ser autorizado sem instalar o Minehost ou criar conta no Firebase (modelo 2). Discutir na D18 se PLAYER precisa de um papel próprio na aplicação. Ver RF60, CA29 e CA59.
+**D04 — Configuração inicial (alternativa E aprovada).** Um projeto Firebase por proprietário atende a vários grupos isolados. O assistente da CLI e da GUI orienta o login Google, exibe o UID e fornece os modelos de configuração. O proprietário publica as regras e registra seu UID manualmente no console uma vez por projeto. Depois cria grupos no Minehost sem repetir o provisionamento. Ver RF62, RF63, CA65 e CA66.
+
+**D04 — Autenticação e admissão (aprovadas).** Login no Minehost exclusivamente com Google. Para ingressar em um grupo existente, exigir convite prévio por e-mail verificado e vincular o UID do Firebase no aceite (alternativa B). Quem só joga pode ser autorizado sem instalar o Minehost ou criar conta no Firebase (modelo 2). A D18 separa o cadastro de jogadores da associação ao Minehost. Ver RF60, CA29 e CA59.
 
 **D04 — Ingresso por link (aprovado).** Alternativa C no MVP. Cada grupo tem um link permanente e reutilizável `minehost://` para abrir o aplicativo ou colar na GUI ou CLI. O Firebase verifica a autorização de cada conta, independentemente de quem compartilhou o link. Ver RF59 e CA58.
 
-**D30 — OAuth do Drive (aprovada).** Publicar o aplicativo OAuth do grupo em produção para uso pessoal, evitando a expiração semanal das autorizações do Drive em modo de teste. Conferir os requisitos de verificação dos escopos utilizados. Manter a autorização individual pelo rclone separada do login Firebase.
+**D30 — OAuth do Drive (aprovada).** Publicar o aplicativo OAuth do proprietário em produção para uso pessoal, evitando a expiração semanal das autorizações do Drive em modo de teste. Conferir os requisitos de verificação dos escopos utilizados. Manter a autorização individual pelo rclone separada do login Firebase.
 
 **D08 — Credenciais e configurações locais (alternativa E aprovada).** Usar o cofre da conta do sistema operacional para segredos persistentes e arquivos temporários restritos ao usuário para tokens IPC. A separação mantém o diário e o controle local disponíveis quando o cofre está bloqueado. Sem senha mestra própria no MVP. A D04 define o login com Google e o formato da configuração na D28. Ver RF56–RF58, CA54–CA56 e [SEC10](riscos-seguranca.md#sec10).
 
@@ -84,7 +88,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D17 — Grupos independentes (aprovada).** Uma instalação pode participar de vários grupos, com membros, permissões e mundos próprios.
 
-**D18 — Papéis por grupo (aprovada).** O criador é OWNER e permanece no grupo durante toda a existência dele no MVP. Não há transferência de titularidade. ADMIN pode promover membros a ADMIN. Somente OWNER pode remover ou rebaixar administradores. OPERATOR pode hospedar sem administrar. PLAYER joga sem acesso ao Drive. O host é temporário e os papéis valem para todos os mundos do grupo.
+**D18 — Papéis por grupo (aprovada).** O criador é OWNER e permanece no grupo durante toda a existência dele no MVP. Não há transferência de titularidade. ADMIN pode promover membros a ADMIN. Somente OWNER pode remover ou rebaixar administradores. OPERATOR pode hospedar sem administrar. Na alternativa B, o grupo mantém membros por UID Firebase (OWNER, ADMIN ou OPERATOR) e jogadores por UUID Minecraft. Apenas OWNER e ADMIN gerenciam jogadores. Quem só joga dispensa conta no Minehost e acesso ao Drive. Ver RF26, RF61 e CA64. O host é temporário e os papéis valem para todos os mundos do grupo.
 
 **Armazenamento (D19, parte aprovada).** Usar uma pasta privada do Meu Drive por grupo e OAuth individual para hosts confiáveis. Aceitar que os arquivos podem ter proprietários e cotas diferentes. Drive compartilhado institucional fora do MVP.
 

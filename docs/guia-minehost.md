@@ -12,6 +12,8 @@ O **host** é o PC que executa o servidor de Minecraft Java. Durante a partida, 
 
 Seu papel vale para todos os mundos do grupo. O criador (OWNER) e os administradores (ADMIN) podem promover membros a ADMIN. Só o proprietário pode remover ou rebaixar administradores. O operador (OPERATOR) pode hospedar sem administrar o grupo. Hospedar uma partida não muda as permissões. No MVP, o OWNER pode deixar de hospedar, mas não pode sair do grupo nem transferir a titularidade.
 
+Para adicionar um amigo que só quer jogar, o OWNER ou um ADMIN cadastra o perfil Minecraft na lista do grupo e confere o acesso à rede privada. O OPERATOR pode hospedar, mas não pode alterar essa lista. O convite por e-mail é necessário apenas para ingressar como membro do Minehost.
+
 Se você só joga, pode entrar sem instalar o Minehost ou fazer login no Firebase. Você precisa de acesso à rede privada, autorização na lista do servidor e Minecraft Java na versão do mundo. Peça o endereço ao host e entre por **Multijogador → Conexão direta**. Pode pular a configuração do servidor Java, do rclone e do Drive.
 
 ## Primeira configuração para hospedagem
@@ -20,13 +22,18 @@ Se você só joga, pode entrar sem instalar o Minehost ou fazer login no Firebas
 
 O aviso está previsto na configuração inicial e no diagnóstico da GUI e da CLI (`minehost doctor`). Consulte o [registro de riscos](riscos-seguranca.md) para entender os limites da execução local.
 
+### Preparar o projeto uma vez por proprietário
+
+1. Crie um projeto Firebase para os grupos que você administra como OWNER. Habilite apenas o login com Google no Firebase Authentication e crie o Realtime Database em modo bloqueado.
+2. Abra o assistente da GUI ou execute `minehost setup` na CLI. Selecione o projeto, entre com Google e confira o e-mail e o UID exibidos.
+3. No console do Firebase, publique as regras fornecidas e registre o UID da sua conta em `/bootstrap/ownerUid` usando o modelo do assistente. Volte ao Minehost e verifique o acesso. Se já houver outro UID, confira o projeto antes de continuar. Não substitua o cadastro.
+4. No Google Cloud, habilite a Google Drive API no projeto do proprietário, configure a tela de consentimento e crie um cliente OAuth 2.0 do tipo **Aplicativo para computador**. Para uso pessoal, publique o aplicativo OAuth em **In production** antes de autorizar as contas no rclone. Confira os escopos solicitados e as [orientações do rclone](https://rclone.org/drive/) sobre verificação. O Google pode exibir um aviso de aplicativo não verificado.
+
 ### Preparar cada grupo
 
-Repita a configuração para cada grupo de amigos. Os exemplos de troca usam dois PCs.
-
-1. Em **Meu Drive**, crie uma pasta privada para este grupo, compartilhe com os operadores autorizados como editores e guarde o ID que aparece depois de `/folders/` no endereço da pasta.
-2. No Google Cloud, habilite a Google Drive API no projeto do grupo, configure a tela de consentimento e crie um cliente OAuth 2.0 do tipo **Aplicativo para computador**. Para uso pessoal, publique o aplicativo OAuth em **In production** antes de autorizar as contas no rclone. Confira os escopos solicitados e as [orientações do rclone](https://rclone.org/drive/) sobre verificação. O Google pode exibir um aviso de aplicativo não verificado.
-3. Habilite apenas o login com Google no Firebase Authentication e configure o Realtime Database para o grupo. Autorize nas regras do banco os identificadores de usuário (UIDs) por grupo e ação. O banco controla qual PC pode hospedar.
+1. No projeto já configurado, crie o grupo pelo Minehost. Você será o OWNER. Para criar outro grupo, reutilize o projeto e as regras.
+2. Em **Meu Drive**, crie uma pasta privada exclusiva do grupo, compartilhe com os operadores autorizados como editores e guarde o ID que aparece depois de `/folders/` no endereço da pasta.
+3. Cadastre os e-mails dos membros e compartilhe o link permanente desse grupo. Quem participa de vários grupos precisará de autorização em cada um.
 
 O MVP aceita apenas uma pasta compartilhada do Meu Drive. Se a conta for institucional, confira as regras de compartilhamento da instituição. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. O envio de um novo checkpoint por outro host não libera espaço na sua conta. Com sua autorização, ao abrir o Minehost, o aplicativo verifica e exclui automaticamente seus checkpoints obsoletos, mesmo se você só for jogar. Você também pode solicitar a limpeza. Só conte com o espaço após a atualização da cota.
 
@@ -37,7 +44,7 @@ Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.
 1. No Fedora ou Windows, use o Minehost nativo. No MVP, use Minecraft Java Edition 26.4 Vanilla no servidor e nos clientes. Outras versões serão adicionadas após validação. O Minehost prepara o Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server). O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
 2. Instale o rclone e o Tailscale. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
 3. Em `rclone config`, use uma configuração local criptografada exclusiva do Minehost. Configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
-4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No primeiro PC, escolha criar o grupo. Para entrar pelo Minehost, peça o cadastro prévio do e-mail da sua conta Google. Nos demais PCs, abra o link permanente `minehost://` do grupo. Se o aplicativo de mensagens não permitir clicar ou o sistema não abrir o Minehost, copie o link e cole-o na configuração pela interface gráfica ou pelo terminal. Confira o projeto e o grupo com quem enviou o convite antes de entrar. O mesmo link serve para todos os participantes. O Firebase verifica a permissão de cada conta. Entre com a conta Google convidada e aceite o convite. Para hospedar, leia e aceite a EULA do Minecraft.
+4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No PC do proprietário, selecione o grupo criado. Para entrar pelo Minehost, peça o cadastro prévio do e-mail da sua conta Google. Nos demais PCs, abra o link permanente `minehost://` do grupo. Se o aplicativo de mensagens não permitir clicar ou o sistema não abrir o Minehost, copie o link e cole-o na configuração pela interface gráfica ou pelo terminal. Confira o projeto e o grupo com quem enviou o convite antes de entrar. O mesmo link serve para todos os participantes. O Firebase verifica a permissão de cada conta. Entre com a conta Google convidada e aceite o convite. Para hospedar, leia e aceite a EULA do Minecraft.
 
 ```sh
 minehost setup
