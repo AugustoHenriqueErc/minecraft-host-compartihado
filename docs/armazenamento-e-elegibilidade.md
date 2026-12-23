@@ -13,7 +13,7 @@ O suporte a Drives compartilhados do Google Workspace fica fora do MVP. Uma cont
 | Cota pessoal global | Titular da conta | Soma dos objetos próprios do Minehost em todos os grupos |
 | Contribuição por grupo | Titular da conta | Limite da parcela dessa conta destinada ao grupo |
 | Reserva pessoal | Titular da conta | Espaço livre que o Minehost deve preservar para outros usos |
-| Retenção de checkpoints | Política do grupo (D26) | Quantidade e volume por mundo, independentemente de quem enviou |
+| Retenção de checkpoints e revisões | OWNER (D26) | Quantidades independentes por mundo, somando todos os hosts |
 
 As cotas são limites de uso do Minehost. Não reservam espaço físico no Google. Somar as contribuições dos membros não determina quanto o host consegue enviar. Nenhum administrador pode alterar a cota alheia. Manter capacidade total, consumo pessoal e outros grupos privados. O grupo pode ver a elegibilidade para o mundo selecionado e quando foi verificada. Dados antigos ou desconhecidos devem ser sinalizados.
 
@@ -30,10 +30,34 @@ As cotas são limites de uso do Minehost. Não reservam espaço físico no Googl
    disponível = máximo(0, mínimo(pessoal, grupo, drive))
    ```
 
-4. Comparar o disponível com a estimativa de uma revisão final e do próximo checkpoint completo, incluindo o espaço temporário antes de qualquer limpeza. Usar a última revisão verificada como referência e exibir a hipótese de crescimento. A margem e o cálculo para mundos novos seguem na D09. Em criação e importação, validar também o tamanho real da primeira publicação antes de enviar.
+4. Comparar o disponível com a estimativa de uma revisão final e do próximo checkpoint completo, incluindo o espaço temporário antes de qualquer limpeza. Usar a última revisão verificada como referência e exibir a hipótese de crescimento. Aplicar a D09 abaixo. Na criação, validar também o tamanho real da primeira publicação antes de enviar.
 5. Se a estimativa couber, prosseguir para a reserva exclusiva no Firebase. A elegibilidade pode mudar e não concede a reserva. Se faltar capacidade, a contribuição for zero ou não for possível confirmar o saldo, interromper o início antes de reservar e indicar o motivo. Outro operador pode tentar com a própria conta.
 
 **Exemplo.** Restam 18 GB na cota global, 6 GB na contribuição do grupo e 40 GB livres após a reserva pessoal. Sem uploads pendentes, o limite efetivo é 6 GB. Se a estimativa total for 8 GB, faltam 2 GB na contribuição do grupo. Aumentar a cota global não resolve esse caso.
+
+## D09 — Estimativa de capacidade no MVP
+
+Os parâmetros iniciais serão validados com mundos reais. Calcular em bytes, com MB e GB decimais. Para cada tamanho real S, estimar S + máximo(500 MB, 25% de S), arredondando para cima. Aplicar separadamente ao arquivo compactado e ao conteúdo extraído. Usar a última medição válida de cada um, sem reaplicar margem sobre estimativas.
+
+- **PC.** Por volume, projetar o espaço adicional simultâneo em cada etapa. Considerar download e extração com a cópia anterior preservada, crescimento do mundo ativo, captura isolada, compactação, arquivos pendentes e instalação do Java quando necessária. Exigir o maior pico adicional mais 2 GB livres. Não descontar de novo arquivos já refletidos no espaço livre nem antecipar exclusões.
+- **Drive.** Antes da hospedagem, exigir o saldo efetivo para um checkpoint completo e uma revisão final, ambos estimados. Antes de enviar o checkpoint, conferir o tamanho real e preservar a estimativa final. Na publicação final, exigir o tamanho real da revisão, sem reservar outro checkpoint.
+- **Criação.** Antes de reservar o grupo para gerar o mundo, exigir pelo menos 5 GB livres no disco local e 2 GB de saldo efetivo no Drive. Esses pisos preliminares não garantem a publicação. Depois de gerar e parar o Java, medir e revalidar a primeira revisão. Se faltar espaço após a criação, preservar mundo, diário e reserva para retomada sem gerar novamente. Aplicar a verificação normal antes da primeira partida.
+
+**Exemplo.** Um ZIP de 3 GB e conteúdo extraído de 5 GB resultam em estimativas de 3,75 GB e 6,25 GB. O Drive precisa de 7,5 GB efetivos para iniciar. Se o pico local for o mundo ativo, uma captura extraída e um ZIP, todos novos e sem outros temporários coexistentes, o PC precisa de 6,25 + 6,25 + 3,75 + 2 = 18,25 GB livres.
+
+### Monitoramento e alertas
+
+Conferir disco a cada 30 segundos e Drive a cada 5 minutos. Medir o mundo ao preparar checkpoints. Revalidar antes da captura, de cada envio e da publicação final, e confirmar o saldo após limpeza. Classificar cada recurso separadamente conforme a próxima operação e os compromissos já contabilizados.
+
+| Estado | Critério e ação |
+|---|---|
+| HEALTHY | Saldo superior a 120% do necessário. |
+| WARNING | De 100% a 120%, inclusive. Prosseguir com aviso. |
+| LOW | O próximo checkpoint não cabe, mas a gravação local e o orçamento final estão preservados. Adiar a etapa afetada. |
+| CRITICAL | Salvamento local ou publicação final em risco. Identificar onde falta espaço. Falta de cota remota isolada não encerra o jogo. Aplicar RF40 e RF55 se a integridade local estiver em risco. |
+| UNKNOWN | Sem medição confiável. Bloquear início ou suspender a operação dependente do recurso até revalidar. |
+
+Para liberar espaço manualmente, conferir o recurso limitante e a propriedade dos arquivos. Corrigir cotas ou liberar espaço em arquivos dispensáveis fora do mundo. Usar a limpeza autorizada da D26 para checkpoints elegíveis. Preservar revisão publicada, cópias protegidas, diário e pendências. Conferir novamente o saldo antes de retomar.
 
 ### Durante a sessão
 
@@ -42,16 +66,28 @@ As cotas são limites de uso do Minehost. Não reservam espaço físico no Googl
 - Se a publicação final não couber, manter a cópia local, a reserva do grupo e o diário para `minehost retry`. Não iniciar outra hospedagem nem trocar de conta automaticamente.
 - Registrar proprietário, grupo, mundo, objeto, tamanho e estado do envio. Guardar limites e reservas locais por conta, compartilhados pelos supervisores. Alterações no Drive e uploads de outros dispositivos podem mudar o saldo entre verificações. O MVP não promete exclusão mútua de gastos entre instalações.
 
-## D26 — Retenção e limpeza de checkpoints
+## D26 — Retenção por mundo e limpeza dos arquivos
+
+Um checkpoint é uma cópia de recuperação durante a partida. A revisão oficial é a publicação verificada que servirá de base à próxima hospedagem. O OWNER configura dois limites independentes por mundo pela CLI ou GUI (alternativa D). Cada limite conta as cópias válidas mais recentes de todos os hosts.
+
+| Tipo | Padrão | Mínimo | Proteção |
+|---|---:|---:|---|
+| Checkpoint | 3 | 1 | Preservar a última captura válida até validar a próxima |
+| Revisão oficial | 2 | 1 | Incluir sempre a revisão atual na contagem |
+
+Com arquivos de 3 GB, o padrão representa 15 GB de cópias ativas quando os dois limites estão preenchidos. O pico pode ser maior durante a publicação ou enquanto houver arquivos protegidos e pendências de limpeza. A D09 continua exigindo capacidade para o próximo checkpoint e a revisão final.
+
+Ao reduzir um limite, recalcular os excedentes e registrar pendências por titular. Antes da exclusão, cancelar pendências de arquivos que voltaram a ser protegidos após aumento do limite. Aumentar a retenção não recupera arquivos já apagados.
 
 **MVP aprovado · Alternativa A — Limpeza automática adiada por proprietário**
 
-O grupo mantém por padrão os três checkpoints válidos mais recentes por mundo, somando todos os hosts. A retenção vale para as cópias ativas. Os arquivos pendentes continuam ocupando espaço na conta do proprietário até a confirmação da liberação da cota. Pendências de limpeza de terceiros não bloqueiam a hospedagem.
+A retenção vale para as cópias ativas. Os arquivos pendentes continuam ocupando espaço na conta do proprietário até a confirmação da liberação da cota. Pendências de limpeza de terceiros não bloqueiam a hospedagem.
 
-1. Ao atingir a retenção, preparar e validar a nova cópia local. Se o checkpoint mais antigo for do host atual e houver pelo menos dois válidos, excluir o mais antigo elegível antes do envio, preservando o mais recente. Se a retenção for um ou só restar uma cópia válida, enviar e validar a nova antes de descartar a anterior.
+1. Para checkpoints, ao atingir a retenção, preparar e validar a nova cópia local. Se o checkpoint mais antigo for do host atual e houver pelo menos dois válidos, excluir o mais antigo elegível antes do envio, preservando o mais recente. Se a retenção for um ou só restar uma cópia válida, enviar e validar a nova antes de descartar a anterior.
 2. Se o mais antigo pertencer a outro host, enviar com a cota do host atual. Só após validar o novo checkpoint, atualizar a lista ativa e registrar a pendência do proprietário no Firebase em uma única transação. Se faltar espaço, adiar o envio e alertar o host.
-3. Ao abrir o Minehost, mesmo sem hospedar, ou ao solicitar limpeza, o aplicativo do titular processa as pendências com seu próprio OAuth e consentimento prévio. As credenciais ficam no dispositivo.
-4. Antes de qualquer exclusão definitiva, conferir a conta, o identificador do arquivo, o grupo, o mundo e a retenção atual. Confirmar que o arquivo é um checkpoint do Minehost e impedir que seja selecionado para recuperação durante a exclusão. Preservar a revisão publicada, arquivos protegidos e a última cópia válida. Se houver dúvida, suspender a exclusão e reconciliar antes de tentar novamente.
+3. Para revisões oficiais, verificar o arquivo substituto no Drive e confirmar a publicação no Firebase antes de tornar a anterior elegível, mesmo com limite um. Em falha ou resultado incerto, preservar a revisão anterior. Manter o histórico de metadados e indicar a disponibilidade do arquivo separadamente. Não oferecer restauração de arquivos excluídos.
+4. Ao abrir o Minehost, mesmo sem hospedar, ou ao solicitar limpeza, o aplicativo do titular processa as pendências com seu próprio OAuth e consentimento prévio. As credenciais ficam no dispositivo.
+5. Antes de qualquer exclusão definitiva, conferir a conta, o identificador do arquivo, o grupo, o mundo e a retenção atual. Confirmar o tipo e a origem do arquivo do Minehost e impedir que seja selecionado para recuperação durante a exclusão. Preservar a revisão atual, arquivos protegidos ou em uso e a última cópia válida de cada tipo. Se houver dúvida, suspender a exclusão e reconciliar antes de tentar novamente.
 
 **Exemplo de consumo distribuído.** Dez contas com três arquivos de 3 GB cada ocupam 90 GB no total. São 9 GB ativos e 81 GB pendentes, com 9 GB por conta apenas para checkpoints.
 

@@ -18,7 +18,7 @@ A troca desconecta os jogadores. A duração depende do tamanho do mundo e da co
 |---|---|
 | Ambientes | Fedora Workstation 45 e Windows 10/11, com execução nativa em ambos. Validar versões compatíveis na instalação. |
 | Jogo | Minecraft Java Edition Vanilla, servidor dedicado, contas autenticadas, lista de acesso restrita. |
-| Configuração inicial | Solicitar versão exata do jogo, nomes dos jogadores, nome do mundo, memória por máquina e criação ou importação. Exigir aceite explícito da EULA por operador. |
+| Configuração inicial | Criar mundo na versão 26.4, escolher perfil de jogo, cadastrar jogadores e selecionar o perfil de memória do PC. Exigir aceite explícito da EULA por operador. |
 | Java gerenciado (D22) | Managed Runtime é o único modo do MVP. O Minehost provisiona Java e JAR oficial no Fedora e Windows. Seleção manual de Java externo fica para o pós-MVP (D23). |
 | Execução (D06 aprovada) | O supervisor em Go solicita ao auxiliar local que inicie o JAR oficial do Minecraft em processo Java separado, sem Docker ou WSL2. Usar diretório local próprio por grupo e mundo, versão fixa do jogo e Java compatível. |
 | Rede | Uma rede Tailscale (tailnet) por grupo. Java vinculado diretamente ao IP privado do host nessa rede. Porta TCP 25565 configurável. |
@@ -39,7 +39,7 @@ A troca desconecta os jogadores. A duração depende do tamanho do mundo e da co
 | Elegibilidade (D20) | [Alternativa A](armazenamento-e-elegibilidade.md) no MVP. Cada host usa a própria conta. Armazenamento delegado (D21) fica para depois do MVP. |
 | Custos | Evitar servidor pago permanente. Documentar limites e cotas de armazenamento e serviços. Não ativar cobrança automaticamente. |
 
-**Fora do MVP** — Bedrock, mods, plugins, troca sem desconexão, hospedagem 24 horas, fusão de mundos divergentes, painel web e sincronização contínua dos arquivos em uso. Não converter automaticamente mundos single-player. A importação inicial aceita a pasta de um servidor Java Vanilla compatível já encerrado.
+**Fora do MVP** — Bedrock, mods, plugins, troca sem desconexão, hospedagem 24 horas, fusão de mundos divergentes, painel web e sincronização contínua dos arquivos em uso. Também ficam para depois o editor completo de propriedades e a importação de mundos externos por pasta ou ZIP, inclusive de jogador único.
 
 ## 3. Experiência de uso
 
@@ -50,7 +50,7 @@ Usar o nome provisório `minehost`. Os exemplos representam a interface a implem
 | `minehost group list` / `minehost group select ID` | Listar grupos autorizados e selecionar o contexto local. Mostrar o grupo e o mundo antes de qualquer alteração. |
 | `minehost setup` | Configura a máquina e autentica o operador. Permite criar o grupo ou entrar em um grupo existente. |
 | `minehost doctor` | Testa dependências, permissões, cofre, credenciais, conectividade, espaço e porta. Informa como corrigir cada falha. |
-| `minehost init --new` ou `minehost init --from DIRETORIO` | Inicializa o mundo uma única vez. Recusa substituir um mundo inicializado. |
+| `minehost init --new` | Inicializa o mundo uma única vez. Recusa substituir um mundo inicializado. |
 | `minehost status` | Exibe estado remoto, host, endereço, revisão publicada, horário e pendências locais. Distingue indisponibilidade de servidor livre. |
 | `minehost world list` / `minehost world select ID` | Listar mundos, modos, versões e revisão atual ou selecionar um mundo localmente. |
 | `minehost storage status` / `minehost storage usage --world ID` | Consultar saldos pessoais, consumo por grupo e utilização por mundo. |
@@ -94,7 +94,7 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
   - Habilitar a Google Drive API no projeto do proprietário e configurar a tela de consentimento para os operadores autorizados. Em cada PC, preencher `client_id` e `client_secret` do cliente próprio no rclone e definir `root_folder_id` com o ID da pasta compartilhada. Se faltar a configuração OAuth própria, interromper a configuração e orientar o operador.
   - Deixar o rclone gerenciar a autorização e a renovação dos tokens. Proteger o arquivo de configuração local e excluir segredos e tokens do repositório, dos logs, do perfil compartilhado e dos backups. Manter a autenticação do Firebase independente.
 - **RF02** — Diagnosticar o runtime gerenciado e o JAR do perfil, indicando downloads necessários sem exigir Java global. Verificar o rclone, Tailscale, acesso ao coordenador, espaço livre, versão e configuração. Não exigir que o PC do amigo esteja ligado. Testar conectividade entre pares quando ambos estiverem online.
-- **RF03** — Na criação, reservar o grupo atomicamente antes de gerar ou importar dados. Criar a revisão inicial com servidor parado e validar a leitura remota. O segundo computador apenas adere ao grupo. Se a inicialização falhar, oferecer retomada sem criar outro mundo.
+- **RF03** — Na criação, reservar o grupo atomicamente antes de gerar o mundo. Criar a revisão inicial com servidor parado e validar a leitura remota. O segundo computador apenas adere ao grupo. Se a inicialização falhar, oferecer retomada sem criar outro mundo.
 - **RF04** — Compartilhar perfil de jogo versionado com versão, hash do JAR oficial e versão compatível do Java, nome da pasta do mundo, dificuldade, modo, whitelist e parâmetros comuns. Manter memória, caminhos, credenciais e IP específicos em cada PC. Recusar perfil incompatível antes de abrir o mundo.
 
 ### Sessões
@@ -111,7 +111,7 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 - **RF09.5** — **Controle.** O Worker aceita apenas operações tipadas (RF53). Interpretar somente mensagens de jogador da sessão atual com sintaxe conhecida. Reservar nomes de objetivos sem sobrescrever objetivos existentes no mundo. Em caso de conflito, desabilitar o menu e orientar o host. Nunca executar texto como shell, CLI ou console. O supervisor valida grupo, mundo, sessão, conexão, vínculo, papel e reserva a cada ação. Vincular cada confirmação ao pedido, autor autorizado e sessão, consumi-la uma só vez e expirar pedidos após dois minutos. Limitar frequência por jogador e manter um pedido pendente por tipo e sessão. Invalidar pedidos ao perder controle, reiniciar, desconectar o solicitante ou revogar acesso. Sem identidade ou autorização verificável, suspender ações privilegiadas. Auditar IDs, ação, horário e resultado. Permitir remover o próprio vínculo com `minehost unlink` após confirmação. Revogar o vínculo ao remover o membro e exigir novo pareamento para substituir o perfil. Vincular não concede papel, OP ou acesso ao Drive.
 - **RF10** — Com o servidor parado, criar arquivo único por sessão, calcular SHA-256, enviar para caminho exclusivo, reler o conteúdo remoto e comparar tamanho e hash. Só então atualizar a revisão e liberar o grupo na mesma operação condicional. Mostrar progresso por etapa e confirmar quando for seguro desligar.
 - **RF11** — Preservar dados e reserva se faltar rede, espaço, cota ou autorização. Permitir repetir a operação após corrigir a causa. Se a resposta da publicação se perder, consultar o histórico pelo ID da sessão antes de reenviar.
-- **RF12** — Manter histórico e permitir restauração somente com reserva exclusiva. Confirmar revisão de origem e destino. Preservar a revisão anterior e registrar a restauração como nova publicação. No MVP, alertar sobre espaço e deixar exclusão de backups fora da automação.
+- **RF12** — Manter histórico e permitir restauração somente com reserva exclusiva. Confirmar revisão de origem e destino. Preservar a revisão anterior até confirmar a restauração como nova publicação. Aplicar a D26 aos arquivos excedentes sem apagar o histórico. Exibir a disponibilidade em `minehost history` e impedir restauração sem arquivo disponível e verificado.
 
 ### Supervisor e observabilidade
 
@@ -143,7 +143,7 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 - **RF30** — Exibir elegibilidade por mundo no diagnóstico e revalidar antes da reserva de hospedagem. Conferir papel, recursos locais, acesso e saldo efetivo para checkpoint e publicação. Bloquear o início se a capacidade for insuficiente ou desconhecida, indicando a causa. Preservar acesso ao jogo.
 - **RF31** — Revalidar o saldo e reservar bytes antes de cada upload. Alertar sobre checkpoints atrasados e preservar capacidade para a publicação final. Em falha de publicação aplicar RF11. Não delegar uploads no MVP.
 
-- **RF32** — Resolver o executável Java para o perfil selecionado e verificar a origem e o hash do JAR antes de iniciar. Usar argumentos separados, sem shell, com memória definida localmente. Manter executáveis fora das revisões e ignorar scripts de inicialização importados. Aplicar as mesmas regras de sessão em ambos os sistemas. Se o supervisor perder o controle do processo, bloquear a partida duplicada e orientar a recuperação.
+- **RF32** — Resolver o executável Java para o perfil selecionado e verificar a origem e o hash do JAR antes de iniciar. Usar argumentos separados, sem shell, com memória definida localmente. Manter executáveis fora das revisões e ignorar scripts de inicialização presentes nas cópias. Aplicar as mesmas regras de sessão em ambos os sistemas. Se o supervisor perder o controle do processo, bloquear a partida duplicada e orientar a recuperação.
 
 ### Java gerenciado (D22)
 
@@ -235,7 +235,45 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 - **RF69** — Associar cada grupo a uma tailnet distinta. Oferecer configuração manual assistida na GUI e CLI, com orientações para entrada na rede, políticas de acesso à porta do jogo e testes entre PCs. O administrador aplica as políticas. Não exigir credenciais da API administrativa. Distinguir autorização de rede, whitelist e associação no Firebase. Sinalizar verificações inconclusivas. Bloquear o início se a rede esperada não puder ser identificada ou estiver incorreta.
 - **RF70** — Rede identifica o endereço Tailscale do host atual. Partida gera localmente `server-ip` e `server-port` antes de iniciar o Java. Ignorar endereços restaurados. Recusar IP ausente, genérico ou alheio e porta ocupada. Antes do anúncio (RF07), conferir as escutas IPv4 e IPv6 do processo. Se houver exposição indevida, retirar o anúncio e iniciar parada segura conforme RF09. Nunca recorrer à LAN.
 - **RF71** — Manter estados independentes da partida. O estado inicial decorre do diagnóstico. Usar `NOT_INSTALLED` para cliente ausente, `STOPPED` para serviço parado, `AUTH_REQUIRED` para login necessário, `CONNECTING` durante conexão, `OFFLINE` sem rede, `DEGRADED` para rede incorreta, parcial ou não validada e `ONLINE` após validação da rede esperada. Rede online não comprova prontidão do jogo. Manter verificações essenciais durante hospedagem mesmo após parar o monitoramento geral.
-- **RF72** — Ao perder a rede privada, marcar o endereço como indisponível, preservar Java, salvamento e reserva e manter checkpoints quando seguros e autorizados. Monitorar o retorno automaticamente. Antes de anunciar de novo, conferir rede, IP, porta, escutas e resposta do jogo. Se o novo endereço exigir reinício do Java, orientar parada controlada e nova hospedagem conforme o protocolo normal. Não iniciar segunda JVM. Exibir o endereço confirmado na CLI e permitir copiá-lo na GUI. A adoção de um nome permanente depende do [estudo da D07](rede-tailscale.md).
+- **RF72** — Ao perder a rede privada, marcar o endereço como indisponível, preservar Java, salvamento e reserva e manter checkpoints quando seguros e autorizados. Monitorar o retorno automaticamente. Antes de anunciar de novo, conferir rede, IP, porta, escutas e resposta do jogo. Se o novo endereço exigir reinício do Java, orientar parada controlada e nova hospedagem conforme o protocolo normal. Não iniciar segunda JVM. Exibir o IP Tailscale e a porta confirmados do host atual na CLI e na GUI, com opção de copiar na GUI. O [endereço fixo por grupo](rede-tailscale.md) fica para depois do MVP.
+
+### Capacidade e alertas de armazenamento (D09)
+
+- **RF73** — Registrar os tamanhos reais compactado (`bytes`) e extraído (`uncompressedBytes`) nas revisões. Validar a extração efetiva. Aplicar a [política D09](armazenamento-e-elegibilidade.md) para margem, pico local por volume, saldo para checkpoint e revisão final e geração.
+- **RF74** — Monitorar disco e Drive nos intervalos e pontos de revalidação da D09. Exibir separadamente estado, saldo, necessidade, déficit e ação corretiva na CLI e GUI do titular. Priorizar o salvamento local e a revisão final. Nunca liberar a reserva por falta de espaço.
+- **RF75** — Usar o assistente da partida (RF09.1) para avisar o host vinculado e conectado, em privado, ao entrar em alerta de capacidade. Avisar todos quando houver impacto na partida, como suspensão de checkpoints, risco de parada ou retomada confirmada. Não divulgar saldos, contas ou cotas no chat. Evitar repetir a mesma mensagem a cada verificação. Manter diagnóstico local mesmo se o host não estiver no jogo.
+
+### Retenção de cópias por mundo (D26)
+
+- **RF76** — Permitir apenas ao OWNER configurar na CLI e na GUI dois limites inteiros por mundo, com mínimo de um por tipo. Manter por padrão os três checkpoints e as duas revisões oficiais mais recentes, incluindo a atual. Aplicar a [limpeza adiada por titular](armazenamento-e-elegibilidade.md) com consentimento, revalidando a política antes de excluir. Não excluir a revisão atual, a última cópia válida de cada tipo nem arquivos protegidos ou em uso. Só tornar uma revisão excedente elegível após confirmar a publicação da substituta. Preservar os metadados e distinguir exclusão pendente de exclusão confirmada.
+
+### Primeira partida e configurações (D10)
+
+- **RF77** — Oferecer na CLI e na GUI os mesmos dois níveis de edição para OWNER e ADMIN. No básico, solicitar nome, mostrar a versão fixa Java Vanilla 26.4 e permitir escolher modo, dificuldade, seed (aleatória por padrão) e Hardcore com confirmação explícita. Aplicar os parâmetros de geração ao criar o mundo. Inicializar somente mundos novos. Preservar a recuperação das cópias do próprio Minehost.
+
+| Perfil inicial | Modo | Dificuldade | Hardcore |
+|---|---|---|---|
+| Sobrevivência (padrão) | Sobrevivência | Normal | Não |
+| Criativo | Criativo | Pacífica | Não |
+| Hardcore | Sobrevivência | Difícil | Sim |
+| Aventura | Aventura | Normal | Não |
+
+No avançado, oferecer limite de jogadores (10), PvP (ativo), geração de estruturas (ativa), raio de proteção do spawn (16 blocos) e regras de jogo de uma lista validada para a versão. Rejeitar combinações incompatíveis com Hardcore. Manter autenticação online e whitelist obrigatórias, RCON desligado e IP gerenciado pelo Minehost.
+
+- **RF78** — Em Hardcore, permitir a OWNER e ADMIN restaurar revisão ou checkpoint conforme RF12. Antes de prosseguir, exigir confirmação adicional de que voltar no tempo pode desfazer mortes. A decisão cabe ao usuário. Manter Hardcore ativo e publicar uma nova revisão.
+- **RF79** — Guardar um único perfil de memória do servidor por computador, comum a todos os mundos e grupos, fora das revisões e sem sincronização. Oferecer os valores iniciais abaixo, sujeitos a teste nos dois PCs.
+
+| Perfil | Heap inicial | Heap máximo |
+|---|---|---|
+| Econômico | 1 GB | 2 GB |
+| Equilibrado | 1 GB | 4 GB |
+| Desempenho | 2 GB | 6 GB |
+| Alta capacidade | 2 GB | 8 GB |
+
+Antes de iniciar, verificar a memória disponível para o heap máximo, o restante da JVM, o sistema e o cliente Minecraft no mesmo PC. Se faltar memória, bloquear a partida e sugerir um perfil menor quando viável. Aplicar mudanças no próximo início.
+
+- **RF80** — OWNER e ADMIN configuram a duração padrão por mundo (60 segundos inicialmente). O host pode escolher de 15 a 300 segundos por encerramento, inclusive na troca de host. Avisar no chat no início, aos 30 e 10 segundos restantes e de 5 a 1, omitindo marcas já passadas ou repetidas. Até começar a gravação final, permitir ao host cancelar e avisar os jogadores do cancelamento. Em emergência, encurtar a espera quando necessário para proteger os dados. Preservar RF09–RF11, inclusive a reserva até confirmar a publicação.
+- **RF81** — Na inicialização, permitir que o host reduza a distância de visão do servidor (`view-distance`) apenas no próprio PC. Preservar o valor original no perfil compartilhado e excluir o ajuste local das revisões. Usar sempre a distância de simulação (`simulation-distance`) definida para o mundo, independentemente do host (D10.5).
 
 ## 5. Protocolo de exclusividade e recuperação
 
@@ -260,6 +298,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
           "object": "worlds/w1/snapshots/uuid-da-sessao.zip",
           "sha256": "substituir-por-64-digitos-hexadecimais",
           "bytes": 123456,
+          "uncompressedBytes": 234567,
           "profileHash": "sha256-do-perfil",
           "ownerUid": "uid-do-autor",
           "publishedAt": "2026-12-20T22:00:00Z"
@@ -368,8 +407,19 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 | CA72 | Tentar remover o host com a partida ativa, durante envio pendente e depois da publicação e liberação. Testar também escrita direta, disputa com nova reserva e revogação externa. | Adiar a remoção enquanto houver reserva do membro. Após liberação, permitir remoção autorizada apenas no grupo escolhido. Perda externa de acesso nunca libera o mundo. |
 | CA73 | Iniciar no Fedora e Windows com IP antigo restaurado, endereço ausente, rede errada e porta ocupada. Inspecionar escutas IPv4 e IPv6. | Usar só o IP atual da tailnet esperada. Recusar condições inválidas e nunca anunciar escuta ampla. |
 | CA74 | Alternar entre dois grupos em redes distintas com a mesma porta. Usar um participante comum e um exclusivo de cada rede. | O participante autorizado entra na rede correta. O externo não alcança a porta. Testar a whitelist separadamente. |
-| CA75 | Parar o monitoramento geral durante partida. Derrubar e recuperar a conexão com o mesmo IP e depois com outro IP. | Estados de rede independentes, sem perda da reserva. Reanunciar automaticamente apenas após revalidação. Se a escuta não acompanhar a mudança, orientar recuperação sem exibir o IP antigo como disponível. |
+| CA75 | Parar o monitoramento geral durante partida. Derrubar e recuperar a conexão com o mesmo IP e depois com outro IP. | Estados de rede independentes, sem perda da reserva. Reanunciar automaticamente apenas após revalidação. Conferir se o endereço copiado na GUI coincide com o IP e a porta atuais exibidos na CLI. Se a escuta não acompanhar a mudança, orientar recuperação sem exibir o IP antigo como disponível. |
 | CA76 | Com o cliente ausente, serviço parado, login necessário e conexão parcial, executar o diagnóstico na CLI e GUI. | Distinguir estados, orientar correção e informar quando a política não puder ser confirmada. |
+| CA77 | Testar margem mínima e percentual, mundo de 3 GB compactado e 5 GB extraído e cópia anterior já contabilizada. | Conferir os picos por etapa, sem dupla contagem. No exemplo da D09, exigir 18,25 GB locais e 7,5 GB efetivos no Drive. |
+| CA78 | Testar pisos de criação e primeira publicação maior que a previsão. | Bloquear antes da reserva se faltar capacidade preliminar. Após geração, preservar dados e permitir retomada sem recriar o mundo. |
+| CA79 | Simular oscilações nos limites de 100% e 120%, cota desconhecida, falta de espaço remoto e risco local. | Distinguir os cinco estados e os dois recursos. Adiar checkpoint sem comprometer a revisão final. Cota remota insuficiente não força parada. |
+| CA80 | No Vanilla 26.4, alternar alertas, suspensão e retomada com host conectado e ausente. | Aviso preventivo privado, impacto coletivo anunciado sem dados de cota, sem repetições por sondagem. Diagnóstico disponível fora do jogo. |
+| CA81 | Conferir os padrões em dois mundos. Alterar cada limite separadamente pela GUI e CLI e tentar gravar zero, frações ou alterar como ADMIN ou OPERATOR via Firebase. | Padrões 3 e 2. Apenas OWNER altera valores inteiros positivos. O outro tipo e o outro mundo permanecem intactos. |
+| CA82 | Com uma revisão retida, falhar a publicação e depois concluí-la. Alternar hosts, reduzir e ampliar limites antes da limpeza e testar uma restauração concorrente. | Preservar a revisão atual até a substituição confirmada. Só excluir excedentes ainda elegíveis com consentimento do titular. Preservar arquivos em uso e histórico. Arquivo excluído deixa de ser restaurável. |
+| CA83 | Criar os quatro perfis na CLI e GUI. Testar opções avançadas, alteração de segurança e entrada por pasta ou ZIP. | Conferir padrões e versão. Exigir confirmação de Hardcore e recusar propriedades protegidas e importação externa. |
+| CA84 | Cancelar e depois confirmar restauração em Hardcore após uma morte. | Cancelar preserva a revisão atual. Confirmar com autorização e reserva cria nova revisão com Hardcore ativo. |
+| CA85 | Alternar mundos e hosts com perfis distintos e cliente aberto. Simular memória insuficiente. | Cada PC conserva seu perfil. Bloquear início inviável e orientar ajuste. |
+| CA86 | Testar parada e troca com 15, 60 e 300 segundos, valores fora da faixa, cancelamento e emergência. | Validar limites e avisos sem duplicação. Cancelar antes da gravação mantém a sessão. Encurtar a espera preserva salvamento e publicação. |
+| CA87 | Reduzir a visão apenas no PC A, publicar e alternar a hospedagem para B e de volta para A. | B usa a visão do mundo e A conserva a redução local. Ambos aplicam a mesma distância de simulação. |
 
 ## 8. Instruções de entrega ao Codex
 
@@ -377,7 +427,7 @@ Usar um nó por grupo em `/groups/{groupId}/state`. Exemplo de estado livre apó
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, execução Java, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.
 3. Entregue fontes, exemplos sem segredos, CLI e GUI desktop, regras do Firebase, instruções de build e testes, README em português e guia de recuperação. Inclua instalação em cada SO, criação do cliente OAuth próprio e autorização individual no rclone, compartilhamento da pasta, cadastro dos UIDs de cada grupo, configuração do Tailscale nos dois sentidos e primeira partida.
 4. Automatize testes unitários, integração com emulador e testes de arquivos temporários. Forneça roteiro manual reproduzível com dois PCs e mundo descartável. Não use o mundo real para validar falhas.
-5. Ao concluir, relacione CA01–CA76 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
+5. Ao concluir, relacione CA01–CA87 aos testes do MVP e informe o que passou, falhou ou depende dos dois PCs. Não declare integração real com serviços ou plataformas sem executá-la. Não aceite EULA, crie recursos externos ou altere arquivos reais dos jogadores durante o desenvolvimento.
 
 **Definição de pronto** — A implementação deve demonstrar o ciclo completo de troca nos dois sentidos, a recusa de sessão concorrente e a recuperação de envio interrompido. Identificar explicitamente qualquer validação ainda pendente antes do uso com o mundo principal.
 

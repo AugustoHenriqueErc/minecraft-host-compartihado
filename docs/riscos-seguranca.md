@@ -37,7 +37,7 @@ Registro de decisões de projeto, atualizado em 22/12/2026. Os cenários abaixo 
 | [SEC09](#sec09) | Restaurar um backup reativa membros ou privilégios antigos. | P0 · D18 e D19 | Restaurar uma revisão anterior à saída de um membro. Aplicar a whitelist atual e validar OP, endereço e porta antes de aceitar conexões. |
 | [SEC10](#sec10) | Tokens locais vazam em logs, argumentos, ambiente do Java ou backups. | P0 · D08 aprovada, ensaios pendentes | Usar credenciais fictícias e verificar arquivos exportados, logs, configuração de lançamento e permissões locais (RNF01 e RNF05). |
 | [SEC11](#sec11) | Revogação no Firebase deixa acesso externo ativo. | P0 · D19 aberta | Conferir Drive, rede e Minecraft separadamente. Mostrar pendências até confirmação e preservar a reserva se o removido for host (RF27 e CA26). |
-| [SEC12](#sec12) | Um mundo importado fornece código ou caminhos indevidos. | P0 · D22 aprovada | Rejeitar caminhos inseguros, ignorar scripts e usar somente artefatos oficiais verificados pelo Minehost (CA11, CA34 e CA37). |
+| [SEC12](#sec12) | Uma cópia adulterada fornece código ou caminhos indevidos. | P0 · D22 aprovada | Rejeitar caminhos inseguros, ignorar scripts e usar somente artefatos oficiais verificados pelo Minehost (CA11, CA34 e CA37). |
 
 <a id="sec01"></a>
 
@@ -81,7 +81,7 @@ Não exigir conta dedicada, sandbox ou container para executar o servidor. A exe
 
 Texto sugerido para a primeira configuração de hospedagem na CLI e na GUI, também disponível no diagnóstico:
 
-> O servidor Minecraft roda com as permissões da sua conta e pode acessar arquivos pessoais. Use uma conta comum, sem privilégios de administrador ou root. Mantenha o Java gerenciado e o servidor atualizados. Importe apenas mundos de confiança e mantenha credenciais fora da pasta do mundo.
+> O servidor Minecraft roda com as permissões da sua conta e pode acessar arquivos pessoais. Use uma conta comum, sem privilégios de administrador ou root. Mantenha o Java gerenciado e o servidor atualizados. Mantenha credenciais fora da pasta do mundo.
 
 Exibir como orientação, sem exigir aceite adicional. O Minehost deve manter a validação de JARs, excluir binários e segredos dos backups e evitar repassar credenciais ao processo Java. Essas medidas reduzem a exposição, sem isolar processos executados pela mesma conta.
 
@@ -173,7 +173,7 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 
 **Resposta.** Não enfileirar capturas sobrepostas. Preservar espaço para a publicação final e avisar quando um checkpoint atrasar. Se a gravação local falhar, conservar os arquivos e o diário e tratar o salvamento como incerto. Se só o upload falhar após parada confirmada, manter a publicação pendente. Nunca apagar a única cópia válida para abrir espaço.
 
-**Ensaio.** Usar dados descartáveis e limites simulados. Comparar tempos dos ticks com e sem captura e distinguir tempo de captura, compactação e envio. Confirmar os comportamentos de CA22, CA24, CA31, CA32 e CA35. A D09 trata da margem de crescimento e a D26 da retenção de checkpoints por mundo. Ver [política de capacidade](armazenamento-e-elegibilidade.md).
+**Ensaio.** Usar dados descartáveis e limites simulados. Comparar tempos dos ticks com e sem captura e distinguir tempo de captura, compactação e envio. Confirmar os comportamentos de CA22, CA24, CA31, CA32 e CA35. Validar a margem, os limites e a privacidade dos avisos da D09 (CA77–CA80). Testar também a retenção independente de checkpoints e revisões por mundo, inclusive com publicação interrompida e limpeza pendente (D26, CA81–CA82). Ver [política de capacidade](armazenamento-e-elegibilidade.md).
 
 <a id="sec09"></a>
 
@@ -222,9 +222,9 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 
 <a id="sec12"></a>
 
-## SEC12 — Importação de mundos e execução de artefatos
+## SEC12 — Extração de cópias e execução de artefatos
 
-**Cenário.** Uma importação mistura o mundo com executáveis, scripts, links ou dados incompatíveis com o destino. Um arquivo aceito no Fedora também pode gerar colisão de nomes no Windows.
+**Cenário.** Uma cópia adulterada mistura o mundo com executáveis, scripts, links ou dados incompatíveis com o destino. Um arquivo aceito no Fedora também pode gerar colisão de nomes no Windows.
 
 **Fluxo de validação.** Conferir origem, grupo, mundo, perfil, tamanho e hash esperado. Inspecionar as entradas do arquivo e limitar o tamanho expandido antes e durante a extração. Rejeitar caminhos fora do destino, links e colisões de nomes. Trabalhar em diretório temporário separado. Conferir a estrutura do mundo e a presença de `level.dat` antes de substituir o diretório ativo. Nunca executar scripts ou binários trazidos pela cópia.
 

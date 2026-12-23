@@ -17,6 +17,8 @@ Somente o UID registrado pelo proprietário no console do Firebase pode criar gr
 |---|---|---|---|
 | Cadastrar, alterar ou remover jogadores do grupo | Sim | Sim | Não |
 | Hospedar com capacidade suficiente e reserva exclusiva | Sim | Sim | Sim |
+| Configurar retenção de checkpoints e revisões por mundo (D26) | Sim | Não | Não |
+| Autorizar limpeza dos próprios arquivos elegíveis (D26) | Sim | Sim | Sim |
 | Definir cotas da própria conta de hospedagem | Sim | Sim | Sim |
 | Alterar a contribuição de outro membro | Não | Não | Não |
 | Acessar backups pelo Drive | Sim | Sim | Sim |
@@ -55,14 +57,12 @@ Estas linhas registram a proposta em discussão. Até a aprovação, negar por p
 | Editar grupo | Sim | Sim | Não |
 | Excluir grupo | Sim | Não | Não |
 | Sair do grupo | Não (decidido) | Sim | Sim |
-| Criar, importar, configurar ou arquivar mundo | Sim | Sim | Não |
+| Criar, configurar ou arquivar mundo | Sim | Sim | Não |
 | Excluir mundo permanentemente | Sim | Não | Não |
 | Solicitar troca de host | Sim | Sim | Sim |
 | Solicitar encerramento ao host remoto | Sim | Sim | Não |
 | Consultar checkpoints | Sim | Sim | Sim |
 | Restaurar revisão ou checkpoint e autorizar recuperação excepcional | Sim | Sim | Não |
-| Autorizar limpeza automática dos próprios checkpoints (D26) | Sim | Sim | Sim |
-| Configurar retenção | Sim | Sim | Não |
 | Configurar armazenamento ou autorizar exclusão manual de backups | Sim | Não | Não |
 
 ## Onde cada permissão é aplicada

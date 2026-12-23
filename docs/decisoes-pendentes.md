@@ -8,8 +8,7 @@ A migração das decisões arquiteturais para ADRs ficará para depois da conclu
 
 1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Toda operação da GUI terá equivalente na CLI (RF45).
 
-2. **D26 — Retenção de checkpoints.** Aprovadas a limpeza automática adiada pelo proprietário no MVP (A) e a centralizada após o MVP (C). Resta definir o orçamento de espaço para a publicação final. Ver [política de armazenamento](armazenamento-e-elegibilidade.md) e [SEC08](riscos-seguranca.md#sec08).
-3. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de outros membros que possuem arquivos, a automação de acessos e a autoridade para recuperação excepcional se o host perder acesso externamente. A remoção do host pelo Minehost aguarda a publicação final (RF68).
+2. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de outros membros que possuem arquivos, a automação de acessos e a autoridade para recuperação excepcional se o host perder acesso externamente. A remoção do host pelo Minehost aguarda a publicação final (RF68).
 
 ## Revisão incremental de segurança
 
@@ -17,6 +16,10 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 ## Evolução após o MVP
 
+- **D10 — Editor completo e importação.** Avaliar edição completa de propriedades e importação de mundos externos por diretório ou ZIP, incluindo mundos de jogador único.
+- **D09 — Margem adaptativa.** Avaliar o histórico de crescimento de cada mundo para ajustar as estimativas.
+
+- **D07 — Endereço fixo por grupo (alternativa C).** Avaliar um endereço que acompanhe as trocas de host e permita manter uma única entrada no Minecraft. Ver [estudo de viabilidade](rede-tailscale.md).
 - **D07 — Rede.** Avaliar encaminhamento TCP privado com Tailscale Serve e administração automatizada pela API do Tailscale. Manter a configuração manual assistida no MVP.
 
 - **D04 — Evolução dos convites.** Avaliar a validade configurável pelo administrador (alternativa C) e o envio automático por e-mail.
@@ -37,14 +40,6 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 - **D23 — Custom Runtime (pós-MVP).** Avaliar seleção manual de uma instalação Java externa por caminho local. Definir validação de compatibilidade e avisos sobre atualizações sob responsabilidade do usuário. Manter o modo gerenciado como padrão.
 - **D21 — Armazenamento delegado (alternativa B).** Implementar após o MVP a contribuição voluntária de outro membro disponível. Definir o protocolo e os critérios de seleção conforme o [plano de armazenamento](armazenamento-e-elegibilidade.md).
 - **D15 — Mods por mundo.** Definir carregadores, compatibilidade de versões, distribuição dos mods para clientes e servidor e recuperação do perfil. Manter o MVP em Java Vanilla.
-
-## Antes do primeiro teste com dois PCs
-
-| ID | Decisão em aberto | Recomendação e motivo |
-|---|---|---|
-| D07 | O endereço de jogo pode acompanhar a troca de host? | Avaliar a alternativa C conforme o [estudo de endereço estável](rede-tailscale.md). Se exigir infraestrutura ou manutenção excessivas, usar a alternativa B (exibir e copiar o endereço atual) e adiar C. Validar a viabilidade das redes pessoais distintas. |
-| D09 | Qual margem usar na estimativa de crescimento e no primeiro envio de mundos novos? | Medir o espaço necessário para baixar, extrair e preservar a cópia anterior. Definir limites de alerta no PC e no Drive e um procedimento manual de limpeza que preserve a revisão publicada. A limpeza automática do MVP se limita aos checkpoints elegíveis conforme D26. |
-| D10 | Quais parâmetros usar na primeira partida? | Para a Java Edition 26.4, combinar modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
 
 ## Antes de distribuir
 
@@ -78,7 +73,11 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D30 — OAuth do Drive (aprovada).** Publicar o aplicativo OAuth do proprietário em produção para uso pessoal, evitando a expiração semanal das autorizações do Drive em modo de teste. Conferir os requisitos de verificação dos escopos utilizados. Manter a autorização individual pelo rclone separada do login Firebase.
 
-**D07 — Rede (parte aprovada).** Vincular o Java ao IP Tailscale do host (A). Usar uma tailnet por grupo (C) para separar participantes sem depender de portas diferentes. Configuração manual assistida (B), recuperação automática em modo degradado (C) e estados de rede independentes da partida. Ver RF69–RF72 e CA73–CA76.
+**D10 — Primeira partida (aprovada).** Criar apenas mundos novos na versão 26.4. Oferecer editor básico e avançado e perfis Sobrevivência, Criativo, Hardcore e Aventura. Permitir restauração em Hardcore com confirmação adicional (B). Usar um perfil de memória predefinido por PC, considerando jogo e servidor na mesma máquina. Adotar contagem regressiva configurável (C). A D10.5 permite reduzir a distância de visão por PC e mantém a distância de simulação compartilhada por mundo. Ver [RF77–RF81 e CA83–CA87](especificacao-minecraft-host-compartilhado.md).
+
+**D09 — Capacidade e alertas (aprovada).** Estimar crescimento com margem percentual e piso, calcular o pico local por etapa e preservar no Drive espaço para o próximo checkpoint e a publicação final. Revalidar mundos novos após geração. Monitorar durante a partida e avisar pelo chat. Validar os parâmetros iniciais da [política de capacidade](armazenamento-e-elegibilidade.md) com mundos reais (RF73–RF75 e CA77–CA80).
+
+**D07 — Rede (aprovada).** Vincular o Java ao IP Tailscale do host (A). Usar uma tailnet por grupo (C) para separar participantes sem depender de portas diferentes. Configuração manual assistida (B), recuperação automática em modo degradado (C) e estados de rede independentes da partida. Para entrar na partida, adotar a alternativa B no MVP. Exibir o IP Tailscale e a porta do host atual na CLI e na GUI, com opção de copiar na GUI. A validação com redes pessoais distintas continua pendente. Ver RF69–RF72 e CA73–CA76.
 
 **D08 — Credenciais e configurações locais (alternativa E aprovada).** Usar o cofre da conta do sistema operacional para segredos persistentes e arquivos temporários restritos ao usuário para tokens IPC. A separação mantém o diário e o controle local disponíveis quando o cofre está bloqueado. Sem senha mestra própria no MVP. A D04 define o login com Google e o formato da configuração na D28. Ver RF56–RF58, CA54–CA56 e [SEC10](riscos-seguranca.md#sec10).
 
@@ -107,6 +106,8 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 **D25.4 — Reconexão e recuperação (aprovada).** Reconectar com espera exponencial e variação aleatória. Correlacionar solicitações e operações persistidas para evitar efeitos duplicados. Sincronizar o estado inicial e acompanhar eventos com histórico seletivo e buffer circular. Após reinício, reautenticar e sincronizar novamente. Clientes e Worker devem compartilhar o limite para restringir o reinício automático após queda confirmada a três tentativas em cinco minutos. Ver RF48–RF51 e CA47–CA50.
 
 **D25.5 — Canal do JVM Worker (aprovada).** Um Worker por sessão usa gRPC e Protobuf em IPC nativo dedicado, token independente por sessão e operações tipadas. A reassociação exige validação completa e controle exclusivo. Em modo degradado, o Worker protege o salvamento e pode reiniciar o supervisor mesmo sem interfaces abertas (alternativa B do MVP). Isso reduz o período sem checkpoints sem transferir a gestão do mundo ao Worker. Ver RF51–RF55, CA50–CA53 e [SEC06](riscos-seguranca.md#sec06). Ensaios pendentes.
+
+**D26 — Retenção configurável por mundo (alternativa D aprovada).** O OWNER ajusta separadamente checkpoints e revisões oficiais para adequar a recuperação ao espaço disponível. Padrões de três checkpoints e duas revisões, com mínimo de um de cada tipo. Limpeza adiada por titular no MVP (A) e centralizada após o MVP (C). Ver [política de armazenamento](armazenamento-e-elegibilidade.md), RF76 e CA81–CA82.
 
 **D31 — Assistente de partida (aprovada).** No MVP, combinar avisos, atalhos públicos `!mh` e menu privado clicável (alternativa C) para consultar a partida e solicitar backup ou troca de host sem sair do jogo. Vincular UUID Minecraft e UID Firebase por grupo para pedidos e aprovações. Preservar a decisão do host e a exclusividade da sessão. Administração completa pelo chat fica fora do MVP. Ver RF09–RF09.5 e CA60–CA63. Validar os fluxos no Vanilla 26.4 antes da entrega.
 

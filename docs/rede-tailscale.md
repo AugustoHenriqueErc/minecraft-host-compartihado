@@ -1,6 +1,8 @@
 # D07 — Endereço de jogo durante a troca de host
 
-**Estudo de viabilidade.** A meta da alternativa C é permitir que um jogador sem Minehost salve uma única entrada no Minecraft. O nome deve funcionar quando o PC anterior estiver desligado. A troca continua exigindo desconexão e nova entrada. O link permanente `minehost://` identifica o grupo na aplicação e não resolve o endereço do servidor Java.
+**MVP — Alternativa B aprovada.** Após cada troca de host, a CLI e a GUI exibem o IP Tailscale e a porta do host atual assim que a partida estiver pronta. O host pode copiar o endereço na GUI e compartilhá-lo com os jogadores.
+
+**Pós-MVP — Endereço fixo por grupo.** A meta da alternativa C é permitir que um jogador sem Minehost salve uma única entrada no Minecraft. O nome deve funcionar quando o PC anterior estiver desligado. A troca continua exigindo desconexão e nova entrada. O link permanente `minehost://` identifica o grupo na aplicação e não resolve o endereço do servidor Java.
 
 ## Preparação da rede
 
@@ -17,9 +19,7 @@ Antes do teste com dois grupos, verificar se os responsáveis conseguem disponib
 | C · Tailscale Services | O jogador salva o nome do serviço. | O [fluxo documentado](https://tailscale.com/docs/features/tailscale-services) exige hosts com tags, aprovação e anúncio via Serve. Avaliar com o Serve após o MVP. |
 | C · DNS administrado pelo grupo | Um registro aponta para o IP Tailscale do host confirmado. | Mantém IP direto, mas requer DNS disponível sem o host anterior, atualização autorizada, tratamento de cache e cuidado com a exposição de metadados. |
 
-## Critérios para decidir
-
-Recomenda-se B para as primeiras partidas. Manter C em avaliação sem torná-la uma dependência do início da sessão.
+## Critérios para avaliar a alternativa C após o MVP
 
 1. Testar Fedora → Windows e Windows → Fedora, desligando o host anterior após a publicação confirmada. Usar um jogador sem Minehost e a mesma entrada salva no Minecraft 26.4.
 2. Só atualizar o destino após reserva válida e prontidão (RF07). Recusar atualização de sessão antiga. O mecanismo de descoberta nunca decide quem pode hospedar.

@@ -38,7 +38,7 @@ O aviso está previsto na configuração inicial e no diagnóstico da GUI e da C
 
 O convite individual vale **sete dias** desde a emissão. Se o convidado recusar ou o prazo acabar, emita outro convite para a mesma conta. Reenviar o link antigo, por si só, não reinicia o prazo. Se o administrador que convidou sair ou perder o papel, o convite continua válido até o vencimento.
 
-O MVP aceita apenas uma pasta compartilhada do Meu Drive. Se a conta for institucional, confira as regras de compartilhamento da instituição. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. O envio de um novo checkpoint por outro host não libera espaço na sua conta. Com sua autorização, ao abrir o Minehost, o aplicativo verifica e exclui automaticamente seus checkpoints obsoletos, mesmo se você só for jogar. Você também pode solicitar a limpeza. Só conte com o espaço após a atualização da cota.
+O MVP aceita apenas uma pasta compartilhada do Meu Drive. Se a conta for institucional, confira as regras de compartilhamento da instituição. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. O envio de um novo checkpoint por outro host não libera espaço na sua conta. Com sua autorização, ao abrir o Minehost, o aplicativo verifica e exclui automaticamente seus checkpoints e revisões oficiais excedentes que atendem à política de retenção, mesmo se você só for jogar. Você também pode solicitar a limpeza. Só conte com o espaço após a atualização da cota.
 
 Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.md) antes de mudar o acesso de um membro.
 
@@ -110,16 +110,15 @@ Substitua `ID` pelo grupo. O exemplo limita o Minehost a 150 GB no total, dos qu
 
 Após selecionar um mundo, consulte `minehost storage usage --world ID` com o identificador do mundo. Use `minehost doctor` para verificar se pode hospedar. Se faltar espaço, confira qual limite foi atingido antes de alterá-lo. Outra pessoa com capacidade pode iniciar quando o grupo estiver livre. Se já houver uma publicação pendente, resolva-a no host original com `minehost retry` antes de trocar.
 
+O OWNER escolhe quantos checkpoints e revisões oficiais manter em cada mundo. O padrão é **3 checkpoints e 2 revisões**, incluindo a atual. O mínimo é um de cada. Com apenas uma revisão, a anterior pode ser excluída após a publicação verificada da próxima. Aumentar o limite depois não recupera arquivos apagados. Consulte `minehost history` para saber quais revisões ainda podem ser restauradas.
+
 Veja o [cálculo da capacidade e exemplos](armazenamento-e-elegibilidade.md).
 
-## Criar ou importar cada mundo uma única vez
+## Criar cada mundo uma única vez
 
-No primeiro PC, defina a versão exata do Minecraft Java, os nomes dos jogadores autorizados, o nome do mundo, o modo de jogo e a dificuldade. Ajuste a memória em cada máquina conforme os recursos disponíveis.
+No primeiro PC, o OWNER ou ADMIN executa `minehost init --new` e escolhe Sobrevivência (padrão), Criativo, Hardcore ou Aventura. Confira o nome, a versão 26.4, o modo e a dificuldade. Deixe a seed em branco para gerar uma aleatória. Confira os jogadores autorizados. No editor avançado, ajuste limite de jogadores, PvP, estruturas, proteção do spawn e regras disponíveis.
 
-Escolha **apenas uma** das opções abaixo.
-
-- Para criar um mundo novo, execute `minehost init --new`.
-- Para importar um servidor Java Vanilla compatível, encerre o servidor antigo, preserve uma cópia dos dados e execute `minehost init --from "./meu-servidor"`. Substitua o caminho pela pasta do servidor. A importação direta de mundos single-player fica fora do MVP.
+Em cada PC, escolha um [perfil de memória](especificacao-minecraft-host-compartilhado.md#primeira-partida-e-configurações-d10) que deixe espaço para jogar e hospedar ao mesmo tempo. A escolha vale para todos os mundos daquele computador.
 
 Execute `minehost status` e confira se existe uma revisão publicada e o estado é `FREE` (livre). Se a inicialização falhar, siga a orientação de retomada no primeiro PC. **O segundo PC nunca precisa executar `init` para receber o mundo.**
 
@@ -157,7 +156,13 @@ Use `!mh backup` ou `!mh troca` e confirme o pedido no menu. O host tem dois min
 
 ## Acompanhar checkpoints
 
+O Minehost verifica o disco a cada 30 segundos e o Drive a cada 5 minutos. Se você estiver hospedando e jogando com o perfil vinculado, receberá avisos preventivos privados no chat. Se os checkpoints forem suspensos, todos verão o aviso. Consulte `minehost doctor` para identificar o limite e o espaço necessário.
+
+Ao encerrar a partida, o host publica uma revisão oficial para o próximo host baixar. Ela ocupa espaço além dos checkpoints. Se faltar cota para publicar, preserve os arquivos e a reserva, corrija o saldo e execute `minehost retry` no PC original.
+
 A cada 15 minutos de partida, o host tenta salvar uma cópia de recuperação no Drive. Confira em `minehost status` o horário da última captura remota verificada. Uma conexão lenta ou falta de espaço pode aumentar o intervalo entre cópias válidas. Por padrão, o grupo mantém os três checkpoints válidos mais recentes do mundo. Cópias antigas de outros hosts podem continuar ocupando espaço nas contas deles até a próxima limpeza.
+
+Mesmo em Hardcore, o OWNER ou ADMIN pode restaurar uma cópia verificada. O Minehost pede uma confirmação adicional porque a restauração pode desfazer mortes. O grupo decide quando usar esse recurso.
 
 Se o PC cair, prefira executar `minehost recover` no host original. Compare o progresso local com as cópias verificadas antes de confirmar a restauração. Um checkpoint não libera o servidor para outro host. Para uma troca planejada, aprove a troca pelo assistente ou use `minehost stop`.
 
@@ -166,7 +171,7 @@ Se o PC cair, prefira executar `minehost recover` no host original. Compare o pr
 | Passo | Quem executa | Ação |
 |---|---|---|
 | 1 | Ambos | Combinem a troca e saiam da partida. Fechar o cliente do Minecraft mantém o servidor ativo. |
-| 2 | PC A, host atual | Execute `minehost stop`. Aguarde o salvamento, o encerramento do servidor, o envio e a verificação da cópia. |
+| 2 | PC A, host atual | Execute `minehost stop`. A contagem no chat começa por padrão em 60 segundos. O host pode escolher entre 15 segundos e 5 minutos e cancelar antes da gravação final. Aguarde o salvamento, o encerramento do servidor, o envio e a verificação da cópia. |
 | 3 | PC A | Espere a confirmação de que é seguro desligar. Execute `minehost status` e informe ao amigo o identificador da revisão publicada. Agora o PC A pode ser desligado. |
 | 4 | PC B, novo host | Execute `minehost status`. Confira se o estado é `FREE` e a revisão é a mesma informada pelo PC A. Se houver divergência, interrompa a troca e confira `minehost history`. |
 | 5 | PC B | Confira a elegibilidade com `minehost doctor`, execute `minehost start` e aguarde a confirmação de que o servidor está pronto. |
