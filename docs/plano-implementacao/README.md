@@ -1,6 +1,6 @@
 # Plano de implementação do Minehost
 
-**Estado inicial — planejamento concluído, implementação não iniciada.** Começar pela [preparação de M1A](00-preparacao.md). O primeiro teste com servidor real ocorre em M3. A primeira troca completa entre Fedora e Windows ocorre em M4.
+**M1A em andamento.** Começar pela [preparação de M1A](00-preparacao.md). O primeiro teste com servidor real ocorre em M3. A primeira troca completa entre Fedora e Windows ocorre em M4.
 
 ## Sequência e acompanhamento
 
@@ -8,7 +8,7 @@ Seguir de cima para baixo, com uma entrega em desenvolvimento por vez. A coluna 
 
 | Entrega | Inicial | Atual | Branch | Estado | Fedora · Augusto | Windows · Vitor |
 |---|---|---|---|---|---|---|
-| [M1A · Reserva exclusiva](01-troca-simulada.md#m1a) | Augusto | Augusto | `feat/reserva` | Não iniciada | Não executado | Não executado |
+| [M1A · Reserva exclusiva](01-troca-simulada.md#m1a) | Augusto | Augusto | `feat/reserva` | Em andamento | [Aprovado na simulação](../testes/m1-troca-simulada.md) | Não executado |
 | [M1B · Diário e retomada](01-troca-simulada.md#m1b) | Vitor | Vitor | `feat/diario` | Não iniciada | Não executado | Não executado |
 | [M2A · Firebase, identidade e reserva](02-publicacao-remota.md#m2a) | Augusto | Augusto | `feat/firebase` | Não iniciada | Não executado | Não executado |
 | [M2B · Objetos, elegibilidade e publicação](02-publicacao-remota.md#m2b) | Vitor | Vitor | `feat/drive` | Não iniciada | Não executado | Não executado |

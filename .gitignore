@@ -1,0 +1,16 @@
+/bin/
+/dist/
+/build/
+/config.toml
+/userdata/
+*.db
+*.db-wal
+*.db-shm
+*.jsonl
+*.test
+/coverage.out
+.env
+.env.*
+!.env.example
+node_modules/
+.svelte-kit/

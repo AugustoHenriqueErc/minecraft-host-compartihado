@@ -2,7 +2,7 @@
 
 Hospedagem alternada de um mundo Minecraft Java Edition entre computadores Fedora e Windows.
 
-**Em planejamento.** Este repositório contém a especificação e o plano do MVP. Ainda não há aplicativo, instalador ou comandos de build disponíveis.
+**M1A em desenvolvimento.** O núcleo Go já permite testar reservas e publicação em memória. O aplicativo, a integração com Minecraft e os instaladores ainda estão previstos para os próximos marcos.
 
 [Plano de implementação](docs/plano-implementacao/README.md) · [Especificação](docs/especificacao-minecraft-host-compartilhado.md) · [Guia de uso previsto](docs/guia-minehost.md)
 
@@ -29,7 +29,15 @@ Consulte o [diagrama de responsabilidades](docs/diagramas/responsabilidades.md) 
 
 ## Começar a desenvolver
 
-Comece pela [preparação](docs/plano-implementacao/00-preparacao.md). A primeira entrega testa a disputa entre dois hosts simulados, sem contas externas, servidor Minecraft ou segundo PC. Os comandos do Taskfile serão introduzidos por etapa.
+Comece pela [preparação](docs/plano-implementacao/00-preparacao.md). A primeira entrega testa a disputa entre dois hosts simulados, sem contas externas, servidor Minecraft ou segundo PC. Use Go 1.25 ou superior e Task v3. A primeira execução baixa os módulos Go.
+
+```sh
+task setup
+task check
+go build ./...
+```
+
+Para formatar, use `task fmt`. Consulte o [roteiro reproduzível de M1](docs/testes/m1-troca-simulada.md) para testar a concorrência. As demais tarefas do Taskfile serão introduzidas por etapa.
 
 A dupla trabalha em uma entrega por vez. Augusto valida no Fedora e Vitor no Windows. Quem termina a entrega testa, integra localmente e envia a atualização da main. Consulte o [fluxo de trabalho](docs/entregas-mvp.md#fluxo-dupla) e as [instruções para agentes](AGENTS.md).
 
