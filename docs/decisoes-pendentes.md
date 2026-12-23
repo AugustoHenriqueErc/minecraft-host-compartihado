@@ -45,7 +45,7 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 
 | ID | Estado | Resultado esperado antes de implementar o componente |
 |---|---|---|
-| L11 | Aberta | Persistência e arquivos — definir tabelas, migrações, diretórios por sistema, precedência das configurações e retomada do diário. |
+| L11 | Em validação | [Diário local e esquema v1](diario-local.md) exercitados no Fedora. Validar Windows, reinício de VM e resolução de diretórios na instalação. |
 | L12 | Aberta | Comunicação — detalhar mensagens Protobuf, catálogo de códigos e mapeamento dos [erros aprovados](organizacao-do-codigo.md#erros), cancelamento, repetição segura de comandos e compatibilidade entre versões dos componentes (RF44–RF55). |
 | L13 | Aberta | Operação — definir concorrência entre tarefas locais, coordenação da limpeza entre processos conforme a [política de logs aprovada](organizacao-do-codigo.md#logs), correlação das operações e testes de falha sem exposição de credenciais (SEC10). |
 
