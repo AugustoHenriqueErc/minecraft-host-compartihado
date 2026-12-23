@@ -157,7 +157,7 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 | Falha isolada | O que ainda pode funcionar | Como reagir |
 |---|---|---|
 | Tailscale | Java, acesso ao Firebase e checkpoints remotos | Marcar conectividade degradada. Revalidar o endereço antes de anunciar reconexão. Não trocar para a LAN. |
-| Firebase | Servidor ativo e salvamento local | Mostrar estado remoto desconhecido. Impedir nova hospedagem e reconciliar a sessão antes de publicar. |
+| Firebase | Servidor ativo e salvamento local | Mostrar estado remoto desconhecido e alertas progressivos desde a última publicação verificada. Impedir nova hospedagem e reconciliar a sessão antes de publicar. Aplicar RF67 e CA71. |
 | Drive | Partida e diário local | Informar a hora do último checkpoint verificado. Em parada, preservar a publicação pendente para nova tentativa. |
 | Resposta perdida após publicação | O Firebase pode já ter confirmado a revisão | Consultar o histórico pelo ID da sessão antes de reenviar ou tentar liberar a reserva. |
 
@@ -216,7 +216,7 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 2. Validar o papel efetivo no Firebase e registrar o resultado de cada integração separadamente.
 3. Conferir pasta e compartilhamentos diretos no Drive, políticas de rede, whitelist e OP conforme o acesso desejado.
 4. Mostrar cada verificação como confirmada, pendente ou indisponível. Uma integração inacessível impede declarar revogação completa.
-5. Se o membro for o host atual, preservar a reserva. Na saída planejada, concluir a publicação antes da remoção. A D19 ainda precisa definir quem autoriza a recuperação emergencial.
+5. Se o membro for o host atual, preservar a reserva. O Minehost deve recusar a remoção até confirmar a publicação e a liberação da reserva (CA72). Uma revogação externa pode interromper o envio antes disso. Preservar a cópia local e exigir revalidação antes de retomar. A D19 ainda precisa definir quem autoriza a recuperação emergencial.
 
 **Ensaio.** Testar remoção apenas do membro, remoção apenas do jogador e revogação completa como operações distintas, inclusive com o Drive indisponível. Confirmar que outro grupo do mesmo usuário não foi alterado. Conferir propriedade e disponibilidade dos backups antes da saída planejada. Cópias já baixadas podem permanecer em outros computadores. Ver CA26, CA28, CA29 e CA64.
 

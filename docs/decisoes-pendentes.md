@@ -9,19 +9,15 @@ A migração das decisões arquiteturais para ADRs ficará para depois da conclu
 1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Toda operação da GUI terá equivalente na CLI (RF45).
 
 2. **D26 — Retenção de checkpoints.** Aprovadas a limpeza automática adiada pelo proprietário no MVP (A) e a centralizada após o MVP (C). Resta definir o orçamento de espaço para a publicação final. Ver [política de armazenamento](armazenamento-e-elegibilidade.md) e [SEC08](riscos-seguranca.md#sec08).
-3. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de outros membros que possuem arquivos, a automação de acessos e a revogação durante uma sessão.
+3. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de outros membros que possuem arquivos, a automação de acessos e a autoridade para recuperação excepcional se o host perder acesso externamente. A remoção do host pelo Minehost aguarda a publicação final (RF68).
 
 ## Revisão incremental de segurança
 
 Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões correspondentes. SEC03 fica após o MVP. Para SEC04, descartamos o isolamento adicional do Java e mantemos aviso explícito na CLI, GUI e guia. A D24 foi aprovada para [SEC05](riscos-seguranca.md#sec05). Os ensaios continuam pendentes.
 
-## Antes de implementar o núcleo
-
-| ID | Decisão em aberto | Recomendação e motivo |
-|---|---|---|
-| D04 | Como gerir convites e sessões autenticadas? | Definir validade dos convites individuais e validar o vínculo ao UID, renovação e revogação na CLI e na GUI. O OAuth do rclone autoriza o Drive e continua independente. |
-
 ## Evolução após o MVP
+
+- **D04 — Evolução dos convites.** Avaliar a validade configurável pelo administrador (alternativa C) e o envio automático por e-mail.
 
 - **D04 — Provisionamento automatizado (alternativa D).** Avaliar configuração automática do Firebase, publicação das regras e cadastro inicial do proprietário com privilégios administrativos temporários e recuperação de falhas parciais.
 
@@ -71,6 +67,10 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 **D04 — Configuração inicial (alternativa E aprovada).** Um projeto Firebase por proprietário atende a vários grupos isolados. O assistente da CLI e da GUI orienta o login Google, exibe o UID e fornece os modelos de configuração. O proprietário publica as regras e registra seu UID manualmente no console uma vez por projeto. Depois cria grupos no Minehost sem repetir o provisionamento. Ver RF62, RF63, CA65 e CA66.
 
 **D04 — Autenticação e admissão (aprovadas).** Login no Minehost exclusivamente com Google. Para ingressar em um grupo existente, exigir convite prévio por e-mail verificado e vincular o UID do Firebase no aceite (alternativa B). Quem só joga pode ser autorizado sem instalar o Minehost ou criar conta no Firebase (modelo 2). A D18 separa o cadastro de jogadores da associação ao Minehost. Ver RF60, CA29 e CA59.
+
+**D04 — Sessões Firebase (aprovada).** O supervisor mantém o login por projeto e conta até logout ou invalidação. Renova preventivamente e em resposta a falhas recuperáveis. A saída assistida e a remoção do host aguardam publicação e liberação confirmadas. Sem acesso remoto, a continuidade local depende dos recursos e da integridade da partida, sem prazo fixo. Ver RF65–RF68 e CA69–CA72.
+
+**D04 — Convites individuais (aprovada).** OWNER e ADMIN cadastram o e-mail e compartilham manualmente o link permanente. Cada convite vale sete dias e exige aceite explícito como OPERATOR. A saída ou o rebaixamento do emissor mantém o prazo original. Após recusa ou expiração, emitir novo convite. A promoção a ADMIN ocorre separadamente após o ingresso. Ver RF60, RF64 e CA67–CA68.
 
 **D04 — Ingresso por link (aprovado).** Alternativa C no MVP. Cada grupo tem um link permanente e reutilizável `minehost://` para abrir o aplicativo ou colar na GUI ou CLI. O Firebase verifica a autorização de cada conta, independentemente de quem compartilhou o link. Ver RF59 e CA58.
 

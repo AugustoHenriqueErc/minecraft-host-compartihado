@@ -22,6 +22,8 @@ Somente o UID registrado pelo proprietário no console do Firebase pode criar gr
 | Acessar backups pelo Drive | Sim | Sim | Sim |
 | Publicar o progresso da sessão ativa | Se for host | Se for host | Se for host |
 | Encerrar a partida local com `minehost stop` | Se for host | Se for host | Se for host |
+| Convidar e remover operadores | Sim | Sim | Não |
+| Convidar diretamente como ADMIN ou OWNER | Não | Não | Não |
 | Promover outro membro a ADMIN | Sim | Sim | Não |
 | Rebaixar ou remover ADMIN | Sim | Não | Não |
 | Promover a si mesmo ou liberar uma reserva por mudança de papel | Não | Não | Não |
@@ -50,7 +52,7 @@ Estas linhas registram a proposta em discussão. Até a aprovação, negar por p
 |---|---|---|---|
 | Consultar grupo, membros, mundos e host | Sim | Sim | Sim |
 | Consultar histórico público do grupo sem dados de acesso aos arquivos | Sim | Sim | Sim |
-| Editar grupo, convidar e remover operadores | Sim | Sim | Não |
+| Editar grupo | Sim | Sim | Não |
 | Excluir grupo | Sim | Não | Não |
 | Sair do grupo | Não (decidido) | Sim | Sim |
 | Criar, importar, configurar ou arquivar mundo | Sim | Sim | Não |
@@ -84,7 +86,7 @@ Consulte as orientações do Google sobre [compartilhamento](https://support.goo
 
 1. **Entrada.** Confirme grupo, conta Minecraft e dispositivo. Para quem só joga, a autorização na rede e na whitelist dispensa UID Firebase. Para acesso ao Minehost, confira também o convite prévio e o UID vinculado no aceite. Para quem vai hospedar, teste envio e leitura de arquivos descartáveis nos dois sentidos com contas diferentes. Quem só joga dispensa rclone.
 2. **Mudança de papel.** Reavalie cada sistema separadamente. Se um operador passar a apenas jogar, remova sua associação ao Minehost, invalide o vínculo e retire o acesso aos backups. Preserve o cadastro de jogador e o acesso à porta do jogo. Para uma promoção, valide o Drive antes de hospedar.
-3. **Saída planejada de membros sem papel OWNER.** Se o membro hospeda, conclua a publicação antes da saída. Confira se o grupo continuará tendo acesso aos arquivos dele. Quando necessário, faça cópias verificadas sob uma conta que permanecerá no grupo e reconcilie as referências antes de retirar o acesso.
-4. **Revogação.** Confira Firebase, pasta e compartilhamentos diretos, rede, whitelist e OP. Registre verificações incompletas como pendentes. A remoção não apaga cópias já baixadas. Se a saída for emergencial, preserve o bloqueio para recuperação.
+3. **Saída planejada de membros sem papel OWNER.** Se o membro hospeda, adie a remoção até confirmar a publicação final e a liberação da reserva. Confira a reserva novamente ao efetivar a remoção. Confira se o grupo continuará tendo acesso aos arquivos dele. Quando necessário, faça cópias verificadas sob uma conta que permanecerá no grupo e reconcilie as referências antes de retirar o acesso.
+4. **Revogação.** Confira Firebase, pasta e compartilhamentos diretos, rede, whitelist e OP. Registre verificações incompletas como pendentes. A remoção não apaga cópias já baixadas. Se o acesso for revogado externamente durante a hospedagem, preserve a reserva para recuperação.
 
 O fluxo de emergência, a automação das verificações e a autoridade para recuperação excepcional permanecem em discussão na [D19](decisoes-pendentes.md).
