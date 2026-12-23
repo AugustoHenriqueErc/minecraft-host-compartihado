@@ -6,7 +6,7 @@ A D29 orienta a preparação do plano de implementação. As lacunas abaixo acom
 
 ## Por onde começar
 
-**L02 — Primeiro mundo.** Revisar a [proposta de criação do grupo com estado livre](#l02) para alinhar a seção 5 à RF63.
+**L04.2 — Supervisor e JVM Worker.** Como representar o estado de cada componente quando o supervisor reinicia e o Worker mantém a partida ativa?
 
 ## Lacunas para o plano de implementação
 
@@ -17,9 +17,9 @@ Todos os itens começam em aberto. Ao avançar, registre na linha o estado, a co
 | ID | Estado | Questão | Quando considerar resolvida |
 |---|---|---|---|
 | L01 | Resolvida | Quem pode intervir e como preservar cópias durante a saída? | [D19 aprovada](matriz-permissoes.md). OWNER ou ADMIN recupera sessões. Só OWNER remove o host em emergência. Migrar cópias na saída planejada e verificar acessos externos separadamente (SEC11). |
-| L02 | Em discussão | Como criar o primeiro mundo sem contornar a RF63? | [Proposta de criação atômica do grupo com estado livre](#l02). Após aprovação, alinhar RF03, RF63, seção 5 e CA65. |
-| L03 | Aberta | Quais dados pertencem ao Firebase, ao Drive e ao SQLite? | Mapear entidades, identificadores, fonte oficial e operações atômicas, incluindo publicação, retenção e reconciliação após resposta incerta (RF12, RF23, RF76). |
-| L04 | Aberta | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | Mapear transições da sessão, do Worker, da rede e do diário. Cobrir cancelamento da contagem, perda de autenticação, queda do supervisor e falha de publicação. Indicar quem pode retomar e quando liberar a reserva (seção 5, RF55, RF67, RF80). |
+| L02 | Resolvida | Como criar o primeiro mundo sem contornar a RF63? | [Alternativa C aprovada](especificacao-minecraft-host-compartilhado.md#l02). Grupo criado com OWNER e estado livre em uma operação. Assistente opcional e reserva exclusiva para cada criação (RF03, RF63, CA65–CA65.2). |
+| L03 | Resolvida | Como manter os dados consistentes entre Firebase, Drive e SQLite? | [Fontes oficiais](especificacao-minecraft-host-compartilhado.md#l033), [atomicidade por serviço](especificacao-minecraft-host-compartilhado.md#l034) e [retomada limitada](especificacao-minecraft-host-compartilhado.md#l035) aprovadas. Ensaios pendentes em L07 e L08. |
+| L04 | Em discussão | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | Contagem e publicação pendente aprovadas (RF80.1, RF11.1–RF11.2). Critérios de recuperação aprovados (RF55.1). Mapear transições da sessão, do Worker, da rede e do diário. Cobrir cancelamento da contagem, perda de autenticação, queda do supervisor e falha de publicação. Indicar quem pode retomar e quando liberar a reserva (seção 5, RF55, RF67, RF80). |
 | L05 | Aberta | Quais entregas dependem umas das outras e como validar cada etapa? | Relacionar os blocos do MVP às decisões, riscos e critérios CA01–CA91. Identificar as entregas que podem avançar em paralelo, os contratos compartilhados e os pontos de integração da dupla (D29.1). Mapear dependências da D11, D27 e D28 e separar testes automatizados dos ensaios com dois PCs. |
 
 ### Ensaios a prever no plano
@@ -29,8 +29,8 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 | ID | Estado | Evidência esperada |
 |---|---|---|
 | L06 | Aberta | Em mundo descartável na versão 26.4, restaurar uma captura válida e demonstrar que uma captura interrompida é descartada e que o salvamento volta após queda do supervisor (D05, RF22, SEC05). |
-| L07 | Aberta | No emulador Firebase, disputar a reserva entre dois hosts, simular perda da resposta e comprovar que só o vencedor pode publicar. Repetir após invalidar a sessão antiga (seção 5). |
-| L08 | Aberta | Interromper o envio ao Drive e a confirmação no Firebase em momentos distintos. Retomar sem duplicar a revisão nem excluir a última cópia válida (RF12, CA82). |
+| L07 | Aberta | No emulador Firebase, disputar a reserva entre dois hosts, simular perda da resposta e comprovar que só o vencedor pode publicar. Repetir após invalidar a sessão antiga e cobrir a criação concorrente do grupo e do primeiro mundo (seção 5, CA65–CA65.2). |
+| L08 | Aberta | Interromper o envio ao Drive e a confirmação no Firebase em momentos distintos. Retomar sem duplicar revisões ou checkpoints nem excluir a última cópia válida (RF12, CA21.1–CA21.3, CA23.2, CA24.1, CA82). |
 | L09 | Aberta | No Fedora e no Windows, recuperar o canal autenticado com o Worker após queda do supervisor sem iniciar outra JVM. Verificar o bloqueio quando a identidade divergir (RF52–RF55, SEC06). |
 | L10 | Aberta | Com dois PCs, confirmar acesso pela rede do grupo, isolamento da LAN e de outro grupo e comportamento durante queda e retorno do Tailscale (D07, SEC01, SEC02, SEC07). |
 
@@ -47,30 +47,6 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 | L11 | Aberta | Persistência e arquivos — definir tabelas, migrações, diretórios por sistema, precedência das configurações e retomada do diário. |
 | L12 | Aberta | Comunicação — detalhar mensagens Protobuf, erros, cancelamento, repetição segura de comandos e compatibilidade entre versões dos componentes (RF44–RF55). |
 | L13 | Aberta | Operação — definir concorrência entre tarefas locais, formato e retenção dos logs, identificação das operações e testes de falha sem exposição de credenciais (SEC10). |
-
-## Propostas para revisão
-
-<a id="l02"></a>
-### L02 — Criação do grupo e do primeiro mundo
-
-A seção 5 admite criar o primeiro mundo com o grupo ausente. Isso permitiria confundir a autorização para criar mundos com a autorização exclusiva do UID de `/bootstrap/ownerUid` para criar grupos (RF63).
-
-**Proposta.** Criar o grupo, seu único OWNER e o estado inicial em uma única operação condicional. Começar com `schema = 1`, `generation = 0`, `phase = FREE`, sem sessão e sem mundos. Assim, a primeira reserva segue o mesmo protocolo das demais criações e a ausência de estado nunca equivale a uma reserva livre.
-
-| Situação observada | Ação permitida |
-|---|---|
-| Grupo inexistente | Somente o UID autorizado cria o grupo. Recusar criação de mundo e início de partida. |
-| Grupo existente sem `state` | Bloquear reserva e reinicialização automática. Orientar o responsável pelo projeto a verificar o registro e o histórico antes de qualquer reparo. |
-| Estado válido e livre, sem mundos | OWNER ou ADMIN pode reservar para criar o primeiro mundo. Iniciar partida exige uma revisão publicada. |
-| Estado válido e livre, com mundos | Para criar, conferir nome e identificador disponíveis e preservar os demais mundos. Para iniciar, conferir a revisão do mundo escolhido. |
-| Grupo reservado ou leitura inconclusiva | Impedir nova reserva. Em resposta incerta, conferir a operação no diário e no coordenador antes de repetir (RF49). |
-
-**Casos propostos para CA65 e L07.** No emulador, verificar as regras também por escrita direta.
-
-- Disputar o mesmo grupo em dois clientes autorizados. Apenas uma criação vence. O outro cliente relê o grupo sem substituir o OWNER ou zerar a geração.
-- Disputar o primeiro mundo como OWNER e ADMIN, primeiro com nomes iguais e depois com nomes diferentes. Só uma reserva passa de `FREE` para `PREPARING`. Após HTTP 412, o perdedor relê o estado e não inicia o Java. Após publicação, uma nova tentativa com nome repetido continua bloqueada.
-- Tentar criar o mundo como OPERATOR e repetir como ADMIN em grupo sem estado. Ambos os pedidos falham sem modificar o grupo.
-- Perder a resposta da primeira reserva. Se a identidade da operação coincidir, retomar pelo diário sem gerar outro mundo. Se divergir, impedir a retomada.
 
 ## Revisão incremental de segurança
 
@@ -111,6 +87,28 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 - **D28 — Ferramentas de desenvolvimento.** Avaliar se a interface web do Wails precisa de um framework frontend. Decidir se a CLI precisa de Cobra, se a configuração local usará TOML ou JSON e se a biblioteca padrão de testes do Go é suficiente. Avaliar Testify, golangci-lint, GitHub Actions e GoReleaser conforme surgirem necessidades de teste e distribuição.
 
 ## O que já está definido
+
+**L04.1.3 — Recuperação conforme a gravidade (B aprovada).** O modo degradado é local. Preservar a fase compartilhada durante a reassociação segura. Exigir `RECOVERY` diante de falha crítica de salvamento, parada duvidosa ou divergência de identidade (RF55.1 e CA53.1).
+
+**L04.1.2 — Publicação pendente (B aprovada).** Após parada segura, usar `PUBLISH_PENDING` quando for necessária intervenção para publicar. Manter a reserva e reconciliar antes de retomar (RF11.1–RF11.2 e CA32.1).
+
+**L04.1.1 — Contagem compartilhada (B aprovada).** Durante `COUNTDOWN`, apenas o host pode cancelar e voltar a `RUNNING`. A gravação final inicia `STOPPING`. A reserva permanece nos dois casos. Ver [RF80.1 e CA86.1](especificacao-minecraft-host-compartilhado.md).
+
+**L03.5 — [Recuperação automática limitada](especificacao-minecraft-host-compartilhado.md#l035) (B aprovada).** Reconciliar antes de repetir efeitos. Para falhas transitórias, aguardar 5, 15 e 45 segundos entre tentativas. Após o limite, preservar a pendência e continuar monitorando a conexão (CA21.3).
+
+**L03.4 — [Atomicidade por serviço com reconciliação](especificacao-minecraft-host-compartilhado.md#l034) (B aprovada).** O SQLite registra intenção e resultado em transações curtas. O Drive guarda os arquivos verificados e o Firebase confirma conjuntamente as alterações de cada operação. Validar no emulador conforme CA21.2.
+
+**L03.3 — [Fontes oficiais e reconciliação pelo diário](especificacao-minecraft-host-compartilhado.md#l033) (B aprovada).** Conferir a pendência local contra o histórico e a reserva do Firebase e verificar o arquivo no Drive antes de retomar. Isolar progresso divergente sem sobrescrever a revisão oficial (RF19.3 e CA21.1).
+
+**L03.2.4 — Operações independentes vinculadas à sessão (B aprovada).** Inicialização, cada checkpoint, encerramento e publicação têm identidades e estados próprios. O diário registra as etapas de cada operação para retomar apenas o trabalho pendente (RF19.1–RF19.2, RF49.1 e CA48.1).
+
+**L03.2.3 — Identidade dos checkpoints (aprovada).** Cada captura tem um `checkpointId` ligado à sessão e à revisão de origem. Reenvios e migrações preservam essa identidade e seguem as mesmas verificações físicas das revisões (RF23–RF23.2, CA24.1).
+
+**L03.2.2 — Revisão e arquivo independentes (B aprovada).** Manter o ID da revisão em reenvios e migrações. Cada novo objeto recebe ID próprio. Só a cópia verificada pode ser vinculada ao histórico (RF20.2, CA23.2).
+
+**L03.2.1 — Identificação híbrida (D aprovada).** UUIDv7 para grupos, mundos, revisões e checkpoints. Os nomes facilitam a seleção e os IDs mantêm o histórico estável após renomeações. Preservar os identificadores externos e o ID aleatório de sessão. Ver RF20.1 e CA23.1.
+
+**L03.1.1 — Cache sob demanda (B aprovada).** O SQLite mantém os metadados consultados para leitura offline, com horário e indicação de cobertura parcial. Ver [RF18.1](especificacao-minecraft-host-compartilhado.md#l031) e CA22.1. A L03.5 define a reconciliação de publicações com resposta incerta. O ensaio L08 permanece pendente.
 
 **D11.1 — Escopo da GUI (alternativa B aprovada).** Uso cotidiano, administração e recuperação guiada sem terminal. A CLI independente oferece diagnóstico mais detalhado e controle avançado dos supervisores. Ver [D11.1 e RF45](especificacao-minecraft-host-compartilhado.md#d111).
 

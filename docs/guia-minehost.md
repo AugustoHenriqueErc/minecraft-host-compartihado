@@ -47,7 +47,7 @@ O aviso está previsto na configuração inicial e no diagnóstico da GUI e da C
 
 ### Preparar cada grupo
 
-1. No projeto já configurado, crie o grupo pelo Minehost. Você será o OWNER. Para criar outro grupo, reutilize o projeto e as regras.
+1. No projeto já configurado, crie o grupo pelo Minehost. Você será o OWNER. Para criar outro grupo, reutilize o projeto e as regras. Cada grupo começa livre e sem mundos. O assistente oferece criar o primeiro mundo, convidar membros, configurar a rede ou deixar para depois. Você pode convidar um amigo e promovê-lo a ADMIN para que ele crie o primeiro mundo após preparar o PC.
 2. Em **Meu Drive**, crie uma pasta privada exclusiva do grupo, compartilhe com os operadores autorizados como editores e guarde o ID que aparece depois de `/folders/` no endereço da pasta.
 3. Reserve uma rede Tailscale distinta para o grupo. O administrador da rede convida os participantes e restringe o acesso aos PCs autorizados e à porta do jogo. Confira a configuração com o assistente e teste com outro PC. O convite do Minehost não inclui o convite da rede.
 4. Como OWNER ou ADMIN, cadastre o e-mail Google de cada convidado e compartilhe manualmente o link permanente do grupo pelo canal de sua preferência. O Minehost não envia e-mails. Cada grupo exige seu próprio convite.
@@ -98,7 +98,7 @@ Encerre a partida antes de atualizar ou reverter o Java em uso. A reversão do J
 ## Como planejar a saída de um membro?
 
 1. Se o membro estiver hospedando, aguarde a publicação final e a liberação do mundo. Invalidar uma sessão em recuperação não remove o membro.
-2. Confira os arquivos que precisam continuar disponíveis em cada mundo. Com a autorização do titular da conta de destino, acompanhe a migração e a verificação das cópias. Os originais permanecem com o antigo titular.
+2. Confira os arquivos que precisam continuar disponíveis em cada mundo. Com a autorização do titular da conta de destino, acompanhe a migração e a verificação das cópias. Os originais permanecem com o antigo titular. Mesmo que o arquivo mude, a revisão mantém o ID, o autor e a data de publicação. Reenviar a mesma revisão após uma falha também não duplica a entrada no histórico.
 3. Se faltar espaço, aguarde a liberação de cota ou peça ao OWNER para rever a retenção. Confira o novo espaço necessário antes de retomar.
 4. Se a pessoa continuar jogando, preserve o cadastro de jogador e o acesso à rede. Se também sair do jogo, remova o cadastro para que o host atualize a whitelist e peça ao administrador para retirar o acesso ao Tailscale. Confira OP separadamente.
 5. Retire manualmente o acesso à pasta e aos arquivos compartilhados diretamente no Drive. Confira as pendências por serviço mesmo depois da remoção no Firebase. Cópias já baixadas podem continuar no PC da pessoa.
@@ -114,6 +114,8 @@ Após a confirmação no Firebase, a sessão antiga fica impedida de publicar. C
 O Minehost mantém o login após reiniciar o computador. A CLI e a GUI compartilham a sessão da conta em cada projeto Firebase. Fechar a janela mantém a sessão. Sair da conta neste PC desconecta os grupos daquele projeto que usam essa conta, preservando a participação nos grupos e as autorizações do Drive e do Tailscale.
 
 Se estiver hospedando, escolha cancelar ou encerrar a partida e sair. Se a publicação falhar, corrija o problema e use `minehost retry` no PC original. Aguarde a confirmação da publicação e da liberação da reserva antes de sair ou remover o host pelo fluxo normal.
+
+Sem conexão, a GUI e a CLI podem mostrar os dados que você já consultou neste PC. Confira a hora da última atualização. Um histórico parcial pode omitir revisões, e um mundo nunca consultado aparece sem dados locais. Mesmo que a última consulta tenha mostrado o grupo livre, aguarde a confirmação online antes de iniciar uma partida.
 
 Se o Firebase ficar indisponível, acompanhe os avisos de espaço, salvamento e tempo desde o último checkpoint remoto confirmado. Uma cópia local ainda não está disponível para outro host. Se o Minehost pedir nova autenticação, use a mesma conta Google no mesmo projeto. Não apague os dados locais nem inicie outra hospedagem.
 
@@ -146,18 +148,18 @@ Veja o [cálculo da capacidade e exemplos](armazenamento-e-elegibilidade.md).
 
 ## Criar cada mundo uma única vez
 
-No primeiro PC, o OWNER ou ADMIN executa `minehost init --new` e escolhe Sobrevivência (padrão), Criativo, Hardcore ou Aventura. Confira o nome, a versão 26.4, o modo e a dificuldade. Deixe a seed em branco para gerar uma aleatória. Confira os jogadores autorizados. No editor avançado, ajuste limite de jogadores, PvP, estruturas, proteção do spawn e regras disponíveis.
+No PC que vai criar o mundo, o OWNER ou ADMIN seleciona o grupo existente, executa `minehost init --new` e escolhe Sobrevivência (padrão), Criativo, Hardcore ou Aventura. Confira o nome, a versão 26.4, o modo e a dificuldade. Deixe a seed em branco para gerar uma aleatória. Confira os jogadores autorizados. No editor avançado, ajuste limite de jogadores, PvP, estruturas, proteção do spawn e regras disponíveis.
 
 Em cada PC, escolha um [perfil de memória](especificacao-minecraft-host-compartilhado.md#primeira-partida-e-configurações-d10) que deixe espaço para jogar e hospedar ao mesmo tempo. A escolha vale para todos os mundos daquele computador.
 
-Execute `minehost status` e confira se existe uma revisão publicada e o estado é `FREE` (livre). Se a inicialização falhar, siga a orientação de retomada no primeiro PC. **O segundo PC nunca precisa executar `init` para receber o mundo.**
+Execute `minehost status` e confira se existe uma revisão publicada e o estado é `FREE` (livre). Se outro PC reservar o grupo primeiro, aguarde a liberação e confira a lista de mundos antes de tentar novamente. Se a inicialização falhar, siga a orientação de retomada no PC que a iniciou. Se o grupo aparecer sem estado válido, use a recuperação assistida e preserve o histórico. **O segundo PC nunca precisa executar `init` para receber o mundo.**
 
 ## Alternar entre mundos
 
-Cada mundo tem versão, modo e histórico próprios. Por exemplo, configure `criativo_amigos_MPMG` em modo criativo e `hardcore_amigos_faculdade` com hardcore ativado. No MVP, ambos usam a versão 26.4.
+Cada mundo tem um nome para exibição e um ID permanente. Se o nome mudar, use o mesmo ID para selecionar o mundo e consultar seu histórico. Confira também o grupo, pois grupos diferentes podem ter mundos com o mesmo nome. Por exemplo, configure `criativo_amigos_MPMG` em modo criativo e `hardcore_amigos_faculdade` com hardcore ativado. No MVP, ambos usam a versão 26.4.
 
 1. Encerre a partida com `minehost stop` no host e aguarde a publicação. Se houver envio pendente, resolva-o antes da troca.
-2. Execute `minehost world list` e confira o ID e a versão do mundo desejado.
+2. Execute `minehost world list` e confira o nome, o ID e a versão do mundo desejado.
 3. Use `minehost world select ID`, substituindo `ID` pelo identificador listado. Confira a seleção nos dois PCs e abra a versão correta do jogo.
 
 ## Iniciar uma partida
@@ -237,6 +239,8 @@ Os prazos de inicialização, comandos, salvamento, captura e parada são config
 
 Se a interface perder contato com o supervisor, os dados anteriores ficarão marcados como desatualizados. Aguarde a sincronização antes de solicitar outra alteração. Se a resposta de um comando se perder, consulte `minehost status` antes de repeti-lo. Fechar a janela ou interromper o acompanhamento não cancela uma operação já aceita.
 
+Se a comunicação com o Drive ou o Firebase falhar durante a publicação, o Minehost verifica o que já foi concluído antes de tentar novamente. São até três novas tentativas, com esperas de **5, 15 e 45 segundos**. Se o problema persistir, a conexão continuará sendo monitorada. No PC original, corrija a causa e retome a publicação pela GUI ou com `minehost retry`. Aguarde a confirmação da liberação do mundo antes de trocar de host.
+
 Após uma queda confirmada, o JVM Worker pode reiniciar o supervisor mesmo com a GUI e a CLI fechadas. O limite de três tentativas em cinco minutos vale para todos os clientes e o Worker juntos. Enquanto o supervisor estiver indisponível, os checkpoints ficam suspensos. Se as tentativas falharem, consulte `minehost doctor` no PC original. Uma parada intencional será respeitada.
 
 Se apenas o supervisor cair, o auxiliar local mantém o servidor e os jogadores conectados. Ao reabrir o Minehost, consulte `minehost status` e confirme que o supervisor recuperou o controle da mesma partida.
@@ -247,10 +251,13 @@ Após uma queda, preserve a pasta de dados local, inclusive `minehost.db` e arqu
 
 | Situação | Como prosseguir |
 |---|---|
+| Encerramento programado (`COUNTDOWN`) | Acompanhe o tempo restante pela GUI, CLI ou pelos avisos no jogo. Só o host pode cancelar até começar a gravação final. Se a contagem zerar, aguarde a confirmação da publicação e da liberação antes de hospedar. |
 | Preparando, encerrando ou enviando (`PREPARING`, `STOPPING`, `UPLOADING`) | Aguarde e consulte `minehost status` novamente. O mundo ainda está reservado. |
-| Envio pendente após `stop` | No host original, corrija a conexão, o espaço, a cota ou a autorização conforme o diagnóstico. Execute `minehost retry` e aguarde a publicação antes da troca. |
+| Publicação pendente (`PUBLISH_PENDING`) | O mundo foi salvo e continua reservado. Nos demais PCs, aguarde o host. No PC original, corrija a conexão, o espaço, a cota ou a autorização conforme o diagnóstico. Execute `minehost retry` para retomar a mesma publicação sem reiniciar o Java nem repetir o encerramento. Aguarde a confirmação da liberação do mundo antes da troca. |
+| O ZIP aparece no Drive, mas a publicação está pendente | Sem acesso ao Firebase, a pendência pode aparecer apenas no PC original. Após reconectar, se ainda estiver pendente, use `minehost retry`. O Minehost confere se a revisão já foi publicada antes de repetir o envio. Se outra sessão tiver substituído a revisão de origem, preserve os dados isolados e siga a recuperação assistida. |
 | Falha ao baixar ou validar o mundo | Execute `minehost doctor`. Preserve os dados locais e corrija a falha antes de tentar iniciar novamente. Não execute `init`. |
 | Não foi possível consultar o Firebase | Verifique a conexão e a autenticação. Aguarde até conseguir confirmar o estado remoto. Não inicie uma cópia local manualmente. |
+| Modo degradado com salvamento ativo confirmado | A partida pode continuar enquanto o supervisor se reconecta. Confira os avisos sobre checkpoints suspensos. O modo degradado é local e a reserva permanece ativa. |
 | O PC do host caiu ou aparece `RECOVERY` | No PC original, execute `minehost recover` e siga a validação guiada. O servidor não reinicia automaticamente após uma queda. |
 | O PC original ficou inacessível | Somente OWNER ou ADMIN pode invalidar a sessão. Registre como confirmou a parada do servidor antigo, confira a cópia disponível e confirme o risco de perda. O progresso após a última publicação pode ser perdido. Se houver dúvida, mantenha a sessão bloqueada. |
 
