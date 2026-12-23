@@ -16,7 +16,7 @@ Autenticação com cofre, criação do grupo, emissão e aceite explícito de co
 - [Critérios sob responsabilidade da entrega](../entregas-mvp.md) — CA05, CA21.2, CA26, CA28, CA57, CA59, CA64, CA65, CA65.1, CA65.2, CA66, CA67, CA68, CA69, CA69.1, CA70, CA71
 - [Riscos](../riscos-seguranca.md) — SEC02, SEC10, SEC11
 
-- [ ] Executar L07 com Augusto no emulador antes de depender das regras. Criar task test:firebase, repetir a disputa de M1 e tentar publicar após invalidação da sessão.
+- [x] Executar [L07 no emulador](../testes/l07-firebase.md) antes de depender das regras. Criar `task test:firebase`, repetir a disputa de M1 e tentar publicar após invalidação da sessão.
 - [ ] Implementar login Google, cofre, renovação e isolamento por projeto e grupo. Testar bootstrap protegido e criação atômica do grupo com OWNER e estado inicial.
 - [ ] Emitir e aceitar convite explícito como OPERATOR. Testar e-mail divergente, validade, reutilização e cadastro separado de jogadores por UUID.
 - [ ] Substituir o coordenador simulado. Testar criação do primeiro mundo, reserva, histórico e atualização condicional da revisão com armazenamento simulado. Exercitar escritas diretas proibidas.
@@ -53,5 +53,5 @@ Adicionar uma linha por execução e sistema. Atualizar o [acompanhamento geral]
 
 | Entrega | Commit | Sistema e responsável | IDs | Resultado observado | Situação | Evidências e pendências |
 |---|---|---|---|---|---|---|
-| M2A | — | — | — | — | Não executado | — |
+| M2A · L07 | Base `d6d6a9e` + alterações locais | Fedora 45 · Codex | CA02, CA05, CA07, CA65–CA65.2 (parcial) | 100 disputas com um vencedor, 50 invalidações e 50 respostas ignoradas | Aprovado no emulador | [Evidências e limites](../testes/l07-firebase.md). Integração com o diário, modelo completo e Windows pendentes |
 | M2B | — | — | — | — | Não executado | — |

@@ -1,0 +1,40 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "groups": {
+      "$group": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && root.child('bootstrap/ownerUid').val() == auth.uid && (!data.exists() || data.child('ownerUid').val() == auth.uid)",
+        ".write": "!data.exists() && auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && root.child('bootstrap/ownerUid').val() == auth.uid && newData.child('ownerUid').val() == auth.uid && !newData.child('members').exists() && newData.child('state/phase').val() == 'FREE' && newData.child('state/generation').val() == 0 && !newData.child('state/session').exists() && !newData.child('state/worlds').exists()",
+        "ownerUid": {".validate": "newData.val() == auth.uid"},
+        "state": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && (data.parent().child('ownerUid').val() == auth.uid || data.parent().child('members').child(auth.uid).exists())",
+          ".write": "data.exists() && newData.exists() && data.child('phase').val() != newData.child('phase').val() && (data.child('phase').val() == 'FREE' || data.child('session/uid').val() == auth.uid) && auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && (data.parent().child('ownerUid').val() == auth.uid || data.parent().child('members').child(auth.uid).exists()) && data.child('schema').val() == 1 && newData.child('generation').val() == data.child('generation').val() + 1",
+          ".validate": "newData.child('schema').val() == 1 && newData.hasChildren(['generation','phase']) && (!data.exists() || ((!data.child('worlds/w/head').exists() || newData.child('worlds/w/head').exists()) && (!data.child('worlds/w/history/r1').exists() || newData.child('worlds/w/history/r1').exists()) && (!data.child('worlds/w/history/r2').exists() || newData.child('worlds/w/history/r2').exists()) && ((newData.child('phase').val() == 'FREE' && data.child('phase').val() == 'UPLOADING' && data.child('session/uid').val() == auth.uid && !newData.child('session').exists() && newData.child('worlds/w/head').exists() && newData.child('worlds/w/head').val() != data.child('worlds/w/head').val() && !data.child('worlds/w/history').child(newData.child('worlds/w/head').val()).exists()) || (newData.child('session').exists() && newData.child('worlds/w/head').val() == data.child('worlds/w/head').val()))))",
+          "schema": {".validate":"newData.val() == 1"},
+          "generation": {".validate":"newData.isNumber()"},
+          "phase": {
+            ".validate": "(!data.exists() && newData.val() == 'FREE') || (data.val() == 'FREE' && newData.val() == 'PREPARING') || (data.val() == 'PREPARING' && ((newData.val() == 'UPLOADING' && data.parent().child('session/purpose').val() == 'CREATE') || (newData.val() == 'RUNNING' && data.parent().child('session/purpose').val() == 'HOST'))) || (data.val() == 'RUNNING' && newData.val() == 'COUNTDOWN') || (data.val() == 'COUNTDOWN' && newData.val() == 'STOPPING') || (data.val() == 'STOPPING' && newData.val() == 'UPLOADING') || (data.val() == 'UPLOADING' && newData.val() == 'FREE')"
+          },
+          "session": {
+            ".validate": "newData.hasChildren(['uid','id','machine','purpose','name']) && newData.child('uid').val() == auth.uid && newData.child('id').isString() && newData.child('id').val().length > 0 && newData.child('machine').isString() && newData.child('name').isString() && newData.child('base').val() == data.parent().child('worlds/w/head').val() && ((!data.exists() && ((newData.child('purpose').val() == 'CREATE' && !data.parent().child('worlds').exists() && (data.parent().parent().child('ownerUid').val() == auth.uid || data.parent().parent().child('members').child(auth.uid).val() == 'ADMIN')) || (newData.child('purpose').val() == 'HOST' && data.parent().child('worlds/w/head').exists()))) || (data.exists() && data.child('uid').val() == auth.uid && data.child('id').val() == newData.child('id').val() && data.child('machine').val() == newData.child('machine').val() && data.child('name').val() == newData.child('name').val() && data.child('purpose').val() == newData.child('purpose').val()))"
+          },
+          "worlds": {
+            ".validate": "newData.child('w/head').exists()",
+            "w": {
+              ".validate": "newData.child('head').isString() && newData.child('history').child(newData.child('head').val()).exists()",
+              "history": {
+                "$rev": {
+                  ".validate": "($rev == 'r1' || $rev == 'r2') && newData.hasChildren(['sessionId','authorUid','objectId','bytes','sha256']) && newData.child('bytes').isNumber() && newData.child('bytes').val() > 0 && newData.child('sha256').isString() && newData.child('sha256').val().matches(/^[a-f0-9]{64}$/) && newData.child('objectId').isString() && ((data.exists() && newData.child('sessionId').val() == data.child('sessionId').val() && newData.child('authorUid').val() == data.child('authorUid').val() && newData.child('objectId').val() == data.child('objectId').val() && newData.child('parent').val() == data.child('parent').val() && newData.child('bytes').val() == data.child('bytes').val() && newData.child('sha256').val() == data.child('sha256').val()) || (!data.exists() && newData.parent().parent().child('head').val() == $rev && newData.child('authorUid').val() == auth.uid && newData.child('parent').val() == data.parent().parent().child('head').val() && newData.child('sessionId').val() == data.parent().parent().parent().parent().child('session/id').val()))"
+                }
+              }
+            },
+            "$other": {".validate": false}
+          },
+          "$other": {".validate": false}
+        },
+        "$other": {".validate": false}
+      }
+    }
+  }
+}

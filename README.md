@@ -2,7 +2,7 @@
 
 Hospedagem alternada de um mundo Minecraft Java Edition entre computadores Fedora e Windows.
 
-**M1B em desenvolvimento.** O núcleo Go usa um diário SQLite real para testar reservas simuladas e retomada após interrupções. O aplicativo, a integração com Minecraft e os instaladores ainda estão previstos para os próximos marcos.
+**M2A em desenvolvimento.** O núcleo Go testa reservas simuladas e retomada com SQLite. O [ensaio L07](docs/testes/l07-firebase.md) verifica a disputa separadamente nos emuladores Firebase. O aplicativo, a integração com Minecraft e os instaladores ainda estão previstos para os próximos marcos.
 
 [Plano de implementação](docs/plano-implementacao/README.md) · [Especificação](docs/especificacao-minecraft-host-compartilhado.md) · [Guia de uso previsto](docs/guia-minehost.md)
 
@@ -37,7 +37,7 @@ task check
 go build ./...
 ```
 
-Para formatar, use `task fmt`. Consulte o [roteiro reproduzível de M1](docs/testes/m1-troca-simulada.md) para testar a concorrência. As demais tarefas do Taskfile serão introduzidas por etapa.
+Para formatar, use `task fmt`. Consulte o [roteiro reproduzível de M1](docs/testes/m1-troca-simulada.md) para testar a concorrência. Para executar o ensaio opcional do Firebase com Node.js, npm e Java, use `task test:firebase`. O teste usa contas fictícias e serviços locais. As demais tarefas do Taskfile serão introduzidas por etapa.
 
 A dupla trabalha em uma entrega por vez. Augusto valida no Fedora e Vitor no Windows. Quem termina a entrega testa, integra localmente e envia a atualização da main. Consulte o [fluxo de trabalho](docs/entregas-mvp.md#fluxo-dupla) e as [instruções para agentes](AGENTS.md).
 

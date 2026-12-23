@@ -49,7 +49,7 @@ Conforme os componentes forem integrados, testar também disco cheio, hash diver
 | `task check` | Verificação de formatação, análise estática e `task test`, sem modificar fontes |
 | `task test:race` | Suíte local com detector de corridas quando disponível |
 | `task coverage` | Relatório de cobertura dos testes locais |
-| `task test:firebase` | Regras e coordenação no emulador Firebase |
+| `task test:firebase` | [L07 — Regras e coordenação nos emuladores Firebase](l07-firebase.md) |
 | `task test:drive` | Transferências e retomada com conta e pasta de teste autorizadas |
 | `task test:minecraft` | Servidor Java com mundo descartável |
 | `task test:e2e` | Cenários automatizados de ponta a ponta |
