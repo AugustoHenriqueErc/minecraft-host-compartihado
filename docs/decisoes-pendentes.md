@@ -2,13 +2,47 @@
 
 Use este documento para discutir o que ainda falta definir antes de implementar e distribuir o Minehost. As recomendações são propostas. Ao aprovar uma decisão, registre a escolha e o motivo na [especificação](especificacao-minecraft-host-compartilhado.md), atualize o [guia de uso](guia-minehost.md) se o fluxo mudar e retire a pendência desta lista.
 
-A migração das decisões arquiteturais para ADRs ficará para depois da conclusão da documentação e da especificação do Minehost.
+A D29 orienta a preparação do plano de implementação. As lacunas abaixo acompanham as discussões e os ensaios necessários para o MVP.
 
 ## Por onde começar
 
 1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Toda operação da GUI terá equivalente na CLI (RF45).
 
 2. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de outros membros que possuem arquivos, a automação de acessos e a autoridade para recuperação excepcional se o host perder acesso externamente. A remoção do host pelo Minehost aguarda a publicação final (RF68).
+
+## Lacunas para o plano de implementação
+
+Todos os itens começam em aberto. Ao avançar, registre na linha o estado, a conclusão e o link para a decisão ou evidência. Preserve o ID. Use os estados **Aberta**, **Em discussão**, **Em validação** e **Resolvida**.
+
+### Antes de elaborar o plano geral
+
+| ID | Estado | Questão | Quando considerar resolvida |
+|---|---|---|---|
+| L01 | Aberta | Quem pode intervir se o host perder acesso definitivamente? O que acontece com as cópias de quem sai? | Concluir D19 na [matriz](matriz-permissoes.md), distinguindo restauração, invalidação da sessão e revogação externa (RF68, SEC11). |
+| L02 | Aberta | A seção 5 admite grupo ausente na criação do primeiro mundo. Como conciliar isso com a criação do grupo pelo OWNER na RF63? | Distinguir grupo inexistente, grupo sem estado de hospedagem e grupo sem mundos. Definir quem pode criar cada registro e o resultado de duas tentativas simultâneas (RF03, RF63, CA65). |
+| L03 | Aberta | Quais dados pertencem ao Firebase, ao Drive e ao SQLite? | Mapear entidades, identificadores, fonte oficial e operações atômicas, incluindo publicação, retenção e reconciliação após resposta incerta (RF12, RF23, RF76). |
+| L04 | Aberta | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | Mapear transições da sessão, do Worker, da rede e do diário. Cobrir cancelamento da contagem, perda de autenticação, queda do supervisor e falha de publicação. Indicar quem pode retomar e quando liberar a reserva (seção 5, RF55, RF67, RF80). |
+| L05 | Aberta | Quais entregas dependem umas das outras e como validar cada etapa? | Relacionar os blocos do MVP às decisões, riscos e critérios CA01–CA87. Identificar as entregas que podem avançar em paralelo, os contratos compartilhados e os pontos de integração da dupla (D29.1). Mapear dependências da D11, D27 e D28 e separar testes automatizados dos ensaios com dois PCs. |
+
+### Ensaios a prever no plano
+
+Incluir os ensaios na fase inicial e registrar o resultado antes de depender da solução testada. Se um ensaio falhar, reavaliar a decisão afetada e atualizar o plano.
+
+| ID | Estado | Evidência esperada |
+|---|---|---|
+| L06 | Aberta | Em mundo descartável na versão 26.4, restaurar uma captura válida e demonstrar que uma captura interrompida é descartada e que o salvamento volta após queda do supervisor (D05, RF22, SEC05). |
+| L07 | Aberta | No emulador Firebase, disputar a reserva entre dois hosts, simular perda da resposta e comprovar que só o vencedor pode publicar. Repetir após invalidar a sessão antiga (seção 5). |
+| L08 | Aberta | Interromper o envio ao Drive e a confirmação no Firebase em momentos distintos. Retomar sem duplicar a revisão nem excluir a última cópia válida (RF12, CA82). |
+| L09 | Aberta | No Fedora e no Windows, recuperar o canal autenticado com o Worker após queda do supervisor sem iniciar outra JVM. Verificar o bloqueio quando a identidade divergir (RF52–RF55, SEC06). |
+| L10 | Aberta | Com dois PCs, confirmar acesso pela rede do grupo, isolamento da LAN e de outro grupo e comportamento durante queda e retorno do Tailscale (D07, SEC01, SEC02, SEC07). |
+
+### Detalhamento na fase correspondente
+
+| ID | Estado | Resultado esperado antes de implementar o componente |
+|---|---|---|
+| L11 | Aberta | Persistência e arquivos — definir tabelas, migrações, diretórios por sistema, precedência das configurações e retomada do diário. |
+| L12 | Aberta | Comunicação — detalhar mensagens Protobuf, erros, cancelamento, repetição segura de comandos e compatibilidade entre versões dos componentes (RF44–RF55). |
+| L13 | Aberta | Operação — definir concorrência entre tarefas locais, formato e retenção dos logs, identificação das operações e testes de falha sem exposição de credenciais (SEC10). |
 
 ## Revisão incremental de segurança
 
@@ -41,13 +75,20 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 - **D21 — Armazenamento delegado (alternativa B).** Implementar após o MVP a contribuição voluntária de outro membro disponível. Definir o protocolo e os critérios de seleção conforme o [plano de armazenamento](armazenamento-e-elegibilidade.md).
 - **D15 — Mods por mundo.** Definir carregadores, compatibilidade de versões, distribuição dos mods para clientes e servidor e recuperação do perfil. Manter o MVP em Java Vanilla.
 
-## Antes de distribuir
+## Ferramentas e distribuição
 
 - **D27 — Instalação e atualização.** Escolher entre binários por plataforma e instaladores. Definir como registrar o protocolo `minehost://` no Fedora e no Windows, mantendo a entrada manual sem registro. Sugiro validar primeiro se o segundo jogador consegue configurar o ambiente apenas com o guia e o diagnóstico de `minehost doctor`.
 - **D28 — Ferramentas de desenvolvimento.** Decidir se a CLI precisa de Cobra, se a configuração local usará TOML ou JSON e se a biblioteca padrão de testes do Go é suficiente. Avaliar Testify, golangci-lint, GitHub Actions e GoReleaser conforme surgirem necessidades de teste e distribuição.
-- **D29 — Processo de desenvolvimento.** Escolher entre manter especificação, plano de tarefas e testes no repositório ou adotar Spec Kit. Sugiro começar com os documentos existentes e escrever primeiro os testes de concorrência e recuperação.
 
 ## O que já está definido
+
+**D29 — Documentação arquitetural e detalhamento incremental (alternativa B aprovada).** Manter a especificação, o plano e os testes no repositório. Antes de elaborar o plano geral, consolidar as responsabilidades dos componentes, os modelos conceituais e as regras que devem valer mesmo em caso de falha. Concluída essa base, registrar em ADRs as decisões arquiteturais relevantes, com contexto, alternativas e consequências. Preparar o plano por etapas, com dependências, riscos e critérios de aceitação. Detalhar contratos, esquemas físicos e interfaces concretas no início de cada etapa, incorporando os resultados dos ensaios. Assim podemos revisar detalhes técnicos sem perder o histórico das escolhas arquiteturais.
+
+**D29.1 — Desenvolvimento em dupla e branches por funcionalidade (alternativa B aprovada).** O responsável pelo repositório e Vitor desenvolverão o Minehost em duas frentes. A divisão será definida por funcionalidade ao elaborar o plano.
+
+1. **Antes do plano e do convite ao Vitor**, concluir a especificação e resolver as questões em aberto deste documento. Para L06–L10, definir os ensaios e os critérios de sucesso. Para L11–L13, delimitar o que será detalhado em cada etapa, conforme a D29.
+2. **No plano**, atribuir cada funcionalidade a um dos dois desenvolvedores antes de iniciar o trabalho. Registrar o ID, o responsável, a branch, as dependências, os critérios de aceitação e os pontos de integração. Priorizar entregas que cada um possa desenvolver e testar de forma independente. Quando houver dependências entre as frentes, combinar o contrato compartilhado e indicar quem o define e quando as partes serão integradas.
+3. **Durante o desenvolvimento**, criar uma branch temporária por funcionalidade a partir da `main`. Após a integração, encerrar a branch.
 
 **D01 — Arquitetura (aprovada).** O Minehost será um monólito modular em Go com arquitetura hexagonal. A separação entre núcleo e adaptadores permite testar as regras de sessão sem depender das integrações externas.
 
