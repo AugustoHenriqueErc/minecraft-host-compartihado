@@ -71,7 +71,7 @@ Estas linhas registram a proposta em discussão. Até a aprovação, negar por p
 |---|---|---|
 | Firebase | UID e papel por grupo nas regras do banco | Negar operações sem autorização, inclusive por acesso direto e escrita em um nível superior. O cache local não concede acesso. |
 | Meu Drive | Pasta privada por grupo, compartilhada com contas individuais de hospedagem | Conferir quem pode editar, quem é dono de cada arquivo e se os outros hosts conseguem baixar as cópias. |
-| Tailscale | Acesso dos dispositivos autorizados à porta do jogo | Testar acesso após troca de grupo e revogação. A presença na rede não concede hospedagem. |
+| Tailscale | Tailnet exclusiva por grupo e acesso dos dispositivos autorizados à porta do jogo | Testar acesso após troca de grupo e revogação. A presença na rede não concede hospedagem. |
 | Minecraft | Conta autenticada e whitelist atual do grupo | Conferir a lista também após restaurar um mundo antigo. Gerenciar OP separadamente. |
 
 ### Limites da confiança no Meu Drive

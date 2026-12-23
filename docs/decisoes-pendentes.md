@@ -17,6 +17,8 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 ## Evolução após o MVP
 
+- **D07 — Rede.** Avaliar encaminhamento TCP privado com Tailscale Serve e administração automatizada pela API do Tailscale. Manter a configuração manual assistida no MVP.
+
 - **D04 — Evolução dos convites.** Avaliar a validade configurável pelo administrador (alternativa C) e o envio automático por e-mail.
 
 - **D04 — Provisionamento automatizado (alternativa D).** Avaliar configuração automática do Firebase, publicação das regras e cadastro inicial do proprietário com privilégios administrativos temporários e recuperação de falhas parciais.
@@ -40,7 +42,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 | ID | Decisão em aberto | Recomendação e motivo |
 |---|---|---|
-| D07 | Como expor a porta do jogo apenas pelo Tailscale? | Testar a vinculação ao endereço privado e o encaminhamento TCP privado para localhost. Escolher por sistema após verificar entrada pelo Tailscale e bloqueio pela LAN comum. |
+| D07 | O endereço de jogo pode acompanhar a troca de host? | Avaliar a alternativa C conforme o [estudo de endereço estável](rede-tailscale.md). Se exigir infraestrutura ou manutenção excessivas, usar a alternativa B (exibir e copiar o endereço atual) e adiar C. Validar a viabilidade das redes pessoais distintas. |
 | D09 | Qual margem usar na estimativa de crescimento e no primeiro envio de mundos novos? | Medir o espaço necessário para baixar, extrair e preservar a cópia anterior. Definir limites de alerta no PC e no Drive e um procedimento manual de limpeza que preserve a revisão publicada. A limpeza automática do MVP se limita aos checkpoints elegíveis conforme D26. |
 | D10 | Quais parâmetros usar na primeira partida? | Para a Java Edition 26.4, combinar modo, dificuldade e criação ou importação do mundo. Definir memória por PC e antecedência do aviso de encerramento. |
 
@@ -75,6 +77,8 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 **D04 — Ingresso por link (aprovado).** Alternativa C no MVP. Cada grupo tem um link permanente e reutilizável `minehost://` para abrir o aplicativo ou colar na GUI ou CLI. O Firebase verifica a autorização de cada conta, independentemente de quem compartilhou o link. Ver RF59 e CA58.
 
 **D30 — OAuth do Drive (aprovada).** Publicar o aplicativo OAuth do proprietário em produção para uso pessoal, evitando a expiração semanal das autorizações do Drive em modo de teste. Conferir os requisitos de verificação dos escopos utilizados. Manter a autorização individual pelo rclone separada do login Firebase.
+
+**D07 — Rede (parte aprovada).** Vincular o Java ao IP Tailscale do host (A). Usar uma tailnet por grupo (C) para separar participantes sem depender de portas diferentes. Configuração manual assistida (B), recuperação automática em modo degradado (C) e estados de rede independentes da partida. Ver RF69–RF72 e CA73–CA76.
 
 **D08 — Credenciais e configurações locais (alternativa E aprovada).** Usar o cofre da conta do sistema operacional para segredos persistentes e arquivos temporários restritos ao usuário para tokens IPC. A separação mantém o diário e o controle local disponíveis quando o cofre está bloqueado. Sem senha mestra própria no MVP. A D04 define o login com Google e o formato da configuração na D28. Ver RF56–RF58, CA54–CA56 e [SEC10](riscos-seguranca.md#sec10).
 

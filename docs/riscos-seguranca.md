@@ -26,8 +26,8 @@ Registro de decisões de projeto, atualizado em 22/12/2026. Os cenários abaixo 
 
 | ID | Cenário e impacto | Situação e vínculo | Evidência esperada |
 |---|---|---|---|
-| [SEC01](#sec01) | Endereço ausente ou incorreto expõe o jogo na LAN. | P0 · D07 aberta | Na inicialização sem endereço privado, recusar exposição ampla. Conferir IPv4 e IPv6, porta real e bloqueio pela LAN nos dois sistemas (CA10). |
-| [SEC02](#sec02) | Membro de outro grupo alcança o jogo do grupo ativo. | P0 · D07 e D19 abertas | Testar grupos distintos no mesmo PC. Verificar separadamente alcance TCP e admissão pela whitelist. Avaliar portas distintas e políticas Tailscale sem regras amplas conflitantes. |
+| [SEC01](#sec01) | Endereço ausente ou incorreto expõe o jogo na LAN. | P0 · D07.1 aprovada, ensaio pendente | Na inicialização sem endereço privado, recusar exposição ampla. Conferir IPv4 e IPv6, porta real e bloqueio pela LAN nos dois sistemas (CA10). |
+| [SEC02](#sec02) | Membro de outro grupo alcança o jogo do grupo ativo. | P0 · Isolamento definido, D19 parcial | Testar grupos distintos no mesmo PC. Verificar separadamente alcance TCP e admissão pela whitelist. Avaliar portas distintas e políticas Tailscale sem regras amplas conflitantes. |
 | [SEC03](#sec03) | Um dispositivo autorizado perdido ou comprometido conserva acesso. | P1 · Fora do MVP por decisão de escopo | Após o MVP, avaliar inventário, revisão de dispositivos, alertas e revogação coordenada. Manter os controles normais de associação e saída de membros (D18 e D19). |
 | [SEC04](#sec04) | O Java executado com a conta do host pode alcançar arquivos pessoais. | Isolamento adicional descartado. Risco residual comunicado no MVP (D06, D22, RF38). | Conferir aviso e recomendações nos dois sistemas (CA39). Manter as verificações de origem e integridade já previstas. |
 | [SEC05](#sec05) | Acesso indevido ao console administrativo ou perda de controle do Java após falha. | P0 · D24 e D05 aprovadas | Validar reinício, queda inesperada, salvamento e ausência de exposição administrativa (CA16, CA25 e CA40–CA42). Ver análise abaixo. |
@@ -45,7 +45,7 @@ Registro de decisões de projeto, atualizado em 22/12/2026. Os cenários abaixo 
 
 **Cenário.** O Tailscale está desconectado no início da partida ou o endereço gravado pelo host anterior ainda existe na configuração restaurada. Uma configuração genérica pode tornar o jogo acessível por uma interface inesperada.
 
-**Comportamento a validar na D07.** Obter o endereço do dispositivo atual, conferir a porta e gerar a configuração local antes de iniciar o Java. Se a vinculação direta for escolhida, rejeitar endereço ausente, genérico ou pertencente a outro dispositivo. Conferir o endereço efetivo de escuta do processo antes de anunciar a partida. Se a exposição for indevida, interromper a disponibilização, iniciar parada segura e aplicar RF09 se já houver possibilidade de gravação.
+**D07.1 aprovada, ensaio pendente.** Obter o endereço do dispositivo atual, conferir a porta e gerar a configuração local antes de iniciar o Java. Na vinculação direta, rejeitar endereço ausente, genérico ou pertencente a outro dispositivo. Conferir o endereço efetivo de escuta do processo antes de anunciar a partida. Se a exposição for indevida, interromper a disponibilização, iniciar parada segura e aplicar RF09 se já houver possibilidade de gravação.
 
 **Ensaio.** No Fedora e no Windows, testar o host com rede privada disponível, indisponível e com porta ocupada. Comparar a entrada de um amigo autorizado pelo Tailscale com a tentativa de um segundo PC pela LAN. Registrar endereço e família de IP de cada escuta. Um teste positivo pelo Tailscale sozinho não satisfaz CA10.
 
@@ -53,11 +53,11 @@ Registro de decisões de projeto, atualizado em 22/12/2026. Os cenários abaixo 
 
 ## SEC02 — Acesso entre grupos
 
-**Cenário.** Augusto participa dos grupos MPMG e Faculdade. Carlos só participa do MPMG. Ao trocar para Faculdade, o host conserva o mesmo IP privado. Uma regra de rede abrangente pode continuar permitindo que Carlos alcance o endereço do jogo.
+**Cenário.** Augusto participa dos grupos MPMG e Faculdade. Carlos só participa do MPMG. Ao trocar para Faculdade, o host pode permanecer por engano na rede do MPMG. Uma regra de rede abrangente pode continuar permitindo que Carlos alcance o endereço do jogo.
 
 **Duas verificações independentes.** O Network Supervisor deve diagnosticar a conectividade permitida pela rede. O servidor deve aplicar a whitelist do grupo ativo com autenticação online. Se a porta estiver acessível a Carlos e o Minecraft recusar sua entrada, registrar a proteção da whitelist e a falha de isolamento de rede separadamente.
 
-**Proposta D07.** Comparar o uso de portas por grupo com outras formas de restrição. Portas diferentes só ajudam quando a política efetiva restringe cada origem ao destino correto. Os [Grants do Tailscale](https://tailscale.com/docs/reference/syntax/grants) são cumulativos. Uma autorização ampla pode continuar concedendo acesso.
+**D07.2 aprovada.** Exigir uma tailnet por grupo e validar a rede ativa mesmo quando os dois grupos usam a mesma porta (CA74). Revisar também as políticas em cada rede. Os [Grants do Tailscale](https://tailscale.com/docs/reference/syntax/grants) são cumulativos. Uma autorização ampla pode continuar concedendo acesso.
 
 **Ensaio.** Alternar os grupos nos dois sentidos com um participante comum e um exclusivo de cada grupo. Repetir após revogação. Conferir alcance da porta, admissão no jogo, ausência de permissões OP herdadas e acesso ao histórico do grupo correto. Ver CA26 e a [matriz de permissões](matriz-permissoes.md).
 
@@ -156,7 +156,7 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 
 | Falha isolada | O que ainda pode funcionar | Como reagir |
 |---|---|---|
-| Tailscale | Java, acesso ao Firebase e checkpoints remotos | Marcar conectividade degradada. Revalidar o endereço antes de anunciar reconexão. Não trocar para a LAN. |
+| Tailscale | Java, acesso ao Firebase e checkpoints remotos | Marcar conectividade degradada. Revalidar a rede, o endereço e a escuta antes de anunciar reconexão (RF72). Não trocar para a LAN. |
 | Firebase | Servidor ativo e salvamento local | Mostrar estado remoto desconhecido e alertas progressivos desde a última publicação verificada. Impedir nova hospedagem e reconciliar a sessão antes de publicar. Aplicar RF67 e CA71. |
 | Drive | Partida e diário local | Informar a hora do último checkpoint verificado. Em parada, preservar a publicação pendente para nova tentativa. |
 | Resposta perdida após publicação | O Firebase pode já ter confirmado a revisão | Consultar o histórico pelo ID da sessão antes de reenviar ou tentar liberar a reserva. |

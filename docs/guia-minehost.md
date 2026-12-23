@@ -33,7 +33,8 @@ O aviso está previsto na configuração inicial e no diagnóstico da GUI e da C
 
 1. No projeto já configurado, crie o grupo pelo Minehost. Você será o OWNER. Para criar outro grupo, reutilize o projeto e as regras.
 2. Em **Meu Drive**, crie uma pasta privada exclusiva do grupo, compartilhe com os operadores autorizados como editores e guarde o ID que aparece depois de `/folders/` no endereço da pasta.
-3. Como OWNER ou ADMIN, cadastre o e-mail Google de cada convidado e compartilhe manualmente o link permanente do grupo pelo canal de sua preferência. O Minehost não envia e-mails. Cada grupo exige seu próprio convite.
+3. Reserve uma rede Tailscale distinta para o grupo. O administrador da rede convida os participantes e restringe o acesso aos PCs autorizados e à porta do jogo. Confira a configuração com o assistente e teste com outro PC. O convite do Minehost não inclui o convite da rede.
+4. Como OWNER ou ADMIN, cadastre o e-mail Google de cada convidado e compartilhe manualmente o link permanente do grupo pelo canal de sua preferência. O Minehost não envia e-mails. Cada grupo exige seu próprio convite.
 
 O convite individual vale **sete dias** desde a emissão. Se o convidado recusar ou o prazo acabar, emita outro convite para a mesma conta. Reenviar o link antigo, por si só, não reinicia o prazo. Se o administrador que convidou sair ou perder o papel, o convite continua válido até o vencimento.
 
@@ -90,6 +91,8 @@ Se o Firebase ficar indisponível, acompanhe os avisos de espaço, salvamento e 
 
 Use `minehost setup` para cadastrar cada grupo. Consulte `minehost group list` e execute `minehost group select ID` com o identificador desejado. Depois escolha um mundo desse grupo. Por exemplo, selecione MPMG para jogar no criativo e Faculdade para jogar no hardcore. Encerre a sessão e resolva envios pendentes antes de trocar de grupo.
 
+Antes de hospedar ou entrar no jogo, selecione também a rede correspondente no Tailscale. A troca pode interromper outras conexões privadas. Confira a rede ativa em `minehost doctor`.
+
 Ao remover um membro, revise as permissões no Firebase, no Drive, no Tailscale e na lista de jogadores do servidor.
 
 ## Configurar o armazenamento
@@ -136,7 +139,7 @@ No PC que vai hospedar, execute `minehost status`.
 - Se aparecer `RUNNING`, já existe um servidor ativo. Use `minehost join` para obter o endereço.
 - Se o estado estiver indisponível ou houver pendências, consulte a seção de falhas antes de continuar.
 
-O comando `start` reserva o mundo, baixa e verifica a revisão publicada e inicia o servidor. Aguarde a confirmação de que está pronto e o endereço do Tailscale.
+O comando `start` reserva o mundo, baixa e verifica a revisão publicada e inicia o servidor. Aguarde a confirmação de que está pronto e copie o endereço do Tailscale para os jogadores. Após troca de host, confira o endereço atual. Se a rede cair, aguarde a revalidação automática. Se o IP mudar e o servidor continuar no anterior, siga a orientação de encerramento seguro antes de reiniciar.
 
 Nos dois PCs, inclusive no host, abra o Minecraft Java na versão escolhida. Vá a **Multijogador → Conexão direta** e informe o endereço exibido, incluindo a porta. Por exemplo, `100.80.12.34:25565`. Use o endereço real mostrado pelo Minehost.
 
