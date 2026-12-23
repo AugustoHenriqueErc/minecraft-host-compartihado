@@ -1,6 +1,6 @@
 # Minehost — Como iniciar o servidor e trocar de host
 
-Este guia descreve os comandos previstos na [especificação do Minehost](especificacao-minecraft-host-compartilhado.md). A aplicação ainda está em fase de planejamento. Os comandos dependem da implementação e instalação do `minehost` nos dois PCs.
+Este guia descreve os comandos previstos na [especificação do Minehost](especificacao-minecraft-host-compartilhado.md). A aplicação ainda está em fase de planejamento. Os comandos dependem da implementação e disponibilidade do pacote `minehost` nos dois PCs.
 
 Pela interface gráfica, você poderá administrar o grupo, hospedar, ajustar cotas, retomar envios e restaurar backups. Ela também orientará a recuperação de sessões órfãs. O terminal oferecerá todas essas operações, diagnósticos mais detalhados e controle avançado dos supervisores. Você poderá usar a CLI sem instalar a interface gráfica.
 
@@ -32,6 +32,35 @@ Em **Backups**, só o OWNER pode autorizar a exclusão manual de uma cópia eleg
 
 Os membros podem consultar o consumo total por mundo. Suas cotas e seus logs locais permanecem privados. Somente OWNER e ADMIN consultam o histórico de ações administrativas.
 
+## Instalar ou usar o modo portátil
+
+Na seção **Releases** do repositório no GitHub, baixe o pacote do Minehost para seu sistema e arquitetura. Os arquivos identificados como **Source code** contêm o código-fonte. Extraia o pacote do aplicativo e abra o Minehost. Na primeira execução, escolha **Instalar neste computador** ou **Executar em modo portátil**. Você pode lembrar essa escolha. O Minehost localiza o supervisor e o JVM Worker no pacote. Não é preciso instalar cada componente separadamente.
+
+Ao instalar, revise as opções antes de confirmar. Por padrão, o Minehost oferece uma entrada no menu de aplicativos para a GUI, o comando `minehost` no terminal e a abertura de links `minehost://`. Marque o atalho na área de trabalho se quiser e se o ambiente permitir. As escolhas valem para seu usuário. Mesmo sem registrar o protocolo, você pode colar convites na GUI ou na CLI.
+
+O modo portátil não cria atalhos nem altera automaticamente o PATH ou a abertura de links. Use uma pasta onde você possa gravar. A GUI e a CLI salvam as preferências do seu perfil em um `config.toml` dentro da pasta extraída. Ao lado dele, a pasta `userdata/` guarda o diário SQLite, os mundos, as capturas, os envios pendentes, o Java gerenciado, os logs e o cache.
+
+Se preferir o terminal, execute o binário da CLI do pacote com `minehost install` ou `minehost uninstall`. A instalação exclusiva da CLI dispensa a interface gráfica.
+
+### Passar do modo portátil para o instalado
+
+Escolha **Instalação limpa** para começar com um perfil novo e manter os dados na pasta portátil. Para continuar com suas preferências e mundos, escolha **Migração assistida**. Encerre a partida, resolva os envios pendentes e confira as pastas de origem e destino. Mantenha a pasta original até abrir a nova instalação e verificar seus dados.
+
+## Atualizar o Minehost
+
+1. Se estiver hospedando, encerre a partida e aguarde a publicação e a liberação do mundo. Resolva envios pendentes no PC original antes de atualizar.
+2. Escolha a versão em **Releases** no GitHub. Versões marcadas como **Pre-release** são experimentais. Baixe o pacote manualmente e extraia em uma pasta separada.
+3. **Se instalou o Minehost**, abra o aplicativo novo ou execute `minehost install` usando o executável do novo pacote. Confira as duas versões e a pasta de destino antes de confirmar. Para testar sem substituir a instalação, escolha **Executar em modo portátil**.
+4. **Se usa o modo portátil**, com o aplicativo fechado, substitua apenas os executáveis e recursos distribuídos. Preserve o `config.toml` e a pasta `userdata/` inteira. Copiar a pasta para outro computador não transfere o login nem o controle da sessão.
+
+O instalador mantém uma versão anterior até verificar a inicialização da nova. Se a atualização falhar, use a reversão quando o assistente confirmar a compatibilidade dos dados. Caso contrário, preserve os arquivos e siga a recuperação assistida. Se fizer a troca manual no modo portátil, guarde você mesmo os executáveis anteriores até confirmar a atualização.
+
+## Desinstalar o Minehost
+
+Encerre a hospedagem e conclua os envios pendentes. Abra a desinstalação na interface gráfica ou execute `minehost uninstall`. Por padrão, o assistente remove os executáveis, os atalhos e integrações do Minehost e o cache.
+
+Se quiser, selecione também configurações, Java gerenciado, logs e histórico local, credenciais locais ou mundos e backups locais. **Confira os dados selecionados antes da confirmação adicional.** Desinstalar não remove arquivos do Drive, grupos, membros ou históricos do Firebase e mantém o Tailscale instalado.
+
 ## Primeira configuração para hospedagem
 
 > **Antes de hospedar** — O servidor Minecraft roda com as permissões da sua conta e pode acessar arquivos pessoais. Use uma conta comum, sem privilégios de administrador ou root. Mantenha o Java gerenciado e o servidor atualizados. Importe apenas mundos de confiança e mantenha credenciais fora da pasta do mundo.
@@ -61,8 +90,8 @@ Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.
 ### Preparar cada PC
 
 1. No Fedora ou Windows, use o Minehost nativo. No MVP, use Minecraft Java Edition 26.4 Vanilla no servidor e nos clientes. Outras versões serão adicionadas após validação. O Minehost prepara o Java compatível e o [JAR oficial do servidor](https://www.minecraft.net/en-us/download/server). O servidor roda em processo separado, sem Docker ou WSL2. Não é preciso instalar Go para usar o executável do Minehost.
-2. Instale o rclone e o Tailscale. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
-3. Em `rclone config`, use uma configuração local criptografada exclusiva do Minehost. Configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
+2. Se a janela não abrir, execute `minehost doctor` no terminal e confira o WebView. Siga as instruções para instalar o que faltar e repita o diagnóstico. Entre no Tailscale com sua conta. Restrinja as conexões do Tailscale aos PCs do grupo ativo pela porta TCP do jogo (padrão `25565`). Não abra essa porta no roteador.
+3. Durante a configuração pela GUI ou por `minehost setup`, o Minehost baixa e verifica sua própria cópia do rclone. Você pode manter qualquer instalação que já utilize para outros fins. Use o assistente para configurar o Drive com o rclone gerenciado e sua configuração criptografada exclusiva. Configure uma conexão Google Drive por grupo. Preencha `client_id` e `client_secret` com os dados do mesmo cliente OAuth próprio nos dois PCs. Em `root_folder_id`, informe o ID da pasta compartilhada. Cada participante que hospeda deve autorizar sua própria conta no navegador. Não copie o arquivo de configuração de um PC para o outro, pois ele contém tokens pessoais.
 4. No terminal do Fedora ou no PowerShell do Windows, execute os comandos abaixo. No PC do proprietário, selecione o grupo criado. Para entrar pelo Minehost, peça o cadastro prévio do e-mail da sua conta Google. Nos demais PCs, abra o link permanente `minehost://` do grupo. Se o aplicativo de mensagens não permitir clicar ou o sistema não abrir o Minehost, copie o link e cole-o na configuração pela interface gráfica ou pelo terminal. Confira o projeto e o grupo com quem enviou o convite antes de entrar. O mesmo link serve para todos os participantes. O Firebase verifica a permissão de cada conta. Entre com a conta Google convidada, confira o grupo e escolha **Aceitar** para ingressar como OPERATOR. Um OWNER ou ADMIN poderá promover você depois. Para hospedar, leia e aceite a EULA do Minecraft.
 
 ```sh

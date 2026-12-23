@@ -6,7 +6,7 @@ A D29 orienta a preparação do plano de implementação. As lacunas abaixo acom
 
 ## Por onde começar
 
-**D27 e D28 — Distribuição e ferramentas.** Resolver as escolhas em aberto para o plano geral conforme D29.1. A [estratégia de entregas](entregas-mvp.md) indica quais funcionalidades dependem de cada decisão.
+**Plano geral de implementação.** D27 e D28 concluídas. Usar a [estratégia de entregas](entregas-mvp.md) para detalhar a sequência de trabalho conforme D29 e D29.1, incluindo os ensaios ainda pendentes.
 
 ## Lacunas para o plano de implementação
 
@@ -55,6 +55,10 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 ## Evolução após o MVP
 
+- **D27.4 — Provisionamento completo (C).** Avaliar a instalação automática das dependências de sistema, incluindo Tailscale e WebView, com autorização para alterações administrativas quando necessária. Preservar o login pessoal e o aceite explícito da EULA.
+
+- **D28.6 — GoReleaser (opcional).** Avaliar a automação de pacotes, checksums e publicação de versões quando o fluxo local com Taskfile estiver validado nas duas plataformas.
+
 - **D28.1 — Testify (alternativa B opcional).** Avaliar a adoção depois do MVP se verificações repetitivas dificultarem a leitura ou o diagnóstico dos testes. Comparar os mesmos cenários com e sem Testify.
 
 - **D10 — Editor completo e importação.** Avaliar edição completa de propriedades e importação de mundos externos por diretório ou ZIP, incluindo mundos de jogador único.
@@ -84,17 +88,21 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 - **D21 — Armazenamento delegado (alternativa B).** Implementar após o MVP a contribuição voluntária de outro membro disponível. Definir o protocolo e os critérios de seleção conforme o [plano de armazenamento](armazenamento-e-elegibilidade.md).
 - **D15 — Mods por mundo.** Definir carregadores, compatibilidade de versões, distribuição dos mods para clientes e servidor e recuperação do perfil. Manter o MVP em Java Vanilla.
 
-## Ferramentas e distribuição
-
-- **D27 — Instalação e atualização.** Escolher entre binários por plataforma e instaladores. Definir como registrar o protocolo `minehost://` no Fedora e no Windows, mantendo a entrada manual sem registro. Sugiro validar primeiro se o segundo jogador consegue configurar o ambiente apenas com o guia e o diagnóstico de `minehost doctor`.
-
-### D28 — Ferramentas de desenvolvimento (em discussão)
-
-| ID | Escolha | Primeira aplicação |
-|---|---|---|
-| D28.6 | GoReleaser ou scripts de build e publicação | Ensaio de empacotamento e M5D, em conjunto com D27 |
-
 ## O que já está definido
+
+**D27 concluída — Preservação dos dados (D27.6).** Oferecer instalação limpa ou migração assistida (C), manter uma versão anterior para reversão compatível (B) e permitir desinstalação seletiva com preservação dos dados pessoais por padrão. Ver RF56.7–RF56.9 e CA43.5–CA43.7.
+
+**D27.5 — GitHub Releases e atualização pelo pacote novo (C aprovada).** A dupla publica manualmente os pacotes da mesma versão. O usuário baixa o pacote e confirma a atualização pelo instalador integrado. O aplicativo não consulta nem baixa novas versões automaticamente. Ver RF56.5–RF56.6 e CA43.4.
+
+**D27.4 — Dependências híbridas (B aprovada).** Gerenciar Java, JAR oficial e rclone privado. Detectar Tailscale e WebView e orientar a instalação pelo usuário. Ver RF02.1–RF02.2 e CA37.1–CA37.2.
+
+**D27.3 — Instalação personalizável por usuário (B aprovada).** Menu de aplicativos, CLI no terminal e protocolo de convites vêm selecionados quando aplicáveis. O atalho na área de trabalho é opcional e vem desmarcado. O modo portátil preserva as integrações existentes. Ver RF01.2 e CA43.3.
+
+**D27.2 — Dados portáteis (C aprovada).** Separar `userdata/` e `config.toml` dos arquivos substituíveis. Bloquear atualizações durante hospedagem ou publicação pendente e impedir que a cópia da pasta transfira o controle da sessão. Detalhar o vínculo ao PC e o isolamento por perfil na L11. Ver RF56.3–RF56.4 e CA43.2.
+
+**D27.1 — Instalação integrada (C.2 aprovada).** Um pacote por plataforma permite instalar pelo próprio Minehost ou executar diretamente. GUI e CLI compartilham o módulo Go. No modo portátil, o `config.toml` acompanha a pasta extraída. Ver RF01.1, RF56.2 e CA43.1.
+
+**D28.6 — Taskfile (B aprovada).** Centralizar as tarefas locais em `Taskfile.yml` para a dupla usar os mesmos comandos no Fedora e no Windows. Ver [compilação e validação por plataforma](entregas-mvp.md#d286). A D27 define como entregar os pacotes ao usuário.
 
 **D28.5 — SvelteKit com TypeScript (aprovada).** Gerar a interface estática do Wails com `@sveltejs/adapter-static` e renderização no cliente. A navegação por telas e o layout compartilhado atendem à D11.2. Validar o empacotamento no ensaio D11.3.
 
