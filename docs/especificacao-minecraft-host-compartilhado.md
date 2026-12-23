@@ -2,7 +2,7 @@
 
 Especificação de requisitos v1.0 • 20/12/2026 • Entrega para implementação pelo Codex
 
-[Diagrama de responsabilidades do Minehost](diagramas/responsabilidades.md)
+[Diagrama de responsabilidades do Minehost](diagramas/responsabilidades.md) · [Registros de decisões arquiteturais](adr/README.md)
 
 ## 1. Resultado esperado
 
