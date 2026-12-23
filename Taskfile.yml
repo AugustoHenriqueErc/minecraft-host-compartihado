@@ -1,0 +1,27 @@
+version: '3'
+
+tasks:
+  setup:
+    cmds:
+      - go mod download
+      - go mod verify
+  fmt:
+    cmds:
+      - go fmt ./...
+  lint:
+    cmds:
+      - |
+        files=$(gofmt -l internal tests) || exit 1
+        if [ -n "$files" ]; then
+          echo "Execute task fmt para formatar os arquivos"
+          echo "$files"
+          exit 1
+        fi
+      - go vet ./...
+  test:
+    cmds:
+      - go test ./...
+  check:
+    cmds:
+      - task: lint
+      - task: test

@@ -16,10 +16,11 @@ Máquina de estados, exclusividade e coordenador simulado. Define o contrato de 
 - [Critérios sob responsabilidade da entrega](../entregas-mvp.md) — CA02, CA07, CA13
 - [Riscos](../riscos-seguranca.md) — SEC02, SEC11
 
-- [ ] Concluir a preparação. Inicializar o módulo na raiz, arquivos ignorados e Taskfile com setup, fmt, lint, test e check. Exercitar TOML com seções e comentários em pasta temporária.
-- [ ] Modelar as transições de sessão e as recusas por conflito, geração antiga e revisão divergente. Criar os contratos de reserva e publicação com resultados verificáveis.
-- [ ] Implementar coordenador compartilhado, hosts com identidades independentes e Minecraft simulado. Registrar quantas vezes cada host inicia a partida.
-- [ ] Sincronizar duas tentativas por barreira em 100 rodadas. Testar criação concorrente, repetição de init e publicação por sessão invalidada.
+- [ ] Concluir a revisão dos contratos de preparação pela dupla.
+- [x] Inicializar o módulo na raiz, arquivos ignorados e Taskfile com setup, fmt, lint, test e check. Exercitar TOML com seções e comentários em pasta temporária.
+- [x] Modelar as transições de sessão e as recusas por conflito, geração antiga e revisão divergente. Criar os contratos de reserva e publicação com resultados verificáveis.
+- [x] Implementar coordenador compartilhado, hosts com identidades independentes e Minecraft simulado. Registrar quantas vezes cada host inicia a partida.
+- [x] Sincronizar duas tentativas por barreira em 100 rodadas. Testar criação concorrente, repetição de init e publicação por sessão invalidada.
 
 **Condição de conclusão** — Cada rodada tem um único vencedor e uma única inicialização. O perdedor não altera a reserva nem substitui a revisão.
 
@@ -53,5 +54,5 @@ Adicionar uma linha por execução e sistema. Atualizar o [acompanhamento geral]
 
 | Entrega | Commit | Sistema e responsável | IDs | Resultado observado | Situação | Evidências e pendências |
 |---|---|---|---|---|---|---|
-| M1A | — | — | — | — | Não executado | — |
+| M1A | Base `876864f` + alterações locais | Fedora 45 · Codex | CA02, CA07, CA13 | Um vencedor por rodada, publicação antiga recusada e init preservado | Aprovado em memória | [Roteiro](../testes/m1-troca-simulada.md). Persistência em M1B e Windows pendentes |
 | M1B | — | — | — | — | Não executado | — |
