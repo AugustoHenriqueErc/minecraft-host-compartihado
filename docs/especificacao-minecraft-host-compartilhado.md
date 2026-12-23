@@ -43,6 +43,8 @@ A troca desconecta os jogadores. A duração depende do tamanho do mundo e da co
 
 ## 3. Experiência de uso
 
+**D28.4 — CLI com Cobra (B aprovada).** Usar Cobra para manter consistentes os comandos, subcomandos, opções e textos de ajuda em português à medida que a CLI crescer. Restringir a dependência à interface de terminal. A CLI interpreta os argumentos e chama o Minehost Client. A GUI usa o mesmo cliente diretamente. Manter as regras de sessão e a validação de permissões fora dos comandos Cobra (RF44–RF45).
+
 Usar o nome provisório `minehost`. Os exemplos representam a interface a implementar.
 
 | Comando | Comportamento obrigatório |
@@ -206,7 +208,16 @@ Para `minehost supervisor logs` (visão conjunta), `minehost n-supervisor logs` 
 
 **D11.3 — Wails (alternativa A aprovada).** Usar Wails para a GUI desktop no Windows e no Fedora. A interface web dá liberdade para compor o painel híbrido, os gráficos de desempenho e os logs ao vivo. A experiência de Vitor com desenvolvimento web facilita a adoção pela dupla. Em contrapartida, a equipe precisará manter a integração entre a interface web e o código Go e validar o empacotamento em cada sistema.
 
-A camada Go da GUI chama o Minehost Client diretamente e repassa resultados e eventos à interface web. A CLI usa o mesmo cliente e permanece independente do Wails. A escolha de um eventual framework frontend fica para o detalhamento das ferramentas (D28).
+A camada Go da GUI chama o Minehost Client diretamente e repassa resultados e eventos à interface web. A CLI usa o mesmo cliente e permanece independente do Wails.
+
+**D28.5 — SvelteKit com TypeScript.** Usar rotas e layout compartilhado para a navegação da D11.2. Gerar arquivos estáticos com `@sveltejs/adapter-static`, desativar SSR e incorporar a saída no aplicativo Wails. Manter as operações no Go e dispensar um servidor Node.js em execução. Conferir a configuração no [guia do Wails](https://wails.io/docs/next/guides/sveltekit/) e na [documentação do SvelteKit](https://svelte.dev/docs/kit/single-page-apps).
+
+| Decisão aprovada | Aplicação no frontend |
+|---|---|
+| D28.5.1 — Tailwind CSS e shadcn-svelte | Padronizar o visual e incorporar os componentes comuns conforme cada tela precisar deles. Manter os componentes específicos do Minehost separados. |
+| D28.5.2 — Lucide Svelte e LayerChart | Usar Lucide Svelte para ícones e integrar LayerChart ao implementar os gráficos de desempenho. Usar componentes próprios para indicadores simples e animações nativas do Svelte. |
+| D28.5.3 — Estado nativo do Svelte | Usar runes para reatividade, context para componentes relacionados e stores quando o compartilhamento ou os eventos exigirem. Atualizar a apresentação pelos eventos do Wails. O Go continua responsável pelas operações e pela validação dos comandos. |
+| D28.5.4 — npm | Usar npm no Fedora e no Windows e versionar o `package-lock.json` junto ao `package.json` para reproduzir a instalação das dependências. |
 
 <a id="d111"></a>
 **D11.1 — Escopo da GUI no MVP (alternativa B aprovada).** O jogador deve conseguir administrar o grupo, hospedar e resolver problemas comuns sem aprender comandos. A GUI orienta o próximo passo e permite expandir detalhes técnicos. A CLI exige familiaridade com comandos em troca de diagnósticos mais detalhados e controle avançado dos supervisores. Essas operações técnicas adicionais podem ficar exclusivas da CLI.
@@ -275,13 +286,14 @@ A GUI deve cobrir os seguintes fluxos, respeitando o papel do membro e a identid
 
 | Informação | Armazenamento no MVP |
 |---|---|
-| Preferências, caminhos, memória e prazos | Arquivo local sem segredos. Formato em discussão na D28. |
+| Preferências, caminhos, memória e prazos | `config.toml` local sem segredos (D28.2). |
 | Diário, operações e referências às credenciais | SQLite operacional sem valores secretos (RF18). |
 | Firebase | Token de renovação no cofre por projeto e conta. Token de acesso à sessão em memória. |
 | Google Drive | O rclone administra o OAuth em configuração criptografada exclusiva do Minehost. Guardar a senha dessa configuração no cofre e fornecê-la ao rclone por canal protegido. |
 | Tailscale | Credenciais geridas pelo próprio Tailscale. |
 | Tokens IPC do supervisor e do Worker | Arquivos locais temporários separados, restritos ao usuário, fora dos mundos e das exportações. |
 
+- **RF56.1 — Preferências locais (D28.2, B aprovada).** Usar um único `config.toml` por instalação e perfil do sistema operacional. Permitir edição manual, pela CLI e pela GUI. As três formas de edição compartilham os mesmos valores. O TOML permite organizar as opções por seção e documentá-las com comentários. Manter o diário e as cotas pessoais no SQLite e as credenciais nos destinos definidos na RF56.
 - **RF57** — Proteger o diretório e os arquivos de execução desde a criação com permissões do proprietário no Fedora e ACL no Windows. Substituir o token do supervisor a cada início (RF47). Preservar o token do Worker enquanto durar a sessão, inclusive após queda do supervisor (RF52). Antes de limpar arquivos obsoletos, confirmar que nenhuma instância ou sessão ativa depende deles.
 - **RF58** — Exibir em `minehost doctor` e na GUI a disponibilidade do cofre e o estado das autorizações sem revelar valores. Se o cofre estiver bloqueado ou ausente, orientar desbloqueio ou renovação, sem gravar segredos em texto puro como alternativa. Preservar logs, diário, reserva e diagnóstico local autenticado. Manter a partida em modo degradado se necessário. Exigir controle validado e espaço para capturas locais e respeitar RF54 na reassociação. Bloquear nova hospedagem ou publicação sem as autorizações necessárias. Manter envios pendentes até recuperar o acesso e só liberar a reserva após publicação verificada.
 
@@ -684,6 +696,12 @@ Uma nova hospedagem sempre exige leitura atual de `FREE`, revisão válida e nov
 | CA91 | Consultar dados com cada papel pela GUI, CLI e Firebase. Tentar consultar outro grupo. | Membros veem totais por mundo. Apenas OWNER e ADMIN consultam auditoria. Nenhum papel obtém dados pessoais de armazenamento ou logs alheios. Grupos permanecem isolados. |
 
 ## 8. Instruções de entrega ao Codex
+
+Seguir a [estratégia de entregas do MVP (L05 aprovada)](entregas-mvp.md). A primeira integração usa dois hosts simulados para testar concorrência e retomada antes da integração real. Os cinco marcos vinculam funcionalidades, dependências, responsáveis e critérios de aceitação, inclusive os subitens.
+
+**D28.1 — Testes em Go (A aprovada).** Para reduzir as dependências e manter as falhas reproduzíveis, usar o pacote `testing` da biblioteca padrão no MVP, com casos em tabela e pequenas funções auxiliares. Implementar adaptadores simulados próprios para coordenação, armazenamento e Minecraft. Controlar o relógio nos testes de checkpoints e novas tentativas. A adoção de Testify é opcional e fica para depois do MVP.
+
+**D28.3 e D29.1 — Desenvolvimento sequencial.** Seguir o [fluxo de integração local](entregas-mvp.md#fluxo-dupla) com responsáveis predefinidos e intercambiáveis. Quem conclui a funcionalidade faz o merge local e publica a `main` após as verificações. Registrar separadamente os resultados de Augusto no Fedora e Vitor no Windows. Os testes automatizados rodam localmente, sem GitHub Actions nem exigência de pull request.
 
 1. Inspecione o repositório e respeite as instruções locais. Registre premissas e um plano curto. Se não houver configuração real, implemente com dados fictícios e emuladores.
 2. Implemente primeiro a máquina de estados, o diário local e os testes de concorrência. Depois integre armazenamento, execução Java, rede e comandos. Separe adaptadores externos da lógica de sessão para permitir falhas simuladas.

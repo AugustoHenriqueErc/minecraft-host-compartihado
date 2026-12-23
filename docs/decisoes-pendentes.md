@@ -6,7 +6,7 @@ A D29 orienta a preparação do plano de implementação. As lacunas abaixo acom
 
 ## Por onde começar
 
-**L05 — Plano de implementação.** Ordenar as entregas do MVP, identificar o que a dupla pode desenvolver em paralelo e associar os critérios de aceitação aos testes automatizados e aos ensaios com dois PCs.
+**D27 e D28 — Distribuição e ferramentas.** Resolver as escolhas em aberto para o plano geral conforme D29.1. A [estratégia de entregas](entregas-mvp.md) indica quais funcionalidades dependem de cada decisão.
 
 ## Lacunas para o plano de implementação
 
@@ -20,7 +20,7 @@ Todos os itens começam em aberto. Ao avançar, registre na linha o estado, a co
 | L02 | Resolvida | Como criar o primeiro mundo sem contornar a RF63? | [Alternativa C aprovada](especificacao-minecraft-host-compartilhado.md#l02). Grupo criado com OWNER e estado livre em uma operação. Assistente opcional e reserva exclusiva para cada criação (RF03, RF63, CA65–CA65.2). |
 | L03 | Resolvida | Como manter os dados consistentes entre Firebase, Drive e SQLite? | [Fontes oficiais](especificacao-minecraft-host-compartilhado.md#l033), [atomicidade por serviço](especificacao-minecraft-host-compartilhado.md#l034) e [retomada limitada](especificacao-minecraft-host-compartilhado.md#l035) aprovadas. Ensaios pendentes em L07 e L08. |
 | L04 | Resolvida | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | [Estados das operações](especificacao-minecraft-host-compartilhado.md#l044) e [transições entre componentes](especificacao-minecraft-host-compartilhado.md#l045) definidos. Validar com CA48.2–CA48.4 e ensaios L06–L10. |
-| L05 | Aberta | Quais entregas dependem umas das outras e como validar cada etapa? | Relacionar os blocos do MVP às decisões, riscos e critérios CA01–CA91. Identificar as entregas que podem avançar em paralelo, os contratos compartilhados e os pontos de integração da dupla (D29.1). Mapear dependências da D11, D27 e D28 e separar testes automatizados dos ensaios com dois PCs. |
+| L05 | Resolvida | Quais entregas dependem umas das outras e como validar cada etapa? | [Estratégia híbrida, desenvolvimento sequencial e matriz de aceitação](entregas-mvp.md) aprovadas. Primeiro marco com troca simulada. Ensaios L06–L10 ainda pendentes. |
 
 ### Ensaios a prever no plano
 
@@ -38,7 +38,8 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 
 1. No Windows e no Fedora, testar os estados de Início previstos na CA18, abrir Partida pela barra lateral, filtrar e copiar logs durante a chegada de eventos, pausar a rolagem e retomar sem perder a seleção.
 2. Iniciar pela GUI, fechá-la, consultar pela CLI e reabrir a GUI durante a sessão. Conferir uma recusa de permissão nas duas interfaces e executar a CLI em instalação sem GUI (CA18, CA34, CA43).
-3. Registrar por sistema as dependências de instalação, as etapas de empacotamento (D27), as ferramentas de build (D28) e as falhas observadas.
+3. No aplicativo empacotado, abrir e recarregar uma rota interna, conferir scripts e estilos locais e testar uma chamada ao Go e a recepção de eventos sem o servidor de desenvolvimento.
+4. Registrar por sistema as dependências de instalação, as etapas de empacotamento (D27), as ferramentas de build (D28) e as falhas observadas.
 
 ### Detalhamento na fase correspondente
 
@@ -53,6 +54,8 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões correspondentes. SEC03 fica após o MVP. Para SEC04, descartamos o isolamento adicional do Java e mantemos aviso explícito na CLI, GUI e guia. A D24 foi aprovada para [SEC05](riscos-seguranca.md#sec05). Os ensaios continuam pendentes.
 
 ## Evolução após o MVP
+
+- **D28.1 — Testify (alternativa B opcional).** Avaliar a adoção depois do MVP se verificações repetitivas dificultarem a leitura ou o diagnóstico dos testes. Comparar os mesmos cenários com e sem Testify.
 
 - **D10 — Editor completo e importação.** Avaliar edição completa de propriedades e importação de mundos externos por diretório ou ZIP, incluindo mundos de jogador único.
 - **D09 — Margem adaptativa.** Avaliar o histórico de crescimento de cada mundo para ajustar as estimativas.
@@ -84,9 +87,28 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 ## Ferramentas e distribuição
 
 - **D27 — Instalação e atualização.** Escolher entre binários por plataforma e instaladores. Definir como registrar o protocolo `minehost://` no Fedora e no Windows, mantendo a entrada manual sem registro. Sugiro validar primeiro se o segundo jogador consegue configurar o ambiente apenas com o guia e o diagnóstico de `minehost doctor`.
-- **D28 — Ferramentas de desenvolvimento.** Avaliar se a interface web do Wails precisa de um framework frontend. Decidir se a CLI precisa de Cobra, se a configuração local usará TOML ou JSON e se a biblioteca padrão de testes do Go é suficiente. Avaliar Testify, golangci-lint, GitHub Actions e GoReleaser conforme surgirem necessidades de teste e distribuição.
+
+### D28 — Ferramentas de desenvolvimento (em discussão)
+
+| ID | Escolha | Primeira aplicação |
+|---|---|---|
+| D28.6 | GoReleaser ou scripts de build e publicação | Ensaio de empacotamento e M5D, em conjunto com D27 |
 
 ## O que já está definido
+
+**D28.5 — SvelteKit com TypeScript (aprovada).** Gerar a interface estática do Wails com `@sveltejs/adapter-static` e renderização no cliente. A navegação por telas e o layout compartilhado atendem à D11.2. Validar o empacotamento no ensaio D11.3.
+
+**D28.5.1–D28.5.4 — Frontend aprovado.** Tailwind CSS, shadcn-svelte, Lucide Svelte, LayerChart, estado nativo do Svelte e npm com `package-lock.json` versionado. Ver [entrega M4B](entregas-mvp.md#fluxo-dupla).
+
+**D28.4 — CLI com Cobra (B aprovada).** Organizar comandos, subcomandos, opções e ajuda em português com Cobra a partir de M3A. Preservar o Minehost Client compartilhado com a GUI (RF44–RF45).
+
+**D28.3 — Verificações locais e validação cruzada (aprovada).** Seguir o [fluxo da dupla](entregas-mvp.md#fluxo-dupla) sem pull requests nem GitHub Actions. Augusto testa no Fedora e Vitor no Windows. Quem recebe a entrega pode corrigir incompatibilidades em commit separado.
+
+**D28.2 — Configuração local (B aprovada).** Usar um único `config.toml` por instalação e perfil do sistema. O formato facilita a edição manual com comentários e seções. GUI e CLI compartilham as preferências. Detalhar caminhos e precedência na L11. Ver RF56.1.
+
+**D28.1 — Testes em Go (A aprovada).** Usar a biblioteca padrão com `testing`, adaptadores simulados próprios e relógio controlável no MVP. Ver [cenários de M1](entregas-mvp.md#d281).
+
+**L05.1–L05.5 — [Estratégia de entregas aprovada](entregas-mvp.md).** Desenvolvimento híbrido incremental (C), com cinco marcos, responsáveis por funcionalidade, contratos compartilhados e validação por ambiente. A aprovação define a cobertura esperada. Os resultados serão registrados durante a implementação.
 
 **L04.5 — Transições e recuperação aprovadas.** Preservar a reserva durante falhas locais. A gravação incerta exige recuperação assistida. Somente uma publicação confirmada, o cancelamento seguro da preparação ou a invalidação excepcional auditada podem liberar o grupo (RF19.6).
 
@@ -136,11 +158,11 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D29 — Documentação arquitetural e detalhamento incremental (alternativa B aprovada).** Manter a especificação, o plano e os testes no repositório. Antes de elaborar o plano geral, consolidar as responsabilidades dos componentes, os modelos conceituais e as regras que devem valer mesmo em caso de falha. Concluída essa base, registrar em ADRs as decisões arquiteturais relevantes, com contexto, alternativas e consequências. Preparar o plano por etapas, com dependências, riscos e critérios de aceitação. Detalhar contratos, esquemas físicos e interfaces concretas no início de cada etapa, incorporando os resultados dos ensaios. Assim podemos revisar detalhes técnicos sem perder o histórico das escolhas arquiteturais.
 
-**D29.1 — Desenvolvimento em dupla e branches por funcionalidade (alternativa B aprovada).** O responsável pelo repositório e Vitor desenvolverão o Minehost em duas frentes. A divisão será definida por funcionalidade ao elaborar o plano.
+**D29.1 — Desenvolvimento sequencial com responsáveis predefinidos (B aprovada).** Uma funcionalidade por vez permite que cada entrega parta da última versão integrada. Os responsáveis podem trocar de tarefa e assumir entregas consecutivas conforme a disponibilidade.
 
 1. **Antes do plano e do convite ao Vitor**, concluir a especificação e resolver as questões em aberto deste documento. Para L06–L10, definir os ensaios e os critérios de sucesso. Para L11–L13, delimitar o que será detalhado em cada etapa, conforme a D29.
-2. **No plano**, atribuir cada funcionalidade a um dos dois desenvolvedores antes de iniciar o trabalho. Registrar o ID, o responsável, a branch, as dependências, os critérios de aceitação e os pontos de integração. Priorizar entregas que cada um possa desenvolver e testar de forma independente. Quando houver dependências entre as frentes, combinar o contrato compartilhado e indicar quem o define e quando as partes serão integradas.
-3. **Durante o desenvolvimento**, criar uma branch temporária por funcionalidade a partir da `main`. Após a integração, encerrar a branch.
+2. **No plano**, registrar ordem, ID, responsável inicial e atual, branch, dependências, contratos compartilhados e critérios de aceitação. Acompanhar a validação de cada sistema separadamente.
+3. **Durante o desenvolvimento**, quem conclui a funcionalidade integra a branch na `main` local, testa o resultado e publica diretamente em `origin/main`. Seguir a D28.3 para a passagem da entrega.
 
 **D01 — Arquitetura (aprovada).** O Minehost será um monólito modular em Go com arquitetura hexagonal. A separação entre núcleo e adaptadores permite testar as regras de sessão sem depender das integrações externas.
 
@@ -172,7 +194,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D07 — Rede (aprovada).** Vincular o Java ao IP Tailscale do host (A). Usar uma tailnet por grupo (C) para separar participantes sem depender de portas diferentes. Configuração manual assistida (B), recuperação automática em modo degradado (C) e estados de rede independentes da partida. Para entrar na partida, adotar a alternativa B no MVP. Exibir o IP Tailscale e a porta do host atual na CLI e na GUI, com opção de copiar na GUI. A validação com redes pessoais distintas continua pendente. Ver RF69–RF72 e CA73–CA76.
 
-**D08 — Credenciais e configurações locais (alternativa E aprovada).** Usar o cofre da conta do sistema operacional para segredos persistentes e arquivos temporários restritos ao usuário para tokens IPC. A separação mantém o diário e o controle local disponíveis quando o cofre está bloqueado. Sem senha mestra própria no MVP. A D04 define o login com Google e o formato da configuração na D28. Ver RF56–RF58, CA54–CA56 e [SEC10](riscos-seguranca.md#sec10).
+**D08 — Credenciais e configurações locais (alternativa E aprovada).** Usar o cofre da conta do sistema operacional para segredos persistentes e arquivos temporários restritos ao usuário para tokens IPC. A separação mantém o diário e o controle local disponíveis quando o cofre está bloqueado. Sem senha mestra própria no MVP. A D04 define o login com Google. A D28.2 define o formato das preferências locais. Ver RF56–RF58, CA54–CA56 e [SEC10](riscos-seguranca.md#sec10).
 
 **D13 — Vários mundos (aprovada).** Gerenciar vários mundos Java Vanilla com versões próprias e hospedar um por vez. Cada mundo tem perfil, arquivos e histórico isolados.
 

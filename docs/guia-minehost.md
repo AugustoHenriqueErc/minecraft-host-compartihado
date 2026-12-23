@@ -156,6 +156,8 @@ Veja o [cálculo da capacidade e exemplos](armazenamento-e-elegibilidade.md).
 
 No PC que vai criar o mundo, o OWNER ou ADMIN seleciona o grupo existente, executa `minehost init --new` e escolhe Sobrevivência (padrão), Criativo, Hardcore ou Aventura. Confira o nome, a versão 26.4, o modo e a dificuldade. Deixe a seed em branco para gerar uma aleatória. Confira os jogadores autorizados. No editor avançado, ajuste limite de jogadores, PvP, estruturas, proteção do spawn e regras disponíveis.
 
+Você pode ajustar preferências, caminhos, memória e prazos pela GUI, pela CLI ou editando o `config.toml` da sua instalação e do seu perfil de usuário. Não inclua senhas ou tokens nesse arquivo. O rclone usa uma configuração criptografada separada.
+
 Em cada PC, escolha um [perfil de memória](especificacao-minecraft-host-compartilhado.md#primeira-partida-e-configurações-d10) que deixe espaço para jogar e hospedar ao mesmo tempo. A escolha vale para todos os mundos daquele computador.
 
 Execute `minehost status` e confira se existe uma revisão publicada e o estado é `FREE` (livre). Se outro PC reservar o grupo primeiro, aguarde a liberação e confira a lista de mundos antes de tentar novamente. Se a inicialização falhar, siga a orientação de retomada no PC que a iniciou. Se o grupo aparecer sem estado válido, use a recuperação assistida e preserve o histórico. **O segundo PC nunca precisa executar `init` para receber o mundo.**
