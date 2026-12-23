@@ -2,11 +2,17 @@
 
 Este guia descreve os comandos previstos na [especificação do Minehost](especificacao-minecraft-host-compartilhado.md). A aplicação ainda está em fase de planejamento. Os comandos dependem da implementação e instalação do `minehost` nos dois PCs.
 
-Todas as operações da interface gráfica também estarão disponíveis no terminal. Você poderá usar a CLI sem instalar a interface gráfica.
+Pela interface gráfica, você poderá administrar o grupo, hospedar, ajustar cotas, retomar envios e restaurar backups. Ela também orientará a recuperação de sessões órfãs. O terminal oferecerá todas essas operações, diagnósticos mais detalhados e controle avançado dos supervisores. Você poderá usar a CLI sem instalar a interface gráfica.
 
 O **host** é o PC que executa o servidor de Minecraft Java. Durante a partida, o mundo fica salvo nesse PC. Ao encerrar a sessão, o Minehost publica uma cópia verificada no Google Drive. Cada publicação recebe um identificador de revisão.
 
 **Para trocar de host, todos precisam se desconectar e entrar novamente.** Mantenha o host atual ligado até o Minehost confirmar que publicou a revisão e liberou o mundo.
+
+## Por onde começar na interface gráfica?
+
+Ao abrir o Minehost, confira em **Início** o grupo, o mundo selecionado, o host, a rede, a última publicação e os jogadores conectados quando disponíveis. Se outro jogador estiver hospedando e o endereço estiver confirmado, copie-o para usar em **Multiplayer → Conexão direta**. Se houver um envio pendente neste PC, retome a publicação antes de trocar de host.
+
+Use a barra lateral para acompanhar **Partida** e **Rede**, selecionar outro mundo em **Mundos** ou consultar revisões em **Backups**. Em **Grupo**, você encontra **Membros**, **Jogadores** e **Convites**.
 
 ## Quem pode hospedar ou jogar?
 
@@ -15,6 +21,16 @@ Seu papel vale para todos os mundos do grupo. O criador (OWNER) e os administrad
 Para adicionar um amigo que só quer jogar, o OWNER ou um ADMIN cadastra o perfil Minecraft na lista do grupo e confere o acesso à rede privada. O OPERATOR pode hospedar, mas não pode alterar essa lista. O cadastro prévio do e-mail é necessário apenas para ingressar como membro do Minehost.
 
 Se você só joga, pode entrar sem instalar o Minehost ou fazer login no Firebase. Você precisa de acesso à rede privada, autorização na lista do servidor e Minecraft Java na versão do mundo. Peça o endereço ao host e entre por **Multijogador → Conexão direta**. Pode pular a configuração do servidor Java, do rclone e do Drive.
+
+## Arquivar ou excluir um mundo
+
+Em **Mundos**, OWNER e ADMIN podem arquivar um mundo fora de uso. Ele sai da lista padrão e não pode ser hospedado até ser desarquivado. As cópias continuam sujeitas à retenção.
+
+**A exclusão de um grupo ou mundo é permanente após a confirmação do OWNER.** Confira o nome e os mundos afetados antes de confirmar. O grupo precisa estar livre, sem publicação ou recuperação pendente. A exclusão do cadastro não apaga automaticamente arquivos no Drive.
+
+Em **Backups**, só o OWNER pode autorizar a exclusão manual de uma cópia elegível. O titular do arquivo precisa consentir com a limpeza. A revisão atual, a última cópia válida de cada tipo e arquivos protegidos ou em uso continuam preservados.
+
+Os membros podem consultar o consumo total por mundo. Suas cotas e seus logs locais permanecem privados. Somente OWNER e ADMIN consultam o histórico de ações administrativas.
 
 ## Primeira configuração para hospedagem
 
@@ -79,11 +95,25 @@ O MVP usa exclusivamente o modo gerenciado. Na GUI, consulte **Ambientes Java** 
 
 Encerre a partida antes de atualizar ou reverter o Java em uso. A reversão do Java não restaura os arquivos do mundo. A seleção manual de Java externo está prevista para avaliação após o MVP.
 
+## Como planejar a saída de um membro?
+
+1. Se o membro estiver hospedando, aguarde a publicação final e a liberação do mundo. Invalidar uma sessão em recuperação não remove o membro.
+2. Confira os arquivos que precisam continuar disponíveis em cada mundo. Com a autorização do titular da conta de destino, acompanhe a migração e a verificação das cópias. Os originais permanecem com o antigo titular.
+3. Se faltar espaço, aguarde a liberação de cota ou peça ao OWNER para rever a retenção. Confira o novo espaço necessário antes de retomar.
+4. Se a pessoa continuar jogando, preserve o cadastro de jogador e o acesso à rede. Se também sair do jogo, remova o cadastro para que o host atualize a whitelist e peça ao administrador para retirar o acesso ao Tailscale. Confira OP separadamente.
+5. Retire manualmente o acesso à pasta e aos arquivos compartilhados diretamente no Drive. Confira as pendências por serviço mesmo depois da remoção no Firebase. Cópias já baixadas podem continuar no PC da pessoa.
+
+## E se o host perder a confiança do grupo?
+
+Só o OWNER pode solicitar a remoção emergencial de outro host. Confira o grupo, o host e a sessão antes de confirmar. Você pode perder o progresso ainda não publicado e o acesso a backups que estavam na conta dele.
+
+Após a confirmação no Firebase, a sessão antiga fica impedida de publicar. Confira os acessos no Drive, no Tailscale e no Minecraft. **O mundo continua bloqueado.** A remoção não desliga o servidor no outro PC. Para recuperar a partida, o OWNER ou um ADMIN ativo precisa confirmar que o servidor parou, verificar uma cópia e aceitar o risco de perda de progresso.
+
 ## Login e saída da conta
 
 O Minehost mantém o login após reiniciar o computador. A CLI e a GUI compartilham a sessão da conta em cada projeto Firebase. Fechar a janela mantém a sessão. Sair da conta neste PC desconecta os grupos daquele projeto que usam essa conta, preservando a participação nos grupos e as autorizações do Drive e do Tailscale.
 
-Se estiver hospedando, escolha cancelar ou encerrar a partida e sair. Se a publicação falhar, corrija o problema e use `minehost retry` no PC original. Aguarde a confirmação da publicação e da liberação da reserva antes de sair ou remover o host do grupo.
+Se estiver hospedando, escolha cancelar ou encerrar a partida e sair. Se a publicação falhar, corrija o problema e use `minehost retry` no PC original. Aguarde a confirmação da publicação e da liberação da reserva antes de sair ou remover o host pelo fluxo normal.
 
 Se o Firebase ficar indisponível, acompanhe os avisos de espaço, salvamento e tempo desde o último checkpoint remoto confirmado. Uma cópia local ainda não está disponível para outro host. Se o Minehost pedir nova autenticação, use a mesma conta Google no mesmo projeto. Não apague os dados locais nem inicie outra hospedagem.
 
@@ -154,6 +184,12 @@ Para pedir um backup ou se oferecer como próximo host, você precisa ser OWNER,
 
 Use `!mh backup` ou `!mh troca` e confirme o pedido no menu. O host tem dois minutos para decidir pelo jogo, pela GUI ou pela CLI com `minehost requests list` e `minehost requests approve ID` ou `minehost requests deny ID`. A aprovação da troca inicia o encerramento e desconecta todos. Siga os passos abaixo a partir da verificação da publicação no PC A. O PC B ainda precisa iniciar a próxima sessão.
 
+## Encerrar uma partida em outro PC
+
+Como OWNER ou ADMIN, use **Partida** ou `minehost stop --remote`. Confira o grupo, o mundo e o host antes de confirmar. A contagem começa sem exigir aprovação no outro PC. O host ainda pode cancelá-la antes da gravação final. Para pedir uma troca pelo jogo, continue usando `!mh troca`, que depende do aceite do host.
+
+Se o supervisor não responder, consulte o estado da partida. Aguarde a confirmação da publicação e da liberação antes de hospedar em outro PC.
+
 ## Acompanhar checkpoints
 
 O Minehost verifica o disco a cada 30 segundos e o Drive a cada 5 minutos. Se você estiver hospedando e jogando com o perfil vinculado, receberá avisos preventivos privados no chat. Se os checkpoints forem suspensos, todos verão o aviso. Consulte `minehost doctor` para identificar o limite e o espaço necessário.
@@ -216,7 +252,7 @@ Após uma queda, preserve a pasta de dados local, inclusive `minehost.db` e arqu
 | Falha ao baixar ou validar o mundo | Execute `minehost doctor`. Preserve os dados locais e corrija a falha antes de tentar iniciar novamente. Não execute `init`. |
 | Não foi possível consultar o Firebase | Verifique a conexão e a autenticação. Aguarde até conseguir confirmar o estado remoto. Não inicie uma cópia local manualmente. |
 | O PC do host caiu ou aparece `RECOVERY` | No PC original, execute `minehost recover` e siga a validação guiada. O servidor não reinicia automaticamente após uma queda. |
-| O PC original ficou inacessível | Só use a recuperação excepcional no outro PC se puder confirmar que o servidor antigo parou. O progresso após a última publicação pode ser perdido. Se houver dúvida, mantenha a sessão bloqueada. |
+| O PC original ficou inacessível | Somente OWNER ou ADMIN pode invalidar a sessão. Registre como confirmou a parada do servidor antigo, confira a cópia disponível e confirme o risco de perda. O progresso após a última publicação pode ser perdido. Se houver dúvida, mantenha a sessão bloqueada. |
 
 ### Conferir o progresso na primeira troca
 

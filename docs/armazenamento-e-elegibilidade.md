@@ -15,7 +15,7 @@ O suporte a Drives compartilhados do Google Workspace fica fora do MVP. Uma cont
 | Reserva pessoal | Titular da conta | Espaço livre que o Minehost deve preservar para outros usos |
 | Retenção de checkpoints e revisões | OWNER (D26) | Quantidades independentes por mundo, somando todos os hosts |
 
-As cotas são limites de uso do Minehost. Não reservam espaço físico no Google. Somar as contribuições dos membros não determina quanto o host consegue enviar. Nenhum administrador pode alterar a cota alheia. Manter capacidade total, consumo pessoal e outros grupos privados. O grupo pode ver a elegibilidade para o mundo selecionado e quando foi verificada. Dados antigos ou desconhecidos devem ser sinalizados.
+As cotas são limites de uso do Minehost. Não reservam espaço físico no Google. Somar as contribuições dos membros não determina quanto o host consegue enviar. Nenhum administrador pode alterar a cota alheia. Manter capacidade total, consumo pessoal e outros grupos privados. O grupo pode ver o consumo agregado por mundo, a elegibilidade para o mundo selecionado e quando foi verificada. Dados antigos ou desconhecidos devem ser sinalizados.
 
 ### Como avaliar uma sessão
 
@@ -88,6 +88,8 @@ A retenção vale para as cópias ativas. Os arquivos pendentes continuam ocupan
 3. Para revisões oficiais, verificar o arquivo substituto no Drive e confirmar a publicação no Firebase antes de tornar a anterior elegível, mesmo com limite um. Em falha ou resultado incerto, preservar a revisão anterior. Manter o histórico de metadados e indicar a disponibilidade do arquivo separadamente. Não oferecer restauração de arquivos excluídos.
 4. Ao abrir o Minehost, mesmo sem hospedar, ou ao solicitar limpeza, o aplicativo do titular processa as pendências com seu próprio OAuth e consentimento prévio. As credenciais ficam no dispositivo.
 5. Antes de qualquer exclusão definitiva, conferir a conta, o identificador do arquivo, o grupo, o mundo e a retenção atual. Confirmar o tipo e a origem do arquivo do Minehost e impedir que seja selecionado para recuperação durante a exclusão. Preservar a revisão atual, arquivos protegidos ou em uso e a última cópia válida de cada tipo. Se houver dúvida, suspender a exclusão e reconciliar antes de tentar novamente.
+
+**Exclusão manual (D19.8).** Somente o OWNER autoriza a exclusão individual de um backup elegível. O titular executa a limpeza com sua conta e consentimento, aplicando as verificações acima. Manter os metadados e atualizar a disponibilidade após confirmação. A autorização manual não é exigida para cada execução da limpeza automática da D26.
 
 **Exemplo de consumo distribuído.** Dez contas com três arquivos de 3 GB cada ocupam 90 GB no total. São 9 GB ativos e 81 GB pendentes, com 9 GB por conta apenas para checkpoints.
 

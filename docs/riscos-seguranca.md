@@ -27,7 +27,7 @@ Registro de decisões de projeto, atualizado em 22/12/2026. Os cenários abaixo 
 | ID | Cenário e impacto | Situação e vínculo | Evidência esperada |
 |---|---|---|---|
 | [SEC01](#sec01) | Endereço ausente ou incorreto expõe o jogo na LAN. | P0 · D07.1 aprovada, ensaio pendente | Na inicialização sem endereço privado, recusar exposição ampla. Conferir IPv4 e IPv6, porta real e bloqueio pela LAN nos dois sistemas (CA10). |
-| [SEC02](#sec02) | Membro de outro grupo alcança o jogo do grupo ativo. | P0 · Isolamento definido, D19 parcial | Testar grupos distintos no mesmo PC. Verificar separadamente alcance TCP e admissão pela whitelist. Avaliar portas distintas e políticas Tailscale sem regras amplas conflitantes. |
+| [SEC02](#sec02) | Membro de outro grupo alcança o jogo do grupo ativo. | P0 · Isolamento e permissões definidos | Testar grupos distintos no mesmo PC. Verificar separadamente alcance TCP e admissão pela whitelist. Avaliar portas distintas e políticas Tailscale sem regras amplas conflitantes. |
 | [SEC03](#sec03) | Um dispositivo autorizado perdido ou comprometido conserva acesso. | P1 · Fora do MVP por decisão de escopo | Após o MVP, avaliar inventário, revisão de dispositivos, alertas e revogação coordenada. Manter os controles normais de associação e saída de membros (D18 e D19). |
 | [SEC04](#sec04) | O Java executado com a conta do host pode alcançar arquivos pessoais. | Isolamento adicional descartado. Risco residual comunicado no MVP (D06, D22, RF38). | Conferir aviso e recomendações nos dois sistemas (CA39). Manter as verificações de origem e integridade já previstas. |
 | [SEC05](#sec05) | Acesso indevido ao console administrativo ou perda de controle do Java após falha. | P0 · D24 e D05 aprovadas | Validar reinício, queda inesperada, salvamento e ausência de exposição administrativa (CA16, CA25 e CA40–CA42). Ver análise abaixo. |
@@ -36,7 +36,7 @@ Registro de decisões de projeto, atualizado em 22/12/2026. Os cenários abaixo 
 | [SEC08](#sec08) | Exaustão de memória, disco ou CPU interrompe a partida ou publicação. | P1 · D09, D20 e D26 | Medir o processo inteiro, além do heap. Testar espaço insuficiente e sobreposição de checkpoints (CA24, CA32 e CA35). |
 | [SEC09](#sec09) | Restaurar um backup reativa membros ou privilégios antigos. | P0 · D18 e D19 | Restaurar uma revisão anterior à saída de um membro. Aplicar a whitelist atual e validar OP, endereço e porta antes de aceitar conexões. |
 | [SEC10](#sec10) | Tokens locais vazam em logs, argumentos, ambiente do Java ou backups. | P0 · D08 aprovada, ensaios pendentes | Usar credenciais fictícias e verificar arquivos exportados, logs, configuração de lançamento e permissões locais (RNF01 e RNF05). |
-| [SEC11](#sec11) | Revogação no Firebase deixa acesso externo ativo. | P0 · D19 aberta | Conferir Drive, rede e Minecraft separadamente. Mostrar pendências até confirmação e preservar a reserva se o removido for host (RF27 e CA26). |
+| [SEC11](#sec11) | Revogação no Firebase deixa acesso externo ativo. | P0 · Remoção assistida e emergência definidas | Conferir Drive, rede e Minecraft separadamente. Mostrar pendências até confirmação e preservar a reserva se o removido for host (RF27 e CA26). |
 | [SEC12](#sec12) | Uma cópia adulterada fornece código ou caminhos indevidos. | P0 · D22 aprovada | Rejeitar caminhos inseguros, ignorar scripts e usar somente artefatos oficiais verificados pelo Minehost (CA11, CA34 e CA37). |
 
 <a id="sec01"></a>
@@ -216,9 +216,9 @@ Referências para a prova de conceito — [entrada padrão em Go](https://pkg.go
 2. Validar o papel efetivo no Firebase e registrar o resultado de cada integração separadamente.
 3. Conferir pasta e compartilhamentos diretos no Drive, políticas de rede, whitelist e OP conforme o acesso desejado.
 4. Mostrar cada verificação como confirmada, pendente ou indisponível. Uma integração inacessível impede declarar revogação completa.
-5. Se o membro for o host atual, preservar a reserva. O Minehost deve recusar a remoção até confirmar a publicação e a liberação da reserva (CA72). Uma revogação externa pode interromper o envio antes disso. Preservar a cópia local e exigir revalidação antes de retomar. A D19 ainda precisa definir quem autoriza a recuperação emergencial.
+5. Se o membro for o host atual, preservar a reserva. No fluxo normal, recusar a remoção até confirmar a publicação e a liberação da reserva (CA72). Uma revogação externa pode interromper o envio antes disso. Preservar a cópia local e exigir revalidação antes de retomar. OWNER ou ADMIN pode invalidar a sessão conforme D19.1. Em emergência, só o OWNER pode revogar a associação antes da publicação. Verificar o bloqueio da sessão antiga e a auditoria, inclusive após readmissão (RF68.3 e CA72.3).
 
-**Ensaio.** Testar remoção apenas do membro, remoção apenas do jogador e revogação completa como operações distintas, inclusive com o Drive indisponível. Confirmar que outro grupo do mesmo usuário não foi alterado. Conferir propriedade e disponibilidade dos backups antes da saída planejada. Cópias já baixadas podem permanecer em outros computadores. Ver CA26, CA28, CA29 e CA64.
+**Ensaio.** Testar remoção apenas do membro, remoção apenas do jogador e revogação completa como operações distintas, inclusive com o Drive indisponível. Confirmar que outro grupo do mesmo usuário não foi alterado. Conferir propriedade e disponibilidade dos backups antes da saída planejada. Cópias já baixadas podem permanecer em outros computadores. Ver CA26, CA28, CA29, CA64, CA72.1 e CA72.2.
 
 <a id="sec12"></a>
 

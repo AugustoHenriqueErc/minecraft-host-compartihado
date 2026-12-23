@@ -6,9 +6,7 @@ A D29 orienta a preparação do plano de implementação. As lacunas abaixo acom
 
 ## Por onde começar
 
-1. **D11 — Interface gráfica (em aberto).** A GUI desktop faz parte do MVP, com prioridade no Windows. Quais operações oferecer além dos painéis de Rede e Partida e da consulta aos logs e qual tecnologia usar no Fedora e no Windows? A CLI continuará disponível e deverá funcionar sem abrir ou instalar a interface gráfica. Toda operação da GUI terá equivalente na CLI (RF45).
-
-2. **D19 — Aplicação das permissões.** Operadores confiáveis e pasta do Meu Drive definidos. Validar as linhas propostas da [matriz de permissões](matriz-permissoes.md), a saída de outros membros que possuem arquivos, a automação de acessos e a autoridade para recuperação excepcional se o host perder acesso externamente. A remoção do host pelo Minehost aguarda a publicação final (RF68).
+**L02 — Primeiro mundo.** Revisar a [proposta de criação do grupo com estado livre](#l02) para alinhar a seção 5 à RF63.
 
 ## Lacunas para o plano de implementação
 
@@ -18,11 +16,11 @@ Todos os itens começam em aberto. Ao avançar, registre na linha o estado, a co
 
 | ID | Estado | Questão | Quando considerar resolvida |
 |---|---|---|---|
-| L01 | Aberta | Quem pode intervir se o host perder acesso definitivamente? O que acontece com as cópias de quem sai? | Concluir D19 na [matriz](matriz-permissoes.md), distinguindo restauração, invalidação da sessão e revogação externa (RF68, SEC11). |
-| L02 | Aberta | A seção 5 admite grupo ausente na criação do primeiro mundo. Como conciliar isso com a criação do grupo pelo OWNER na RF63? | Distinguir grupo inexistente, grupo sem estado de hospedagem e grupo sem mundos. Definir quem pode criar cada registro e o resultado de duas tentativas simultâneas (RF03, RF63, CA65). |
+| L01 | Resolvida | Quem pode intervir e como preservar cópias durante a saída? | [D19 aprovada](matriz-permissoes.md). OWNER ou ADMIN recupera sessões. Só OWNER remove o host em emergência. Migrar cópias na saída planejada e verificar acessos externos separadamente (SEC11). |
+| L02 | Em discussão | Como criar o primeiro mundo sem contornar a RF63? | [Proposta de criação atômica do grupo com estado livre](#l02). Após aprovação, alinhar RF03, RF63, seção 5 e CA65. |
 | L03 | Aberta | Quais dados pertencem ao Firebase, ao Drive e ao SQLite? | Mapear entidades, identificadores, fonte oficial e operações atômicas, incluindo publicação, retenção e reconciliação após resposta incerta (RF12, RF23, RF76). |
 | L04 | Aberta | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | Mapear transições da sessão, do Worker, da rede e do diário. Cobrir cancelamento da contagem, perda de autenticação, queda do supervisor e falha de publicação. Indicar quem pode retomar e quando liberar a reserva (seção 5, RF55, RF67, RF80). |
-| L05 | Aberta | Quais entregas dependem umas das outras e como validar cada etapa? | Relacionar os blocos do MVP às decisões, riscos e critérios CA01–CA87. Identificar as entregas que podem avançar em paralelo, os contratos compartilhados e os pontos de integração da dupla (D29.1). Mapear dependências da D11, D27 e D28 e separar testes automatizados dos ensaios com dois PCs. |
+| L05 | Aberta | Quais entregas dependem umas das outras e como validar cada etapa? | Relacionar os blocos do MVP às decisões, riscos e critérios CA01–CA91. Identificar as entregas que podem avançar em paralelo, os contratos compartilhados e os pontos de integração da dupla (D29.1). Mapear dependências da D11, D27 e D28 e separar testes automatizados dos ensaios com dois PCs. |
 
 ### Ensaios a prever no plano
 
@@ -36,6 +34,12 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 | L09 | Aberta | No Fedora e no Windows, recuperar o canal autenticado com o Worker após queda do supervisor sem iniciar outra JVM. Verificar o bloqueio quando a identidade divergir (RF52–RF55, SEC06). |
 | L10 | Aberta | Com dois PCs, confirmar acesso pela rede do grupo, isolamento da LAN e de outro grupo e comportamento durante queda e retorno do Tailscale (D07, SEC01, SEC02, SEC07). |
 
+### Ensaio da GUI com Wails (D11.3)
+
+1. No Windows e no Fedora, testar os estados de Início previstos na CA18, abrir Partida pela barra lateral, filtrar e copiar logs durante a chegada de eventos, pausar a rolagem e retomar sem perder a seleção.
+2. Iniciar pela GUI, fechá-la, consultar pela CLI e reabrir a GUI durante a sessão. Conferir uma recusa de permissão nas duas interfaces e executar a CLI em instalação sem GUI (CA18, CA34, CA43).
+3. Registrar por sistema as dependências de instalação, as etapas de empacotamento (D27), as ferramentas de build (D28) e as falhas observadas.
+
 ### Detalhamento na fase correspondente
 
 | ID | Estado | Resultado esperado antes de implementar o componente |
@@ -43,6 +47,30 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 | L11 | Aberta | Persistência e arquivos — definir tabelas, migrações, diretórios por sistema, precedência das configurações e retomada do diário. |
 | L12 | Aberta | Comunicação — detalhar mensagens Protobuf, erros, cancelamento, repetição segura de comandos e compatibilidade entre versões dos componentes (RF44–RF55). |
 | L13 | Aberta | Operação — definir concorrência entre tarefas locais, formato e retenção dos logs, identificação das operações e testes de falha sem exposição de credenciais (SEC10). |
+
+## Propostas para revisão
+
+<a id="l02"></a>
+### L02 — Criação do grupo e do primeiro mundo
+
+A seção 5 admite criar o primeiro mundo com o grupo ausente. Isso permitiria confundir a autorização para criar mundos com a autorização exclusiva do UID de `/bootstrap/ownerUid` para criar grupos (RF63).
+
+**Proposta.** Criar o grupo, seu único OWNER e o estado inicial em uma única operação condicional. Começar com `schema = 1`, `generation = 0`, `phase = FREE`, sem sessão e sem mundos. Assim, a primeira reserva segue o mesmo protocolo das demais criações e a ausência de estado nunca equivale a uma reserva livre.
+
+| Situação observada | Ação permitida |
+|---|---|
+| Grupo inexistente | Somente o UID autorizado cria o grupo. Recusar criação de mundo e início de partida. |
+| Grupo existente sem `state` | Bloquear reserva e reinicialização automática. Orientar o responsável pelo projeto a verificar o registro e o histórico antes de qualquer reparo. |
+| Estado válido e livre, sem mundos | OWNER ou ADMIN pode reservar para criar o primeiro mundo. Iniciar partida exige uma revisão publicada. |
+| Estado válido e livre, com mundos | Para criar, conferir nome e identificador disponíveis e preservar os demais mundos. Para iniciar, conferir a revisão do mundo escolhido. |
+| Grupo reservado ou leitura inconclusiva | Impedir nova reserva. Em resposta incerta, conferir a operação no diário e no coordenador antes de repetir (RF49). |
+
+**Casos propostos para CA65 e L07.** No emulador, verificar as regras também por escrita direta.
+
+- Disputar o mesmo grupo em dois clientes autorizados. Apenas uma criação vence. O outro cliente relê o grupo sem substituir o OWNER ou zerar a geração.
+- Disputar o primeiro mundo como OWNER e ADMIN, primeiro com nomes iguais e depois com nomes diferentes. Só uma reserva passa de `FREE` para `PREPARING`. Após HTTP 412, o perdedor relê o estado e não inicia o Java. Após publicação, uma nova tentativa com nome repetido continua bloqueada.
+- Tentar criar o mundo como OPERATOR e repetir como ADMIN em grupo sem estado. Ambos os pedidos falham sem modificar o grupo.
+- Perder a resposta da primeira reserva. Se a identidade da operação coincidir, retomar pelo diário sem gerar outro mundo. Se divergir, impedir a retomada.
 
 ## Revisão incremental de segurança
 
@@ -63,6 +91,8 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 - **D04 — Página web de ingresso (alternativa B).** Avaliar uma página HTTPS para abrir o Minehost ou orientar a instalação.
 
 - **D18 — Transferência assistida do grupo.** Avaliar a sucessão do OWNER com verificação dos acessos ao Firebase, OAuth, armazenamento, rede e revisão publicada antes da saída do responsável anterior.
+- **D19.3 — Remoção automática completa (alternativa C).** Após o MVP, avaliar a revogação automática também no Drive e no Tailscale, com verificação por serviço e retomada de falhas parciais.
+
 - **D19 — Drive compartilhado institucional (baixa prioridade).** Avaliar suporte ao Google Workspace com administrador designado, propriedade organizacional e regras próprias de capacidade e retenção.
 - **D08 — Banco de segredos.** Avaliar um banco criptografado separado do diário operacional para ambientes sem cofre disponível. Estudar proteção e recuperação da chave mestra e impacto no reinício sem intervenção.
 
@@ -78,9 +108,15 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 ## Ferramentas e distribuição
 
 - **D27 — Instalação e atualização.** Escolher entre binários por plataforma e instaladores. Definir como registrar o protocolo `minehost://` no Fedora e no Windows, mantendo a entrada manual sem registro. Sugiro validar primeiro se o segundo jogador consegue configurar o ambiente apenas com o guia e o diagnóstico de `minehost doctor`.
-- **D28 — Ferramentas de desenvolvimento.** Decidir se a CLI precisa de Cobra, se a configuração local usará TOML ou JSON e se a biblioteca padrão de testes do Go é suficiente. Avaliar Testify, golangci-lint, GitHub Actions e GoReleaser conforme surgirem necessidades de teste e distribuição.
+- **D28 — Ferramentas de desenvolvimento.** Avaliar se a interface web do Wails precisa de um framework frontend. Decidir se a CLI precisa de Cobra, se a configuração local usará TOML ou JSON e se a biblioteca padrão de testes do Go é suficiente. Avaliar Testify, golangci-lint, GitHub Actions e GoReleaser conforme surgirem necessidades de teste e distribuição.
 
 ## O que já está definido
+
+**D11.1 — Escopo da GUI (alternativa B aprovada).** Uso cotidiano, administração e recuperação guiada sem terminal. A CLI independente oferece diagnóstico mais detalhado e controle avançado dos supervisores. Ver [D11.1 e RF45](especificacao-minecraft-host-compartilhado.md#d111).
+
+**D11.2 — Navegação (alternativa C aprovada).** O modelo híbrido combina o painel Início com uma barra lateral permanente. Ver [RF15.1 e RF15.2](especificacao-minecraft-host-compartilhado.md#d112) e CA18.
+
+**D11.3 — Wails (alternativa A aprovada).** A [D11](especificacao-minecraft-host-compartilhado.md#d113) está concluída. A GUI combina interface web com o cliente Go compartilhado. A validação no Windows e no Fedora continua pendente.
 
 **D29 — Documentação arquitetural e detalhamento incremental (alternativa B aprovada).** Manter a especificação, o plano e os testes no repositório. Antes de elaborar o plano geral, consolidar as responsabilidades dos componentes, os modelos conceituais e as regras que devem valer mesmo em caso de falha. Concluída essa base, registrar em ADRs as decisões arquiteturais relevantes, com contexto, alternativas e consequências. Preparar o plano por etapas, com dependências, riscos e critérios de aceitação. Detalhar contratos, esquemas físicos e interfaces concretas no início de cada etapa, incorporando os resultados dos ensaios. Assim podemos revisar detalhes técnicos sem perder o histórico das escolhas arquiteturais.
 
@@ -106,7 +142,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D04 — Autenticação e admissão (aprovadas).** Login no Minehost exclusivamente com Google. Para ingressar em um grupo existente, exigir convite prévio por e-mail verificado e vincular o UID do Firebase no aceite (alternativa B). Quem só joga pode ser autorizado sem instalar o Minehost ou criar conta no Firebase (modelo 2). A D18 separa o cadastro de jogadores da associação ao Minehost. Ver RF60, CA29 e CA59.
 
-**D04 — Sessões Firebase (aprovada).** O supervisor mantém o login por projeto e conta até logout ou invalidação. Renova preventivamente e em resposta a falhas recuperáveis. A saída assistida e a remoção do host aguardam publicação e liberação confirmadas. Sem acesso remoto, a continuidade local depende dos recursos e da integridade da partida, sem prazo fixo. Ver RF65–RF68 e CA69–CA72.
+**D04 — Sessões Firebase (aprovada).** O supervisor mantém o login por projeto e conta até logout ou invalidação. Renova preventivamente e em resposta a falhas recuperáveis. A saída assistida e a remoção normal do host aguardam publicação e liberação confirmadas. Sem acesso remoto, a continuidade local depende dos recursos e da integridade da partida, sem prazo fixo. Ver RF65–RF68 e CA69–CA72.
 
 **D04 — Convites individuais (aprovada).** OWNER e ADMIN cadastram o e-mail e compartilham manualmente o link permanente. Cada convite vale sete dias e exige aceite explícito como OPERATOR. A saída ou o rebaixamento do emissor mantém o prazo original. Após recusa ou expiração, emitir novo convite. A promoção a ADMIN ocorre separadamente após o ingresso. Ver RF60, RF64 e CA67–CA68.
 
@@ -134,7 +170,13 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D18 — Papéis por grupo (aprovada).** O criador é OWNER e permanece no grupo durante toda a existência dele no MVP. Não há transferência de titularidade. ADMIN pode promover membros a ADMIN. Somente OWNER pode remover ou rebaixar administradores. OPERATOR pode hospedar sem administrar. Na alternativa B, o grupo mantém membros por UID Firebase (OWNER, ADMIN ou OPERATOR) e jogadores por UUID Minecraft. Apenas OWNER e ADMIN gerenciam jogadores. Quem só joga dispensa conta no Minehost e acesso ao Drive. Ver RF26, RF61 e CA64. O host é temporário e os papéis valem para todos os mundos do grupo.
 
-**Armazenamento (D19, parte aprovada).** Usar uma pasta privada do Meu Drive por grupo e OAuth individual para hosts confiáveis. Aceitar que os arquivos podem ter proprietários e cotas diferentes. Drive compartilhado institucional fora do MVP.
+**D19.4 — Remoção emergencial (B aprovada).** Só o OWNER pode remover outro host antes da publicação final por perda de confiança. A reserva fica bloqueada até a recuperação pela D19.1. Ver RF68.3 e CA72.3.
+
+**D19.1 a D19.3 — [Decisões aprovadas](matriz-permissoes.md#d19).** Recuperação excepcional por OWNER ou ADMIN (B), migração assistida (B), espera por espaço ou ajuste de retenção pelo OWNER (B1 + B2) e remoção assistida (B). Ver RF68.1, RF68.2 e seção 5.
+
+**D19.5 a D19.9 — Administração e visibilidade aprovadas.** Exclusão definitiva de grupos e mundos pelo OWNER após confirmação (A), arquivamento reversível de mundos, parada remota controlada por OWNER ou ADMIN (C), autorização manual de exclusão de backups pelo OWNER (B) e visibilidade por papel. Ver RF82–RF86 e CA88–CA91.
+
+**Armazenamento (D19, aprovado).** Usar uma pasta privada do Meu Drive por grupo e OAuth individual para hosts confiáveis. Aceitar que os arquivos podem ter proprietários e cotas diferentes. Drive compartilhado institucional fora do MVP.
 
 **D25 — Minehost Client (aprovada).** A GUI e a CLI usam diretamente o mesmo pacote Go e compartilham contratos de comunicação com o supervisor. Isso evita manter duas implementações do protocolo. Toda operação da GUI deve estar disponível pela CLI. Ver RF44, RF45 e CA43.
 
