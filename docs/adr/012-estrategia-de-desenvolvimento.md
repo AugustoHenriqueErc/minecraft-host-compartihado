@@ -8,7 +8,7 @@ A dupla trabalha em sistemas diferentes. A primeira prova precisa demonstrar que
 
 ## Decisão
 
-Começar pela troca simulada em M1, integrar serviços em M2, executar uma partida em M3, trocar entre PCs em M4 e validar a distribuição em M5. Definir contratos, esquemas e procedimentos no início da etapa correspondente. Usar Go `testing`, adaptadores simulados próprios e relógio controlável. Taskfile padroniza as verificações locais.
+Começar pela troca simulada em M1, integrar serviços em M2, executar uma partida em M3, trocar entre PCs em M4 e validar a distribuição em M5. Definir contratos, esquemas e procedimentos no início da etapa correspondente. Usar Go `testing`, adaptadores simulados próprios e relógio controlável. A [estratégia de testes](../testes/README.md) combina testes junto ao código com integrações entre hosts simulados. O Taskfile separa as verificações locais das integrações externas e dos testes de ponta a ponta sob demanda. Acompanhar a cobertura dos comportamentos críticos sem impor percentual global mínimo.
 
 Desenvolver uma funcionalidade de cada vez em branch temporária. Os responsáveis são predefinidos e podem trocar. Quem conclui integra localmente com `--no-ff`, testa e envia a `origin/main` sem forçar. Se a base mudar, incorporar e testar novamente. Augusto valida no Fedora e Vitor no Windows. Quem recebe a entrega pode corrigir incompatibilidades em commit separado.
 

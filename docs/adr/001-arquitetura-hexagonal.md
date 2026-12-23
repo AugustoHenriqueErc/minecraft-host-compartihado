@@ -8,7 +8,7 @@ Dois PCs precisam alternar a hospedagem do mesmo mundo com o host anterior desli
 
 ## Decisão
 
-Adotar a [alternativa C de organização do código](../organizacao-do-codigo.md) em um único módulo Go. Cada pacote funcional reúne suas regras, casos de uso e interfaces. Os adaptadores externos ficam separados por tecnologia em `internal/adapters/`.
+Adotar a [alternativa C de organização do código](../organizacao-do-codigo.md) em um único módulo Go. Cada pacote funcional reúne suas regras, casos de uso e interfaces. Aplicar [injeção manual por construtores](../organizacao-do-codigo.md#dependencias). Os adaptadores externos ficam separados por tecnologia em `internal/adapters/`.
 
 Os adaptadores conectam Firebase, Drive, SQLite, Tailscale e os processos locais. Cada operação identifica o projeto, o grupo e, quando aplicável, o mundo. Uma instalação pode participar de vários grupos. O MVP permite uma hospedagem por instalação e uma por grupo.
 

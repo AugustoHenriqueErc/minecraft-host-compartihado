@@ -1,0 +1,57 @@
+# M2 — Publicação remota
+
+[Plano geral](README.md) · [Anterior — Troca simulada](01-troca-simulada.md) · [Próximo — Primeira partida real](03-partida-real.md)
+
+Antes de M2A, Vitor define a referência do objeto verificado com tamanho e hash. A dupla valida exemplos de resposta incerta. Usar dados fictícios no emulador e contas autorizadas apenas na validação externa. L07 precede a integração das regras e L08 precede a dependência da publicação real.
+
+<a id="m2a"></a>
+
+## M2A — Firebase, identidade e reserva
+
+**Responsável inicial** Augusto · **Branch** `feat/firebase` · **Depende de** M1B
+
+Autenticação com cofre, criação do grupo, emissão e aceite explícito de convite como OPERATOR, cadastro separado de jogadores por OWNER ou ADMIN e regras de reserva e publicação. Testar permissões e disputa no emulador com armazenamento simulado.
+
+- [Requisitos principais](../especificacao-minecraft-host-compartilhado.md) — RF01, RF03, RF25–RF28, RF56, RF60–RF68
+- [Critérios sob responsabilidade da entrega](../entregas-mvp.md) — CA05, CA21.2, CA26, CA28, CA57, CA59, CA64, CA65, CA65.1, CA65.2, CA66, CA67, CA68, CA69, CA69.1, CA70, CA71
+- [Riscos](../riscos-seguranca.md) — SEC02, SEC10, SEC11
+
+- [ ] Executar L07 com Augusto no emulador antes de depender das regras. Criar task test:firebase, repetir a disputa de M1 e tentar publicar após invalidação da sessão.
+- [ ] Implementar login Google, cofre, renovação e isolamento por projeto e grupo. Testar bootstrap protegido e criação atômica do grupo com OWNER e estado inicial.
+- [ ] Emitir e aceitar convite explícito como OPERATOR. Testar e-mail divergente, validade, reutilização e cadastro separado de jogadores por UUID.
+- [ ] Substituir o coordenador simulado. Testar criação do primeiro mundo, reserva, histórico e atualização condicional da revisão com armazenamento simulado. Exercitar escritas diretas proibidas.
+
+**Condição de conclusão** — Somente o vencedor autorizado publica. A confirmação perdida não duplica o histórico. Acesso de outro grupo e elevação indevida de papel são recusados.
+
+<a id="m2b"></a>
+
+## M2B — Objetos, elegibilidade e publicação
+
+**Responsável inicial** Vitor · **Branch** `feat/drive` · **Depende de** M2A
+
+Download e verificação do rclone privado, integração com o cofre de M2A, acesso à pasta, cotas, espaço, integridade e retomada. Integrar com M2A e publicar a referência somente após verificar o objeto. Proteger a última cópia válida.
+
+- [Requisitos principais](../especificacao-minecraft-host-compartilhado.md) — RF06, RF10–RF12, RF20, RF23, RF29–RF31, RF56–RF58, RF73–RF74
+- [Critérios sob responsabilidade da entrega](../entregas-mvp.md) — CA03, CA04, CA11, CA15, CA23.2, CA24.1, CA30, CA31, CA32, CA33, CA37.1, CA54, CA55, CA77, CA79, CA79.1
+- [Riscos](../riscos-seguranca.md) — SEC08, SEC10, SEC12
+
+- [ ] Preparar rclone privado verificado e integrar o cofre. Validar acesso à pasta de cada conta separadamente do aceite no Firebase. Criar task test:drive para recursos autorizados.
+- [ ] Executar L08 com Augusto em arquivos descartáveis. Interromper o Drive antes do envio completo e o Firebase após a gravação. Registrar a referência e o histórico antes e depois da retomada.
+- [ ] Implementar cálculo de espaço, cota pessoal, reservas de bytes e verificação da cópia por releitura, tamanho e SHA-256. Separar revisão lógica e objeto físico.
+- [ ] Integrar envio, publicação condicional, leitura pelo segundo host e recuperação pelo diário. Simular disco cheio, objeto corrompido e autorização revogada. Proteger a última cópia válida.
+- [ ] Registrar a prova em docs/testes/m2-publicacao-remota.md. Retestar migração e retenção completas em M5B, inclusive CA23.2 e CA82.
+
+**Condição de conclusão** — O segundo host obtém os mesmos bytes da revisão confirmada. A retomada não duplica revisão nem checkpoint e a reserva só é liberada após confirmação válida.
+
+## Demonstração do marco
+
+Criar grupo, aceitar convite com outra conta e confirmar acesso separado ao Drive. Com arquivos de teste, reservar no Firebase, enviar ao Drive, verificar e publicar. O segundo host lê a revisão. Recuperar uma interrupção sem duplicar o histórico.
+
+## Registro de execução
+
+Adicionar uma linha por execução e sistema. Atualizar o [acompanhamento geral](README.md) e vincular o roteiro correspondente.
+
+| Entrega | Commit | Sistema e responsável | IDs | Resultado observado | Situação | Evidências e pendências |
+|---|---|---|---|---|---|---|
+| M2A | — | — | — | — | Não executado | — |
+| M2B | — | — | — | — | Não executado | — |

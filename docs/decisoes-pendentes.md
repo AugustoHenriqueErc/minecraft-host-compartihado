@@ -6,7 +6,7 @@ A D29 orienta a preparação do plano de implementação. As lacunas abaixo acom
 
 ## Por onde começar
 
-**Plano geral de implementação.** D27 e D28 concluídas. Usar a [estratégia de entregas](entregas-mvp.md) para detalhar a sequência de trabalho conforme D29 e D29.1, incluindo os ensaios ainda pendentes.
+O [plano de implementação](plano-implementacao/README.md) organiza a [estratégia de entregas](entregas-mvp.md) conforme D29 e D29.1. Registrar aqui os resultados dos ensaios e detalhamentos pendentes.
 
 ## Lacunas para o plano de implementação
 
@@ -46,8 +46,8 @@ Incluir os ensaios na fase inicial e registrar o resultado antes de depender da 
 | ID | Estado | Resultado esperado antes de implementar o componente |
 |---|---|---|
 | L11 | Aberta | Persistência e arquivos — definir tabelas, migrações, diretórios por sistema, precedência das configurações e retomada do diário. |
-| L12 | Aberta | Comunicação — detalhar mensagens Protobuf, erros, cancelamento, repetição segura de comandos e compatibilidade entre versões dos componentes (RF44–RF55). |
-| L13 | Aberta | Operação — definir concorrência entre tarefas locais, formato e retenção dos logs, identificação das operações e testes de falha sem exposição de credenciais (SEC10). |
+| L12 | Aberta | Comunicação — detalhar mensagens Protobuf, catálogo de códigos e mapeamento dos [erros aprovados](organizacao-do-codigo.md#erros), cancelamento, repetição segura de comandos e compatibilidade entre versões dos componentes (RF44–RF55). |
+| L13 | Aberta | Operação — definir concorrência entre tarefas locais, coordenação da limpeza entre processos conforme a [política de logs aprovada](organizacao-do-codigo.md#logs), correlação das operações e testes de falha sem exposição de credenciais (SEC10). |
 
 ## Revisão incremental de segurança
 
@@ -114,7 +114,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D28.2 — Configuração local (B aprovada).** Usar um único `config.toml` por instalação e perfil do sistema. O formato facilita a edição manual com comentários e seções. GUI e CLI compartilham as preferências. Detalhar caminhos e precedência na L11. Ver RF56.1.
 
-**D28.1 — Testes em Go (A aprovada).** Usar a biblioteca padrão com `testing`, adaptadores simulados próprios e relógio controlável no MVP. Ver [cenários de M1](entregas-mvp.md#d281).
+**D28.1 — Testes em Go (A aprovada).** Usar a biblioteca padrão com `testing`, adaptadores simulados próprios e relógio controlável no MVP. Ver [cenários de M1](entregas-mvp.md#d281) e [organização dos testes e simuladores](testes/README.md).
 
 **L05.1–L05.5 — [Estratégia de entregas aprovada](entregas-mvp.md).** Desenvolvimento híbrido incremental (C), com cinco marcos, responsáveis por funcionalidade, contratos compartilhados e validação por ambiente. A aprovação define a cobertura esperada. Os resultados serão registrados durante a implementação.
 

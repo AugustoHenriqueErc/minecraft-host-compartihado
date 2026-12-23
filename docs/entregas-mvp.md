@@ -18,7 +18,7 @@ Construir uma base mínima testável e integrar cedo a troca de host. Depois ent
 
 <a id="d281"></a>
 
-**Testes em Go (D28.1).** Usar `testing` e adaptadores simulados próprios desde a primeira integração.
+**Testes em Go (D28.1).** Usar `testing` e adaptadores simulados próprios desde a primeira integração. Aplicar a [estratégia de testes e simuladores](testes/README.md).
 
 - **M1A.** Simular dois hosts com uma barreira de início em cada uma das 100 rodadas da CA02. Conferir o vencedor, a reserva e a ausência de uma segunda inicialização.
 - **M1B.** Usar um SQLite real por instalação em diretórios temporários. Reabrir o diário após falha simulada e verificar que o host antigo não duplica a publicação nem altera a reserva atual (CA21.1 e CA48).
@@ -61,7 +61,7 @@ Em M5D, validar a D27 pelo guia e por `minehost doctor`, incluindo migração, a
 
 ### Automação local e validação por plataforma (D28.6)
 
-Introduzir as tarefas no `Taskfile.yml` conforme a funcionalidade correspondente estiver disponível. Os comandos abaixo são a interface planejada para o MVP.
+Introduzir as tarefas no `Taskfile.yml` conforme a funcionalidade correspondente estiver disponível. Os comandos abaixo e as [tarefas de testes e cobertura](testes/README.md#tarefas) são a interface planejada para o MVP.
 
 | Entrega | Tarefas locais |
 |---|---|

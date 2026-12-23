@@ -18,7 +18,7 @@ Encadear a GUI à CLI exigiria interpretar saída de terminal. Expor uma porta a
 
 ## Consequências
 
-Os contratos precisam de compatibilidade entre versões e testes em ambos os sistemas. A perda do canal gera observação incerta. Somente uma queda confirmada autoriza a recuperação automática do supervisor. Detalhar mensagens e erros na L12.
+Os contratos precisam de compatibilidade entre versões e testes em ambos os sistemas. A perda do canal gera observação incerta. Somente uma queda confirmada autoriza a recuperação automática do supervisor. Detalhar mensagens e códigos na L12 conforme o [modelo híbrido de erros](../organizacao-do-codigo.md#erros).
 
 ## Verificação
 
