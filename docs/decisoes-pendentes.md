@@ -6,7 +6,7 @@ A D29 orienta a preparação do plano de implementação. As lacunas abaixo acom
 
 ## Por onde começar
 
-**L04.2 — Supervisor e JVM Worker.** Como representar o estado de cada componente quando o supervisor reinicia e o Worker mantém a partida ativa?
+**L04.2.4 — Ciclo de vida do Minecraft.** Como mostrar que o Java está ativo, que o servidor está pronto para jogar e que há um salvamento em andamento (RF07 e RF22)?
 
 ## Lacunas para o plano de implementação
 
@@ -19,7 +19,7 @@ Todos os itens começam em aberto. Ao avançar, registre na linha o estado, a co
 | L01 | Resolvida | Quem pode intervir e como preservar cópias durante a saída? | [D19 aprovada](matriz-permissoes.md). OWNER ou ADMIN recupera sessões. Só OWNER remove o host em emergência. Migrar cópias na saída planejada e verificar acessos externos separadamente (SEC11). |
 | L02 | Resolvida | Como criar o primeiro mundo sem contornar a RF63? | [Alternativa C aprovada](especificacao-minecraft-host-compartilhado.md#l02). Grupo criado com OWNER e estado livre em uma operação. Assistente opcional e reserva exclusiva para cada criação (RF03, RF63, CA65–CA65.2). |
 | L03 | Resolvida | Como manter os dados consistentes entre Firebase, Drive e SQLite? | [Fontes oficiais](especificacao-minecraft-host-compartilhado.md#l033), [atomicidade por serviço](especificacao-minecraft-host-compartilhado.md#l034) e [retomada limitada](especificacao-minecraft-host-compartilhado.md#l035) aprovadas. Ensaios pendentes em L07 e L08. |
-| L04 | Em discussão | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | Contagem e publicação pendente aprovadas (RF80.1, RF11.1–RF11.2). Critérios de recuperação aprovados (RF55.1). Mapear transições da sessão, do Worker, da rede e do diário. Cobrir cancelamento da contagem, perda de autenticação, queda do supervisor e falha de publicação. Indicar quem pode retomar e quando liberar a reserva (seção 5, RF55, RF67, RF80). |
+| L04 | Em discussão | Quais falhas alteram a reserva compartilhada e quais afetam apenas o PC? | Contagem e publicação pendente aprovadas (RF80.1, RF11.1–RF11.2). Critérios de recuperação aprovados (RF55.1). Resumo local derivado aprovado (RF15.3). Ciclo do supervisor aprovado (RF51.1–RF51.2). Ciclo e segurança do Worker aprovados (RF52.1–RF52.2). Mapear transições restantes da sessão, do Minecraft, da rede e do diário. Cobrir cancelamento da contagem, perda de autenticação, queda do supervisor e falha de publicação. Indicar quem pode retomar e quando liberar a reserva (seção 5, RF55, RF67, RF80). |
 | L05 | Aberta | Quais entregas dependem umas das outras e como validar cada etapa? | Relacionar os blocos do MVP às decisões, riscos e critérios CA01–CA91. Identificar as entregas que podem avançar em paralelo, os contratos compartilhados e os pontos de integração da dupla (D29.1). Mapear dependências da D11, D27 e D28 e separar testes automatizados dos ensaios com dois PCs. |
 
 ### Ensaios a prever no plano
@@ -87,6 +87,12 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 - **D28 — Ferramentas de desenvolvimento.** Avaliar se a interface web do Wails precisa de um framework frontend. Decidir se a CLI precisa de Cobra, se a configuração local usará TOML ou JSON e se a biblioteca padrão de testes do Go é suficiente. Avaliar Testify, golangci-lint, GitHub Actions e GoReleaser conforme surgirem necessidades de teste e distribuição.
 
 ## O que já está definido
+
+**L04.2.3 e L04.2.3.1 — JVM Worker (aprovadas).** Sete estados de ciclo de vida e quatro condições de segurança independentes (C). A reassociação não elimina alertas de salvamento por si só. Ver RF52.1–RF52.2 e CA53.2.
+
+**L04.2.2 — Supervisor (aprovada).** Sete estados locais. A CLI e a GUI usam `UNKNOWN` quando não conseguem confirmar o estado atual (B), evitando reinícios indevidos. Ver RF51.1–RF51.2 e CA50.1.
+
+**L04.2.1 — Estados independentes com resumo operacional (C aprovada).** A GUI resume a condição local e o diagnóstico detalha supervisor, JVM Worker e Minecraft. O resumo é calculado a partir das observações disponíveis. Ver [RF15.3 e CA18.1](especificacao-minecraft-host-compartilhado.md).
 
 **L04.1.3 — Recuperação conforme a gravidade (B aprovada).** O modo degradado é local. Preservar a fase compartilhada durante a reassociação segura. Exigir `RECOVERY` diante de falha crítica de salvamento, parada duvidosa ou divergência de identidade (RF55.1 e CA53.1).
 

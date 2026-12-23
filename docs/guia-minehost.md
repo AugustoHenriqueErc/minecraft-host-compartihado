@@ -225,6 +225,10 @@ No host, `minehost start` ativa o supervisor de Partida. Use `minehost s-supervi
 
 ### Diagnóstico do processo local
 
+Em **Início**, confira o resumo do funcionamento deste PC. Abra o diagnóstico gráfico ou use `minehost doctor` para consultar separadamente o supervisor, o JVM Worker e o Minecraft. Se a interface perder contato com o supervisor, o jogo pode continuar ativo. Confira quais informações estão desatualizadas e aguarde a sincronização antes de tentar iniciar outra partida.
+
+No diagnóstico do JVM Worker, confira também a condição de segurança. `DETACHED` indica que o Worker perdeu contato com o supervisor. Durante `REATTACHING`, ele valida a reconexão. Mesmo que volte a `ATTACHED`, confira se o salvamento foi confirmado. Se a segurança aparecer como `CRITICAL`, peça aos jogadores que pausem as atividades e siga a recuperação assistida no PC original.
+
 Use `minehost supervisor status` para identificar o processo, `minehost supervisor health` para diagnosticar falhas e `minehost supervisor metrics` para consultar o consumo de recursos.
 
 - Acompanhe o supervisor com `minehost supervisor logs --tail 50 -f` ou o Minecraft com `minehost logs -f`. Ctrl+C fecha apenas a visualização.
@@ -237,7 +241,7 @@ Na interface gráfica do MVP, abra **Rede** para ver quem está acessível e **P
 
 Os prazos de inicialização, comandos, salvamento, captura e parada são configuráveis por PC. Se o prazo expirar, consulte o diagnóstico antes de tentar novamente. Aguarde a confirmação de que a partida está disponível antes de compartilhar o endereço.
 
-Se a interface perder contato com o supervisor, os dados anteriores ficarão marcados como desatualizados. Aguarde a sincronização antes de solicitar outra alteração. Se a resposta de um comando se perder, consulte `minehost status` antes de repeti-lo. Fechar a janela ou interromper o acompanhamento não cancela uma operação já aceita.
+Se a CLI ou GUI mostrar `UNKNOWN`, ela perdeu a confirmação do estado atual do supervisor. Confira o último estado conhecido e o horário da comunicação, quando disponíveis. O supervisor pode continuar ativo. Se aparecer `RECOVERING`, o supervisor está reconstruindo o estado local e verificando se pode reassumir a partida. Aguarde a sincronização antes de solicitar outra alteração. Se a resposta de um comando se perder, consulte `minehost status` antes de repeti-lo. Fechar a janela ou interromper o acompanhamento não cancela uma operação já aceita.
 
 Se a comunicação com o Drive ou o Firebase falhar durante a publicação, o Minehost verifica o que já foi concluído antes de tentar novamente. São até três novas tentativas, com esperas de **5, 15 e 45 segundos**. Se o problema persistir, a conexão continuará sendo monitorada. No PC original, corrija a causa e retome a publicação pela GUI ou com `minehost retry`. Aguarde a confirmação da liberação do mundo antes de trocar de host.
 
