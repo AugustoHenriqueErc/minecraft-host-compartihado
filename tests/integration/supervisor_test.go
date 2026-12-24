@@ -94,7 +94,7 @@ func TestSupervisorMatch(t *testing.T) {
 	m := &match{r: r, remote: &remote{Memory: memory, lose: true}, local: f.local}
 	dir := t.TempDir()
 	j := db(t, dir)
-	controller := supervisor.NewController(r.InstallationID, j, m, &busyOnce{remote: m.remote}, m, f)
+	controller := supervisor.NewController(r.InstallationID, j, m, &busyOnce{remote: m.remote}, m, f, time.Now)
 	run := filepath.Join(t.TempDir(), "run")
 	server, err := ipc.ListenWithController(run, 8, controller)
 	check(t, err)
@@ -160,8 +160,47 @@ func TestSupervisorMatch(t *testing.T) {
 	j = db(t, dir)
 	pending, err := j.LookupOperation("", stop.PublicationID)
 	check(t, err)
-	publisher := session.Publisher{Journal: j, Remote: m.remote, Storage: f, Now: func() time.Time { return pending.Next }, NewObjectID: uuid.NewString}
-	check(t, publisher.Resume(pending.ID, false))
+	controller = supervisor.NewController(r.InstallationID, j, m, m.remote, m, f, func() time.Time { return pending.Next })
+	_, err = controller.Submit(ctx, supervisor.Command{World: w, RequestID: uuid.NewString(), BaseRevisionID: pending.Revision.ID})
+	if !errors.Is(err, session.ErrBusy) {
+		t.Fatal("início permitido durante publicação", err)
+	}
+	m.denied.Store(true)
+	if err = controller.RecoverPublications(ctx); !errors.Is(err, session.ErrDenied) {
+		t.Fatal(err)
+	}
+	unchanged, err := j.Get(pending.ID)
+	check(t, err)
+	if unchanged.Version != pending.Version {
+		t.Fatal("alteração sem autorização")
+	}
+	m.denied.Store(false)
+	// O relógio da nova instância começa pouco antes do prazo persistido.
+	origin := time.Now()
+	controller = supervisor.NewController(r.InstallationID, j, m, m.remote, m, f, func() time.Time { return pending.Next.Add(time.Since(origin) - 50*time.Millisecond) })
+	restarted, err := ipc.ListenWithController(run, 8, controller)
+	check(t, err)
+	defer restarted.Close()
+	observer, err := client.Open(run)
+	check(t, err)
+	defer observer.Close()
+	for {
+		op, err := observer.Lookup(ctx, w, "", pending.ID)
+		check(t, err)
+		if op.Status == session.Completed {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		case <-time.After(time.Millisecond):
+		}
+	}
+	if time.Since(origin) < 50*time.Millisecond {
+		t.Fatal("retomada antecipada")
+	}
+	check(t, observer.Close())
+	check(t, restarted.Close())
 	done, err := j.LookupOperation("", pending.ID)
 	check(t, err)
 	if done.Status != session.Completed || m.starts != 1 || m.stops != 1 || f.uploads != 1 || m.remote.publishes != 1 {

@@ -13,6 +13,8 @@ import (
 type MatchJournal interface {
 	CommandJournal
 	session.Journal
+	PendingIDs() ([]string, error)
+	ConfirmedStop(string) (session.Operation, error)
 	ConfirmStop(session.Operation, session.Intent) (session.Operation, error)
 }
 
@@ -36,15 +38,16 @@ type Controller struct {
 	coordinator  session.Coordinator
 	worker       Worker
 	publisher    session.Publisher
+	wake         chan struct{}
 }
 
-func NewController(installationID string, j MatchJournal, a CommandAuthority, remote MatchCoordinator, w Worker, objects session.Objects) *Controller {
-	p := session.Publisher{Journal: j, Remote: remote, Storage: objects, Now: time.Now, NewObjectID: uuid.NewString}
+func NewController(installationID string, j MatchJournal, a CommandAuthority, remote MatchCoordinator, w Worker, objects session.Objects, now func() time.Time) *Controller {
+	p := session.Publisher{Journal: j, Remote: remote, Storage: objects, Now: now, NewObjectID: uuid.NewString}
 	commands := NewCommands(j, a)
 	commands.installationID = installationID
 	return &Controller{
 		installation: session.NewInstallation(installationID, remote),
-		commands:     commands, journal: j, coordinator: remote, worker: w, publisher: p,
+		commands:     commands, journal: j, coordinator: remote, worker: w, publisher: p, wake: make(chan struct{}, 1),
 	}
 }
 
@@ -141,6 +144,10 @@ func (c *Controller) stop(op session.Operation) error {
 		return err
 	}
 	if err = c.publisher.Resume(id, false); err != nil {
+		select {
+		case c.wake <- struct{}{}:
+		default:
+		}
 		return err
 	}
 	return c.installation.Reconcile()

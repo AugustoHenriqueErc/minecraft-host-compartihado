@@ -65,7 +65,7 @@ func (s *Store) BeginCommand(i session.Intent) (session.Operation, error) {
 		return session.Operation{}, err
 	}
 	defer tx.Rollback()
-	if err = checkIdle(tx, i.Lease.InstallationID, "START", "STOP"); err != nil {
+	if err = checkIdle(tx, i.Lease.InstallationID, "START", "STOP", "PUBLISH"); err != nil {
 		return session.Operation{}, err
 	}
 	o, err := begin(tx, i)
@@ -75,13 +75,13 @@ func (s *Store) BeginCommand(i session.Intent) (session.Operation, error) {
 	return o, tx.Commit()
 }
 
-func checkIdle(tx *sql.Tx, installation, first, second string) error {
+func checkIdle(tx *sql.Tx, installation, first, second, third string) error {
 	var busy bool
 	err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM operations
- WHERE json_extract(CAST(intent AS TEXT),'$.Kind') IN (?,?)
+ WHERE json_extract(CAST(intent AS TEXT),'$.Kind') IN (?,?,?)
  AND json_extract(CAST(intent AS TEXT),'$.Lease.InstallationID')=?
  AND json_extract(CAST(progress AS TEXT),'$.Status') NOT IN (?,?,?))`,
-		first, second, installation, session.Completed, session.Cancelled, session.Failed).Scan(&busy)
+		first, second, third, installation, session.Completed, session.Cancelled, session.Failed).Scan(&busy)
 
 	if err != nil {
 		return err
@@ -141,7 +141,7 @@ func begin(tx *sql.Tx, i session.Intent) (session.Operation, error) {
 		if !session.ValidFirstWorld(i) && !session.ValidHostWorld(i) {
 			return empty, session.ErrInvalid
 		}
-		if err = checkIdle(tx, l.InstallationID, session.FirstWorldKind, session.HostWorldKind); err != nil {
+		if err = checkIdle(tx, l.InstallationID, session.FirstWorldKind, session.HostWorldKind, "PUBLISH"); err != nil {
 			return empty, err
 		}
 	}
@@ -326,4 +326,17 @@ func (s *Store) LookupOperation(requestID, operationID string) (session.Operatio
 		return session.Operation{}, session.ErrMissing
 	}
 	return op, err
+}
+
+// ConfirmedStop exige a evidência local da parada antes de retomar uma publicação.
+func (s *Store) ConfirmedStop(id string) (session.Operation, error) {
+	var stop string
+	err := s.db.QueryRow(`SELECT id FROM operations WHERE json_extract(CAST(progress AS TEXT),'$.PublicationID')=? AND json_extract(CAST(intent AS TEXT),'$.Kind')='STOP'`, id).Scan(&stop)
+	if errors.Is(err, sql.ErrNoRows) {
+		return session.Operation{}, session.ErrMissing
+	}
+	if err != nil {
+		return session.Operation{}, err
+	}
+	return s.Get(stop)
 }

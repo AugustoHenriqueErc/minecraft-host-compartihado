@@ -107,7 +107,21 @@ func ListenWithController(dir string, capacity int, controller *supervisor.Contr
 	srv := authenticatedServer(secret[:])
 	v1.RegisterSupervisorServiceServer(srv, &service{events: events, controller: controller})
 	s := &Server{Events: events, server: srv, dir: dir, done: make(chan struct{})}
-	go func() { s.serveErr = srv.Serve(listener); close(s.done) }()
+	go func() {
+		defer close(s.done)
+		if controller != nil {
+			ctx, cancel := context.WithCancel(context.Background())
+			finished := make(chan struct{})
+			go func() {
+				defer close(finished)
+				if err := controller.RecoverPublications(ctx); err != nil && ctx.Err() == nil {
+					_ = events.Publish(supervisor.Degraded)
+				}
+			}()
+			defer func() { cancel(); <-finished }()
+		}
+		s.serveErr = srv.Serve(listener)
+	}()
 	return s, nil
 }
 
