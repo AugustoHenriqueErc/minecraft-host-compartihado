@@ -83,6 +83,9 @@ message Operation {
   string operation_id = 2;
   string status = 3;
   Failure failure = 4;
+  string session_id = 5;
+  // A parada e a publicação são operações distintas no diário.
+  string publication_id = 6;
 }
 
 message StartResponse {

@@ -215,7 +215,7 @@ func save(tx *sql.Tx, o session.Operation) (session.Operation, error) {
 // ConfirmStop grava parada segura e intenção de publicação na mesma transação.
 func (s *Store) ConfirmStop(stop session.Operation, pub session.Intent) (session.Operation, error) {
 	l, r := stop.Lease, pub.Lease
-	if stop.Kind != "STOP" || !pub.ValidPublication() || !l.SameSession(r) || r.Generation < l.Generation {
+	if (stop.PublicationID != "" && stop.PublicationID != pub.ID) || stop.Kind != "STOP" || !pub.ValidPublication() || !l.SameSession(r) || r.Generation < l.Generation {
 		return session.Operation{}, session.ErrInvalid
 	}
 	tx, err := s.db.Begin()
@@ -232,6 +232,7 @@ func (s *Store) ConfirmStop(stop session.Operation, pub session.Intent) (session
 	}
 	stop.Status = session.Completed
 	stop.Result = "STOPPED"
+	stop.PublicationID = pub.ID
 	if _, err = save(tx, stop); err != nil {
 		return session.Operation{}, err
 	}

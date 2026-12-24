@@ -57,6 +57,11 @@ func EnsurePrivateDir(dir string) error {
 // Listen exige um caminho novo sob o diretório de execução privado do usuário.
 // A recuperação de uma instância anterior cabe ao coordenador de inicialização.
 func Listen(dir string, capacity int) (*Server, error) {
+	return ListenWithController(dir, capacity, nil)
+}
+
+// ListenWithController habilita comandos somente quando há controle de partida injetado.
+func ListenWithController(dir string, capacity int, controller *supervisor.Controller) (*Server, error) {
 	if !localPath(dir) {
 		return nil, ErrUnsafe
 	}
@@ -100,7 +105,7 @@ func Listen(dir string, capacity int) (*Server, error) {
 		return nil, err
 	}
 	srv := authenticatedServer(secret[:])
-	v1.RegisterSupervisorServiceServer(srv, &service{events: events})
+	v1.RegisterSupervisorServiceServer(srv, &service{events: events, controller: controller})
 	s := &Server{Events: events, server: srv, dir: dir, done: make(chan struct{})}
 	go func() { s.serveErr = srv.Serve(listener); close(s.done) }()
 	return s, nil
@@ -128,7 +133,7 @@ func authenticatedServer(secret []byte) *grpc.Server {
 		}
 		return nil
 	}
-	return grpc.NewServer(
+	return grpc.NewServer(grpc.WaitForHandlers(true),
 		grpc.UnaryInterceptor(func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
 			if err := check(ctx); err != nil {
 				return nil, err

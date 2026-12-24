@@ -10,7 +10,8 @@ import (
 
 type service struct {
 	v1.UnimplementedSupervisorServiceServer
-	events *supervisor.StatusStream
+	events     *supervisor.StatusStream
+	controller *supervisor.Controller
 }
 
 func statusMessage(u supervisor.Update) *v1.Status {

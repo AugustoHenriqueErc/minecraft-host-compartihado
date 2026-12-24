@@ -41,9 +41,10 @@ type CommandAuthority interface {
 }
 
 type Commands struct {
-	mu        sync.Mutex
-	journal   CommandJournal
-	authority CommandAuthority
+	installationID string
+	mu             sync.Mutex
+	journal        CommandJournal
+	authority      CommandAuthority
 }
 
 func NewCommands(j CommandJournal, a CommandAuthority) *Commands {
@@ -63,7 +64,7 @@ func (c *Commands) authorize(ctx context.Context, w World) (Principal, error) {
 	if err != nil {
 		return Principal{}, err
 	}
-	if p.UID == "" || p.InstallationID == "" || (p.Role != session.Owner && p.Role != session.Admin && p.Role != session.Operator) {
+	if (c.installationID != "" && p.InstallationID != c.installationID) || p.UID == "" || p.InstallationID == "" || (p.Role != session.Owner && p.Role != session.Admin && p.Role != session.Operator) {
 		return Principal{}, session.ErrDenied
 	}
 	return p, nil

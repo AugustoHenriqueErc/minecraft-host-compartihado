@@ -4,7 +4,7 @@
 
 ## L12 — Proposta inicial do canal do cliente
 
-O contrato `minehost.v1` separa o estado da instância local das operações por mundo. O canal do Worker será independente. As chamadas abaixo descrevem o comportamento esperado na integração. A prova atual exercita `GetStatus` e `WatchStatus` pelo canal local. Os demais métodos continuam sem implementação e exigem autenticação antes de responder `Unimplemented`.
+O contrato `minehost.v1` separa o estado da instância local das operações por mundo. O canal do Worker será independente. As chamadas abaixo descrevem o comportamento esperado na integração. O executável de desenvolvimento oferece consulta e assinatura. Com um controlador injetado, o servidor também atende aos comandos e à consulta de operações.
 
 | Chamada | Comportamento esperado |
 |---|---|
@@ -115,3 +115,14 @@ Executar `go test -race -count=1 -run '^TestCommandReplay$' ./internal/superviso
 4. Trocar a revisão base ou a sessão alvo e conferir o conflito. Recusar consulta e repetição após mudança de UID, instalação, projeto, grupo, mundo ou perda do papel.
 
 A autoridade injetada deve revalidar o acesso em toda chamada. Só pedidos novos exigem preparação da revisão ou reserva atual. Uma pendência recuperada precisa de reconciliação. A prova não executa efeitos sobre o mundo.
+
+## Partida simulada pelo canal local
+
+Executar `go test -race -run '^TestSupervisorMatch$' ./tests/integration`. O [ensaio](../../tests/integration/supervisor_test.go) usa o cliente Go, o canal autenticado e SQLite. A autoridade, o coordenador e o Worker são simulados. Os arquivos ficam em diretórios temporários.
+
+1. Antes de `RUNNING`, esperar `NOT_READY`. Simular uma disputa pela reserva. Conferir `FAILED` com `RESERVATION_REJECTED` e iniciar com novo pedido.
+2. Repetir o início, alterar a base com o mesmo pedido e revogar o acesso à consulta. Esperar a operação original, conflito e recusa, respectivamente.
+3. Parar pelo `session_id`. Perder a resposta do coordenador depois de publicar. O cliente consulta pelo pedido. A parada fica concluída e o `publication_id` identifica outra operação em `WAITING_RETRY`.
+4. Repetir a parada e reabrir o diário. No instante da próxima tentativa, chamar o publicador e conferir a conclusão pelo histórico. Exigir um início, uma parada, um envio e uma publicação.
+
+O teste aciona a retomada diretamente. O executável ainda não agenda essa recuperação. Se o contexto do cliente expirar, guardar o identificador devolvido por `Submit` e usar `Lookup` com um novo contexto.

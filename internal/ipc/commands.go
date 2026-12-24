@@ -1,0 +1,97 @@
+package ipc
+
+import (
+	"context"
+	"errors"
+
+	v1 "github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/grpc/supervisor/v1"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+func failure(code codes.Code, category, reason, message, action string, retry bool) error {
+	s := status.New(code, message)
+	detailed, err := s.WithDetails(&v1.Failure{Category: category, Code: reason, Message: message, Action: action, Retryable: retry})
+	if err != nil {
+		return s.Err()
+	}
+	return detailed.Err()
+}
+
+func commandError(err error) error {
+	switch {
+	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
+		return status.FromContextError(err).Err()
+	case errors.Is(err, session.ErrInvalid):
+		return failure(codes.InvalidArgument, "VALIDATION", "INVALID_WORLD", "Pedido ou mundo inválido.", "Confira os identificadores.", false)
+	case errors.Is(err, session.ErrDenied):
+		return failure(codes.PermissionDenied, "PERMISSION", "OPERATION_DENIED", "Acesso recusado.", "Confira o papel no grupo.", false)
+	case errors.Is(err, session.ErrBusy):
+		return failure(codes.FailedPrecondition, "CONFLICT", "SESSION_ALREADY_ACTIVE", "Há uma operação ou partida ativa.", "Consulte a partida atual.", false)
+	case errors.Is(err, supervisor.ErrRequestMismatch):
+		return failure(codes.AlreadyExists, "CONFLICT", "REQUEST_MISMATCH", "Pedido reutilizado com outros parâmetros.", "Confira o pedido original.", false)
+	case errors.Is(err, session.ErrMissing):
+		return failure(codes.NotFound, "VALIDATION", "OPERATION_NOT_FOUND", "Operação não encontrada.", "Confira o identificador.", false)
+	case errors.Is(err, session.ErrBase), errors.Is(err, session.ErrStale):
+		return failure(codes.FailedPrecondition, "CONFLICT", "STALE_SESSION", "Revisão ou sessão desatualizada.", "Sincronize o estado.", false)
+	case errors.Is(err, session.ErrUncertain), errors.Is(err, session.ErrOffline):
+		return failure(codes.Unavailable, "NETWORK", "RESULT_UNCERTAIN", "Resultado não confirmado.", "Consulte pelo identificador do pedido.", true)
+	default:
+		return failure(codes.Internal, "INTERNAL", "INTERNAL_ERROR", "Falha no supervisor.", "Consulte o diagnóstico local.", false)
+	}
+}
+
+func world(w *v1.World) supervisor.World {
+	return supervisor.World{Key: session.Key{ProjectID: w.GetProjectId(), GroupID: w.GetGroupId()}, WorldID: w.GetWorldId()}
+}
+
+func operation(op session.Operation) *v1.Operation {
+	result := &v1.Operation{RequestId: op.RequestID, OperationId: op.ID, Status: string(op.Status), SessionId: op.Lease.SessionID, PublicationId: op.PublicationID}
+	if op.Status == session.Failed && op.Reason == "RESERVATION_REJECTED" {
+		result.Failure = &v1.Failure{Category: "CONFLICT", Code: op.Reason, Message: "Reserva recusada.", Action: "Confira o acesso e a partida atual."}
+	}
+	return result
+}
+
+func (s *service) submit(ctx context.Context, cmd supervisor.Command) (*v1.Operation, error) {
+	if s.controller == nil {
+		return nil, status.Error(codes.Unimplemented, "controle de partida indisponível")
+	}
+	if s.events.Status().State != supervisor.Running {
+		return nil, failure(codes.FailedPrecondition, "CONFLICT", "NOT_READY", "Supervisor indisponível para alterações.", "Aguarde a sincronização.", false)
+	}
+	op, err := s.controller.Submit(ctx, cmd)
+	if err != nil {
+		return nil, commandError(err)
+	}
+	return operation(op), nil
+}
+
+func (s *service) Start(ctx context.Context, r *v1.StartRequest) (*v1.StartResponse, error) {
+	op, err := s.submit(ctx, supervisor.Command{World: world(r.World), RequestID: r.RequestId, BaseRevisionID: r.BaseRevisionId})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.StartResponse{Operation: op}, nil
+}
+
+func (s *service) Stop(ctx context.Context, r *v1.StopRequest) (*v1.StopResponse, error) {
+	op, err := s.submit(ctx, supervisor.Command{World: world(r.World), RequestID: r.RequestId, SessionID: r.SessionId})
+	if err != nil {
+		return nil, err
+	}
+	return &v1.StopResponse{Operation: op}, nil
+}
+
+func (s *service) GetOperation(ctx context.Context, r *v1.GetOperationRequest) (*v1.GetOperationResponse, error) {
+	if s.controller == nil {
+		return nil, status.Error(codes.Unimplemented, "controle de partida indisponível")
+	}
+	op, err := s.controller.Lookup(ctx, world(r.World), r.GetRequestId(), r.GetOperationId())
+	if err != nil {
+		return nil, commandError(err)
+	}
+	return &v1.GetOperationResponse{Operation: operation(op)}, nil
+}

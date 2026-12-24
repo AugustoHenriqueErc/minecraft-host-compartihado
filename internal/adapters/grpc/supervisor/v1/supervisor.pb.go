@@ -661,11 +661,14 @@ func (x *Failure) GetRetryable() bool {
 }
 
 type Operation struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	RequestId     string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	OperationId   string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
-	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
-	Failure       *Failure               `protobuf:"bytes,4,opt,name=failure,proto3" json:"failure,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	RequestId   string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	OperationId string                 `protobuf:"bytes,2,opt,name=operation_id,json=operationId,proto3" json:"operation_id,omitempty"`
+	Status      string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Failure     *Failure               `protobuf:"bytes,4,opt,name=failure,proto3" json:"failure,omitempty"`
+	SessionId   string                 `protobuf:"bytes,5,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	// A parada e a publicação são operações distintas no diário.
+	PublicationId string `protobuf:"bytes,6,opt,name=publication_id,json=publicationId,proto3" json:"publication_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -726,6 +729,20 @@ func (x *Operation) GetFailure() *Failure {
 		return x.Failure
 	}
 	return nil
+}
+
+func (x *Operation) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+func (x *Operation) GetPublicationId() string {
+	if x != nil {
+		return x.PublicationId
+	}
+	return ""
 }
 
 type StartResponse struct {
@@ -992,13 +1009,16 @@ const file_supervisor_v1_supervisor_proto_rawDesc = "" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessage\x12\x16\n" +
 	"\x06action\x18\x04 \x01(\tR\x06action\x12\x1c\n" +
-	"\tretryable\x18\x05 \x01(\bR\tretryable\"\x95\x01\n" +
+	"\tretryable\x18\x05 \x01(\bR\tretryable\"\xdb\x01\n" +
 	"\tOperation\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12!\n" +
 	"\foperation_id\x18\x02 \x01(\tR\voperationId\x12\x16\n" +
 	"\x06status\x18\x03 \x01(\tR\x06status\x12.\n" +
-	"\afailure\x18\x04 \x01(\v2\x14.minehost.v1.FailureR\afailure\"E\n" +
+	"\afailure\x18\x04 \x01(\v2\x14.minehost.v1.FailureR\afailure\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x05 \x01(\tR\tsessionId\x12%\n" +
+	"\x0epublication_id\x18\x06 \x01(\tR\rpublicationId\"E\n" +
 	"\rStartResponse\x124\n" +
 	"\toperation\x18\x01 \x01(\v2\x16.minehost.v1.OperationR\toperation\"D\n" +
 	"\fStopResponse\x124\n" +
