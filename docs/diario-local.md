@@ -40,3 +40,9 @@ Resolver primeiro o modo portátil ou a instalação selecionada e o perfil. Na 
 5. Ao integrar o supervisor, distinguir a confirmação de publicação da operação local de início e liberar o bloqueio local apenas após reconciliação. A autorização de quem chama o diário é responsabilidade do serviço. O catálogo local não autoriza uma partida.
 
 A simulação utiliza arquivos pequenos, papéis fictícios e um coordenador em memória. Ainda dependem dos adaptadores reais a revalidação da identidade, a detecção de objetos incompletos no Drive e as provas de salvamento do Java.
+
+## Aceite local de início e parada na M3A
+
+O supervisor serializa o aceite por instalação. Após reautorizar o usuário, consulta a associação persistida por `request_id` ou a operação por `operation_id`. Confere UID, instalação, projeto, grupo e mundo antes de devolver dados. Nas repetições, compara também o tipo de comando e a revisão base ou sessão alvo. IDs de sessão gerados na preparação de um início não são recriados durante a repetição.
+
+Para pedidos novos, `BeginCommand` confere se já existe um início ou parada não terminal da instalação e grava a intenção, o vínculo e o evento na mesma transação. O bloqueio de comandos não altera o registro genérico de operações independentes. O esquema existente atende a esta etapa. O [roteiro da M3A](testes/m3a-supervisor.md) distingue o aceite local da execução e da reconciliação dos efeitos.

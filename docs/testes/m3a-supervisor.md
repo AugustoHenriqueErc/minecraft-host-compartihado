@@ -104,3 +104,14 @@ Executar `task build:supervisor`. No Fedora, escolher uma pasta de teste nova de
 Aguardar o diagnóstico no terminal. A ausência de Rede e Partida integradas mantém `DEGRADED`. Se o diário tiver operações pendentes, esperar `RECOVERING` sem execução automática, alteração de reserva ou partida Java. Repetir o comando em outro terminal com o mesmo diretório e conferir a recusa. Encerrar o primeiro processo com Ctrl+C e confirmar que o diário permanece e o canal foi removido. Após queda inesperada, não apagar arquivos remanescentes sem confirmar a situação da instância e da partida.
 
 Executar `go test -race ./cmd/minehost-supervisor` para conferir a consulta autenticada, recusa de outra instância antes de abrir o banco e preservação de uma pendência após reinício. O modo em primeiro plano dura até o sinal de encerramento. O ciclo automático de RF17 ainda depende dos serviços.
+
+## Aceite e consulta de comandos no supervisor
+
+Executar `go test -race -count=1 -run '^TestCommandReplay$' ./internal/supervisor`. O [teste](../../internal/supervisor/commands_test.go) usa SQLite real e autorização simulada. Exercita o serviço Go antes da integração com os métodos gRPC de início, parada e consulta de operação.
+
+1. Submeter oito pedidos equivalentes em paralelo. Exigir um único aceite novo, com intenção e vínculo persistidos antes de permitir despacho.
+2. Descartar a resposta e reabrir o banco. Consultar por `request_id`, repetir o comando e conferir o mesmo `operation_id`. Outro pedido de início ou parada da instalação deve aguardar enquanto o primeiro estiver pendente.
+3. Simular conclusão no diário. Repetir o pedido e consultar pelo identificador da operação, sem reabrir a operação concluída.
+4. Trocar a revisão base ou a sessão alvo e conferir o conflito. Recusar consulta e repetição após mudança de UID, instalação, projeto, grupo, mundo ou perda do papel.
+
+A autoridade injetada deve revalidar o acesso em toda chamada. Só pedidos novos exigem preparação da revisão ou reserva atual. Uma pendência recuperada precisa de reconciliação. A prova não executa efeitos sobre o mundo.

@@ -55,6 +55,43 @@ func (s *Store) Begin(i session.Intent) (session.Operation, error) {
 	return o, tx.Commit()
 }
 
+// BeginCommand reserva o aceite de início ou parada na mesma transação do pedido.
+func (s *Store) BeginCommand(i session.Intent) (session.Operation, error) {
+	if (i.Kind != "START" && i.Kind != "STOP") || i.RequestID == "" {
+		return session.Operation{}, session.ErrInvalid
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return session.Operation{}, err
+	}
+	defer tx.Rollback()
+	if err = checkIdle(tx, i.Lease.InstallationID, "START", "STOP"); err != nil {
+		return session.Operation{}, err
+	}
+	o, err := begin(tx, i)
+	if err != nil {
+		return session.Operation{}, err
+	}
+	return o, tx.Commit()
+}
+
+func checkIdle(tx *sql.Tx, installation, first, second string) error {
+	var busy bool
+	err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM operations
+ WHERE json_extract(CAST(intent AS TEXT),'$.Kind') IN (?,?)
+ AND json_extract(CAST(intent AS TEXT),'$.Lease.InstallationID')=?
+ AND json_extract(CAST(progress AS TEXT),'$.Status') NOT IN (?,?,?))`,
+		first, second, installation, session.Completed, session.Cancelled, session.Failed).Scan(&busy)
+
+	if err != nil {
+		return err
+	}
+	if busy {
+		return session.ErrBusy
+	}
+	return nil
+}
+
 func begin(tx *sql.Tx, i session.Intent) (session.Operation, error) {
 	var empty session.Operation
 	l := i.Lease
@@ -104,18 +141,8 @@ func begin(tx *sql.Tx, i session.Intent) (session.Operation, error) {
 		if !session.ValidFirstWorld(i) && !session.ValidHostWorld(i) {
 			return empty, session.ErrInvalid
 		}
-		// A conferência e a inclusão pertencem à mesma transação local.
-		var busy bool
-		err = tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM operations
- WHERE json_extract(CAST(intent AS TEXT),'$.Kind') IN (?,?)
- AND json_extract(CAST(intent AS TEXT),'$.Lease.InstallationID')=?
- AND json_extract(CAST(progress AS TEXT),'$.Status') NOT IN (?,?,?))`,
-			session.FirstWorldKind, session.HostWorldKind, l.InstallationID, session.Completed, session.Cancelled, session.Failed).Scan(&busy)
-		if err != nil {
+		if err = checkIdle(tx, l.InstallationID, session.FirstWorldKind, session.HostWorldKind); err != nil {
 			return empty, err
-		}
-		if busy {
-			return empty, session.ErrBusy
 		}
 	}
 	o := session.Operation{Intent: i, Version: 1, Progress: session.Progress{Status: session.Pending, Step: "INTENT"}}
@@ -276,4 +303,26 @@ func (s *Store) BindRetry(requestID, operationID string, l session.Lease) (sessi
 		return empty, err
 	}
 	return o, tx.Commit()
+}
+
+// LookupOperation resolve um único identificador sem depender da memória da instância.
+// O supervisor confere o solicitante e o contexto antes de expor o resultado.
+func (s *Store) LookupOperation(requestID, operationID string) (session.Operation, error) {
+	if (requestID == "") == (operationID == "") {
+		return session.Operation{}, session.ErrInvalid
+	}
+	if requestID != "" {
+		err := s.db.QueryRow("SELECT operation_id FROM requests WHERE id=?", requestID).Scan(&operationID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return session.Operation{}, session.ErrMissing
+		}
+		if err != nil {
+			return session.Operation{}, err
+		}
+	}
+	op, err := s.Get(operationID)
+	if errors.Is(err, sql.ErrNoRows) && requestID == "" {
+		return session.Operation{}, session.ErrMissing
+	}
+	return op, err
 }
