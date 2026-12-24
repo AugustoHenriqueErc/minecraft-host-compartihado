@@ -109,13 +109,16 @@ func TestCA32ReservationSurvivesRestart(t *testing.T) {
 	}
 	// A repetição não depende de novo saldo nem desconta os bytes outra vez.
 	ok(t, s.ReserveBytes(r, 40, storage.DriveReading{}))
+	fails(t, s.ReserveBytes(r, 40, reading(99)), storage.ErrInsufficientSpace)
+	ok(t, s.ReserveBytes(r, 40, reading(100)))
 	available(t, s, reading(1000), 40)
 	other := r
 	other.Bytes++
 	fails(t, s.ReserveBytes(other, 0, reading(1000)), storage.ErrReservation)
 
-	ok(t, s.ConfirmBytes("drive", "checkpoint", observed))
-	ok(t, s.ConfirmBytes("drive", "checkpoint", observed.Add(time.Hour)))
+	fails(t, s.ConfirmBytes(other, observed), storage.ErrReservation)
+	ok(t, s.ConfirmBytes(r, observed))
+	ok(t, s.ConfirmBytes(r, observed.Add(time.Hour)))
 	available(t, s, reading(1000), 40)
 	fails(t, s.ReserveBytes(object("final", 41), 0, reading(1000)), storage.ErrInsufficientSpace)
 	ok(t, s.ReserveBytes(object("final", 40), 0, reading(1000)))
@@ -126,7 +129,7 @@ func TestCA32ReservationSurvivesRestart(t *testing.T) {
 	ok(t, s.ReleaseBytes("drive", "checkpoint"))
 	ok(t, s.ReleaseBytes("drive", "checkpoint"))
 	available(t, s, reading(1000), 60)
-	fails(t, s.ConfirmBytes("drive", "checkpoint", observed), storage.ErrReservation)
+	fails(t, s.ConfirmBytes(r, observed), storage.ErrReservation)
 	fails(t, s.ReserveBytes(r, 0, reading(1000)), storage.ErrReservation)
 }
 
@@ -134,7 +137,7 @@ func TestDriveReadingDoesNotCountTwice(t *testing.T) {
 	s := quotas(t, t.TempDir())
 	ok(t, s.ReserveBytes(object("a", 30), 0, reading(50)))
 	available(t, s, reading(50), 20)
-	ok(t, s.ConfirmBytes("drive", "a", observed.Add(time.Second)))
+	ok(t, s.ConfirmBytes(object("a", 30), observed.Add(time.Second)))
 	// A leitura antiga ainda não inclui o objeto confirmado depois dela.
 	available(t, s, reading(50), 20)
 	fresh := storage.DriveReading{Known: true, Free: 20, ObservedAt: observed.Add(2 * time.Second)}

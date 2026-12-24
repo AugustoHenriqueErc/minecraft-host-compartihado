@@ -41,6 +41,7 @@ type Intent struct {
 	Revision            Revision
 	Digest              string
 	Size                int64
+	DriveAccount        string `json:",omitempty"`
 	FirstID             string `json:",omitempty"`
 	ProfileHash         string `json:",omitempty"`
 	UncompressedSize    int64  `json:",omitempty"`
