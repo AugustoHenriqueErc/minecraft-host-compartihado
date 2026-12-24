@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -28,6 +29,7 @@ type fake struct {
 	duplicated bool
 	offlineAll bool
 	calls      []string
+	config     string
 }
 
 func (f *fake) stream(ctx context.Context, stdin io.Reader, stdout io.Writer, args ...string) error {
@@ -37,25 +39,31 @@ func (f *fake) stream(ctx context.Context, stdin io.Reader, stdout io.Writer, ar
 		return &CommandError{exitDirMissing}
 	}
 	switch args[0] {
+	case "config":
+		if !slices.Equal(args, []string{"config", "show", "drive:"}) {
+			return errors.New("remoto inesperado")
+		}
+		_, err := io.WriteString(stdout, f.config)
+		return err
 	case "lsjson":
-		if target == "" {
+		if target == "" && !slices.Contains(args, "--include") {
 			return f.fail["root"]
 		}
 		if err := f.fail["lsjson"]; err != nil {
 			return err
 		}
-		found, dir := []entry{}, false
+		found, dir := []entry{}, target == ""
 		name := strings.TrimPrefix(args[slices.Index(args, "--include")+1], "/")
 		for p, b := range f.files {
 			dir = dir || strings.HasPrefix(p, target+"/")
-			if p == target+"/"+name {
+			if p == path.Join(target, name) {
 				found = append(found, entry{Name: name, ID: "id-" + name, Size: int64(len(b))})
 			}
 		}
 		if !dir {
 			return &CommandError{exitDirMissing}
 		}
-		if f.duplicated {
+		if f.duplicated && len(found) > 0 {
 			found = append(found, found[0])
 		}
 		return json.NewEncoder(stdout).Encode(found)

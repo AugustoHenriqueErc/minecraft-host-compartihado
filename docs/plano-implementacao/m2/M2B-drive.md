@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Vitor
 
-**Branch** `feat/drive` · **Tarefa atual** `feat/cota-drive` · **Depende de** [M2A](M2A-firebase.md)
+**Branch** `feat/drive` · **Tarefa atual** `feat/acesso-drive` · **Depende de** [M2A](M2A-firebase.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -23,6 +23,7 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 - [ ] Preparar rclone privado verificado e integrar o cofre. Validar acesso à pasta de cada conta separadamente do aceite no Firebase. Criar task test:drive para recursos autorizados.
 - [ ] Executar L08 com Augusto em arquivos descartáveis. Interromper o Drive antes do envio completo e o Firebase após a gravação. Registrar a referência e o histórico antes e depois da retomada.
 - [x] Consultar o saldo livre pelo rclone e testar a leitura no cálculo do SQLite com respostas simuladas.
+- [x] Testar com rclone simulado a conferência do ID configurado e a escrita, releitura e remoção de um objeto descartável.
 - [ ] Implementar cálculo de espaço, cota pessoal, reservas de bytes e verificação da cópia por releitura, tamanho e SHA-256. Separar revisão lógica e objeto físico.
 - [ ] Integrar envio, publicação condicional, leitura pelo segundo host e recuperação pelo diário. Simular disco cheio, objeto corrompido e autorização revogada. Proteger a última cópia válida.
 - [ ] Registrar a prova em docs/testes/m2-publicacao-remota.md. Retestar migração e retenção completas em M5B, inclusive CA23.2 e CA82.
@@ -44,4 +45,5 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 | M2B · Configuração do rclone | Base `6348e03` + alterações em `feat/rclone-cofre` | Linux amd64 em nuvem · Claude Code | CA54 e CA55 (parciais), RF56 | Configuração criptografada mantida pelo rclone oficial e preservada quando o cofre falha | Aprovado com cofre simulado e rclone oficial | [Evidências e limites](../../testes/m2-publicacao-remota.md#m2b--configuração-criptografada-do-rclone). Windows aprovado em `7668342`, inclusive o cofre nativo, conforme informado pela dupla. Fedora e Drive pendentes |
 | M2B · Espaço do disco | Base `8c70f33` + alterações em `feat/espaco-disco` | Linux amd64 em nuvem · Claude Code | CA77, CA78 e CA79 (parciais) | Medição igual à do sistema, pasta futura, link e volume compartilhado em btrfs | Aprovado em ext4 real e exemplo de btrfs | [Evidências e limites](../../testes/m2-publicacao-remota.md#m2b--espaço-livre-do-disco). Fedora, Windows e supervisor pendentes |
 | M2B · Objetos pelo rclone | Base `40217e8` + alterações em `feat/rclone-objetos` | Linux amd64 em nuvem · Claude Code | CA03 e CA04 (parciais), RNF03 | Envio, releitura, download, exclusão e interrupção com o rclone oficial em pasta local | Aprovado sem Google Drive | [Evidências e limites](../../testes/m2-publicacao-remota.md#m2b--objetos-pelo-rclone). Fedora, Windows, Drive e L08 pendentes |
-| M2B · Saldo do Drive | Base `2a4a4ab` + alterações em `feat/cota-drive` | Fedora 45 · Augusto | CA31 parcial, RF30 | Com 80 bytes livres e reserva pessoal de 10, o SQLite limitou o envio a 70. Saldo zero reconhecido. Leitura ausente, inválida ou cancelada manteve o saldo desconhecido | Aprovado com rclone simulado e SQLite real | [Teste](../../../internal/adapters/rclone/capacity_test.go), `go fmt ./...`, `task check`, `go build ./...` e `go test -race ./...`. Windows e Drive real não executados. Próximo passo é validar o acesso por conta à pasta do grupo. L08 pendente |
+| M2B · Saldo do Drive | `5d6444c` integrado em `bbc1912` | Fedora 45 · Augusto | CA31 parcial, RF30 | Com 80 bytes livres e reserva pessoal de 10, o SQLite limitou o envio a 70. Saldo zero reconhecido. Leitura ausente, inválida ou cancelada manteve o saldo desconhecido | Aprovado com rclone simulado e SQLite real | [Teste](../../../internal/adapters/rclone/capacity_test.go), `go fmt ./...`, `task check`, `go build ./...` e `go test -race ./...`. Windows e Drive real não executados. Próximo passo é validar o acesso por conta à pasta do grupo. L08 pendente |
+| M2B · Acesso à pasta | Base `bbc1912` + alterações em `feat/acesso-drive` | Fedora 45 · Augusto | RF01, RF28, CA30 e CA79.1 parciais | Remoto e ID conferidos antes da escrita. Configuração institucional explícita recusada. Prova relida e removida. Colisão preservada e falhas de comando inconclusivas | Aprovado com rclone simulado | [Testes](../../../internal/adapters/rclone/access_test.go), `go fmt ./...`, `task check`, `go build ./...` e `go test -race ./...`. Windows e Drive real não executados. Pendem permissões e tipo real da pasta, vínculo com a conta, diário e limpeza após interrupção, teste entre contas e L08 |
