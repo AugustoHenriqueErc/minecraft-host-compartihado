@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Vitor
 
-**Branch** `feat/drive` · **Tarefa atual** `feat/leitura-segundo-host` · **Depende de** [M2A](M2A-firebase.md)
+**Branch** `feat/drive` · **Tarefa atual** `test/drive-duas-contas` · **Depende de** [M2A](M2A-firebase.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -20,7 +20,8 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 - [Riscos](../../riscos-seguranca.md) — SEC08, SEC10, SEC12
 
 - [x] Implementar e testar o adaptador local de objetos, a verificação de integridade e os limites iniciais de capacidade.
-- [ ] Preparar rclone privado verificado e integrar o cofre. Validar acesso à pasta de cada conta separadamente do aceite no Firebase. Criar task test:drive para recursos autorizados.
+- [ ] Preparar rclone privado verificado e integrar o cofre. Validar acesso à pasta de cada conta separadamente do aceite no Firebase.
+- [x] Criar `task test:drive` para recursos autorizados e testar o percurso com dois clientes simulados.
 - [ ] Executar L08 com Augusto em arquivos descartáveis. Interromper o Drive antes do envio completo e o Firebase após a gravação. Registrar a referência e o histórico antes e depois da retomada.
 - [x] Consultar o saldo livre pelo rclone e testar a leitura no cálculo do SQLite com respostas simuladas.
 - [x] Testar com rclone simulado a conferência do ID configurado e a escrita, releitura e remoção de um objeto descartável.
@@ -63,3 +64,4 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 | M2B · Retomada da extração | `f448ca6` em `feat/leitura-segundo-host` | Fedora 45 · Augusto | RF06, RF19, CA03 e CA11 parciais | Interrupções antes e depois da renomeação. Após reabrir o diário, a pasta íntegra foi confirmada sem substituição. Arquivo alterado, ausente e pasta extra impediram a confirmação | Aprovado com SQLite e ZIP reais, Firebase e medições simulados | [Hospedagem](../../../internal/adapters/firebase/host_world_test.go) e [extração](../../../internal/adapters/ziparchive/extract_test.go). `go fmt ./...`, `task check`, `go build ./...` e `go test -race ./...` aprovados. A retomada relê o ZIP. Windows, Drive real e L08 não executados. Identidade interna e ativação do mundo pendentes |
 | M2B · Perfil e conteúdo da captura | `f448ca6` em `feat/leitura-segundo-host` | Fedora 45 · Augusto | RF06, RNF01 e CA11 parciais | Perfil divergente bloqueou o download. Arquivos e pastas fora da lista local foram recusados na extração e na retomada | Aprovado com ZIP real, perfil de teste e Firebase simulado | [Roteiro](../../testes/m2-publicacao-remota.md). `go fmt ./...`, `task check`, `go build ./...` e `go test -race ./...` aprovados. Pendem geração da lista real, validação de inventários, identidade interna e ativação. Windows, Drive real e L08 não executados |
 | M2B · Ativação local | `61748e9` em `feat/leitura-segundo-host` | Fedora 45 · Augusto | RF06, RF19 e CA14 parciais | Seleção da pasta da sessão no diário, cópia anterior preservada e retomada sem repetir a gravação. Identidade recusada, reserva alterada e progresso local divergente bloquearam a seleção | Aprovado com SQLite e ZIP reais, identidade e Firebase simulados | [Teste de hospedagem](../../../internal/adapters/firebase/host_world_test.go). `go fmt ./...`, `task check`, `go build ./...` e `go test -race ./...` aprovados. A ativação relê o ZIP e exige validação da identidade pelo chamador. Supervisor, identidade real, Java, Windows, Drive real e L08 pendentes |
+| M2B · Ensaio entre contas | Base `0be2922` + alterações em `test/drive-duas-contas` | Fedora 45 · Augusto | CA30 parcial | Dois clientes simulados alternaram envio e leitura. Cada remetente gravou uma vez e removeu a própria amostra após reconciliação | Aprovado localmente | [Roteiro](../../testes/m2-publicacao-remota.md). `task check`, compilação, testes com detector de corrida, `task --dry test:drive` e compilação com tag drive aprovados. Teste externo, Windows e L08 não executados |
