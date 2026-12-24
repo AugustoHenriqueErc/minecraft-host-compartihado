@@ -1,0 +1,7 @@
+version: v2
+lint:
+  use:
+    - STANDARD
+  except:
+    # RF46 fixa minehost.v1 e a árvore separa os canais supervisor e worker.
+    - PACKAGE_DIRECTORY_MATCH
