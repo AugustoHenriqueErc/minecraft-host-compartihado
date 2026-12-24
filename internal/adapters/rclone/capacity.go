@@ -12,6 +12,9 @@ import (
 
 // DriveSpace consulta a conta do mesmo remoto usado para enviar os objetos.
 func (o *Objects) DriveSpace(ctx context.Context) (storage.DriveReading, error) {
+	if err := o.checkRemote(ctx); err != nil {
+		return storage.DriveReading{}, err
+	}
 	var out bytes.Buffer
 	// O diário desconta envios confirmados durante a consulta.
 	start := time.Now()

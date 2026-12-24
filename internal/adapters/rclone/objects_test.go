@@ -260,13 +260,13 @@ func TestLocalFailures(t *testing.T) {
 
 func TestObjectPaths(t *testing.T) {
 	session := uuid.NewString()
-	o, err := Checkpoints(nil, "grupo_1", testWorld, session, "tmp")
+	o, err := Checkpoints(&Client{}, DriveRemote{"grupo_1", "pasta", "cliente"}, testWorld, session, "tmp")
 	if err != nil || o.dir != "worlds/"+testWorld+"/checkpoints/"+session || o.remote != "grupo_1:" {
 		t.Fatal(o, err)
 	}
 	for _, bad := range [][3]string{{"drive:", testWorld, session}, {"--config", testWorld, session}, {"", testWorld, session},
 		{"drive", "../fora", session}, {"drive", testWorld, "*"}} {
-		if _, err := Checkpoints(nil, bad[0], bad[1], bad[2], "tmp"); err == nil {
+		if _, err := Checkpoints(&Client{}, DriveRemote{bad[0], "pasta", "cliente"}, bad[1], bad[2], "tmp"); err == nil {
 			t.Error("aceito", bad)
 		}
 	}

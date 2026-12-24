@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"strings"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 	"github.com/google/uuid"
@@ -29,24 +30,49 @@ type streamer interface {
 // Objects guarda as cópias de um mundo em uma pasta do remoto do grupo.
 // Usa somente comandos sobre arquivos individuais, nunca sync (RNF03).
 type Objects struct {
+	drive             *DriveRemote
 	client            streamer
 	remote, dir, temp string
 }
 
 var _ storage.ObjectStore = (*Objects)(nil)
 
+// DriveRemote reúne os identificadores esperados pelo operador. A senha
+// e a autorização individual permanecem na configuração criptografada.
+type DriveRemote struct {
+	Name, FolderID, ClientID string
+}
+
+func (d DriveRemote) objects(c *Client, worldID, temp string, rest ...string) (*Objects, error) {
+	if c == nil {
+		return nil, storage.ErrChanged
+	}
+	if d.FolderID == "" || d.FolderID == "root" || d.FolderID == "appDataFolder" {
+		return nil, ErrDriveFolder
+	}
+	if strings.TrimSpace(d.ClientID) == "" {
+		return nil, ErrOAuthClient
+	}
+	o, err := newObjects(c, d.Name, temp, worldID, rest...)
+	if err != nil {
+		return nil, err
+	}
+	o.drive = &d
+	return o, nil
+}
+
 // Snapshots acessa as revisões oficiais de um mundo. temp recebe os downloads
 // e precisa ficar em um volume com espaço conferido pelo chamador.
-func Snapshots(c *Client, remote, worldID, temp string) (*Objects, error) {
-	return newObjects(c, remote, temp, worldID, "snapshots")
+func Snapshots(c *Client, remote DriveRemote, worldID, temp string) (*Objects, error) {
+	return remote.objects(c, worldID, temp, "snapshots")
 }
 
 // Checkpoints acessa as capturas de recuperação de uma sessão.
-func Checkpoints(c *Client, remote, worldID, sessionID, temp string) (*Objects, error) {
+func Checkpoints(c *Client, remote DriveRemote, worldID, sessionID, temp string) (*Objects, error) {
 	if u, err := uuid.Parse(sessionID); err != nil || u.String() != sessionID {
 		return nil, storage.ErrChanged
 	}
-	return newObjects(c, remote, temp, worldID, "checkpoints", sessionID)
+	return remote.objects(c, worldID, temp, "checkpoints", sessionID)
 }
 
 func newObjects(c streamer, remote, temp, worldID string, rest ...string) (*Objects, error) {
@@ -73,6 +99,9 @@ type entry struct {
 // find só devolve ErrMissing depois de confirmar a ausência.
 // O Drive aceita nomes repetidos, então mais de um arquivo é divergência.
 func (o *Objects) find(ctx context.Context, objectID string) (entry, error) {
+	if err := o.checkRemote(ctx); err != nil {
+		return entry{}, err
+	}
 	name := objectID + ".zip"
 	var out bytes.Buffer
 	err := o.client.stream(ctx, nil, &out, "lsjson", "--files-only", "--include", "/"+name, o.remote+o.dir)
