@@ -16,7 +16,7 @@ type HostingQuotas interface {
 	Balance(string, Key, storage.DriveReading) (storage.Balance, error)
 }
 
-type hostingCapacity struct {
+type HostingCapacity struct {
 	folder storage.Folder
 	drive  HostingDrive
 	quotas HostingQuotas
@@ -25,11 +25,22 @@ type hostingCapacity struct {
 
 // NewHostingCapacity recebe a medição dos volumes do mundo e dos ZIPs.
 // A captura isolada fica no volume do mundo. O Java já deve estar instalado.
-func NewHostingCapacity(folder storage.Folder, drive HostingDrive, quotas HostingQuotas, disks func() (storage.DiskReading, storage.DiskReading, error)) Eligibility {
-	return &hostingCapacity{folder, drive, quotas, disks}
+func NewHostingCapacity(folder storage.Folder, drive HostingDrive, quotas HostingQuotas, disks func() (storage.DiskReading, storage.DiskReading, error)) *HostingCapacity {
+	return &HostingCapacity{folder, drive, quotas, disks}
 }
 
-func (h *hostingCapacity) CheckHosting(ctx context.Context, r Request, w PublishedWorld) error {
+func (h *HostingCapacity) CheckCreation(ctx context.Context, r Request) error {
+	return h.check(ctx, r, nil)
+}
+
+func (h *HostingCapacity) CheckHosting(ctx context.Context, r Request, w PublishedWorld) error {
+	return h.check(ctx, r, &w)
+}
+
+func (h *HostingCapacity) check(ctx context.Context, r Request, w *PublishedWorld) error {
+	if h == nil {
+		return ErrInvalid
+	}
 	f := h.folder
 	if f.ProjectID != r.Key.ProjectID || f.GroupID != r.Key.GroupID || f.AccountID == "" || f.FolderID == "" || h.drive == nil || h.quotas == nil || h.disks == nil {
 		return ErrInvalid
@@ -38,12 +49,19 @@ func (h *hostingCapacity) CheckHosting(ctx context.Context, r Request, w Publish
 	if err != nil {
 		return err
 	}
-	if err = storage.CheckHostingDisk(world, zips, w.Object); err != nil {
-		return err
-	}
-	need, err := storage.HostingNeed(w.Object.Size)
-	if err != nil {
-		return err
+	var need int64 = storage.CreateDriveFloor
+	if w == nil {
+		if err = world.CheckCreation(); err != nil {
+			return err
+		}
+	} else {
+		if err = storage.CheckHostingDisk(world, zips, w.Object); err != nil {
+			return err
+		}
+		need, err = storage.HostingNeed(w.Object.Size)
+		if err != nil {
+			return err
+		}
 	}
 	if err = h.drive.ProbeFolder(ctx, f, h.quotas); err != nil {
 		return err

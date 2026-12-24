@@ -1,14 +1,21 @@
 package firebase
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 )
+
+type eligibleCreation struct{}
+
+func (eligibleCreation) CheckCreation(context.Context, session.Request) error { return nil }
 
 func creationRequest() session.Request {
 	return session.Request{
@@ -70,7 +77,35 @@ func TestFirstWorldRecovery(t *testing.T) {
 		offline = true
 		return nil, errors.New("resposta perdida")
 	})
-	service := session.NewFirstWorlds(db, r)
+	if err = db.SetQuota("account", storage.CreateDriveFloor+1, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.SetGroupQuota("account", req.Key, storage.CreateDriveFloor); err != nil {
+		t.Fatal(err)
+	}
+	folder := storage.Folder{AccountID: "account", FolderID: "folder", ProjectID: req.Key.ProjectID, GroupID: req.Key.GroupID}
+	disk := storage.DiskReading{Volume: "world", Free: storage.CreateLocalFloor - 1, ObservedAt: time.Unix(1, 0)}
+	drive := &hostingDrive{}
+	disks := func() (storage.DiskReading, storage.DiskReading, error) { return disk, disk, nil }
+	service := session.NewFirstWorlds(db, r, session.NewHostingCapacity(folder, drive, db, disks))
+	blocked := func(want error) {
+		t.Helper()
+		if _, err := service.Reserve(ctx, "op", req); !errors.Is(err, want) {
+			t.Fatal(err)
+		}
+		if ids, err := db.PendingIDs(); err != nil || len(ids) != 0 || writes != 0 {
+			t.Fatal("reservou antes de confirmar os pisos", ids, err)
+		}
+	}
+	blocked(storage.ErrInsufficientSpace)
+	if drive.probes != 0 {
+		t.Fatal("consultou o Drive sem espaço local")
+	}
+	disk.Free++
+	blocked(storage.ErrUnknownCapacity)
+	drive.reading = storage.DriveReading{Known: true, Free: storage.CreateDriveFloor, ObservedAt: time.Unix(1, 0)}
+	blocked(storage.ErrInsufficientSpace)
+	drive.reading.Free++
 	if _, err = service.Reserve(ctx, "op", req); err != session.ErrUncertain {
 		t.Fatal(err)
 	}
@@ -82,14 +117,15 @@ func TestFirstWorldRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	service = session.NewFirstWorlds(db, r)
+	disk.Free = 0
+	service = session.NewFirstWorlds(db, r, session.NewHostingCapacity(folder, drive, db, disks))
 	offline = false
 	empty, err := sqlite.Open(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer empty.Close()
-	if _, err = session.NewFirstWorlds(empty, r).Reserve(ctx, "op", req); !errors.Is(err, session.ErrStale) {
+	if _, err = session.NewFirstWorlds(empty, r, eligibleCreation{}).Reserve(ctx, "op", req); !errors.Is(err, session.ErrStale) {
 		t.Fatal("retomada sem diário")
 	}
 	if _, err = empty.Get("op"); err == nil {
@@ -97,7 +133,7 @@ func TestFirstWorldRecovery(t *testing.T) {
 	}
 	other := req
 	other.Key.GroupID = "other"
-	if _, err = service.Reserve(ctx, "other", other); err != session.ErrBusy {
+	if _, err = session.NewFirstWorlds(db, r, eligibleCreation{}).Reserve(ctx, "other", other); err != session.ErrBusy {
 		t.Fatalf("segunda reserva: %v", err)
 	}
 	changed := req
@@ -165,7 +201,7 @@ func TestFirstWorldPreconditionLost(t *testing.T) {
 		stored = string(data)
 		return reply(412, ""), nil
 	})
-	_, err = session.NewFirstWorlds(db, r).Reserve(t.Context(), "loser", creationRequest())
+	_, err = session.NewFirstWorlds(db, r, eligibleCreation{}).Reserve(t.Context(), "loser", creationRequest())
 	if err != session.ErrBusy || reads != 2 || writes != 1 {
 		t.Fatalf("disputa não reconciliada: %v", err)
 	}
