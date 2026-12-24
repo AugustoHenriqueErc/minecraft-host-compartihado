@@ -46,9 +46,13 @@ func build(t *testing.T, entries ...entry) []byte {
 	return b.Bytes()
 }
 
-func check(data []byte, uncompressed int) storage.ArchiveCheck {
+func check(data []byte, uncompressed int, entries ...entry) storage.ArchiveCheck {
+	allowed := map[string]bool{"level.dat": true}
+	for _, e := range entries {
+		allowed[e.name] = true
+	}
 	return storage.ArchiveCheck{Size: int64(len(data)), UncompressedSize: int64(uncompressed),
-		SHA256: fmt.Sprintf("%x", sha256.Sum256(data)), MaxBytes: 1 << 20, MaxFiles: 100, Required: []string{"level.dat"}}
+		SHA256: fmt.Sprintf("%x", sha256.Sum256(data)), MaxBytes: 1 << 20, MaxFiles: 100, AllowedFiles: allowed, Required: []string{"level.dat"}}
 }
 
 func size(entries []entry) (n int) {
@@ -89,9 +93,9 @@ func TestExtractWorld(t *testing.T) {
 	entries := []entry{level, {name: "region/", mode: fs.ModeDir | 0755},
 		{name: "region/r.0.0.mca", data: strings.Repeat("terreno", 5000)},
 		{name: "playerdata/jogador.dat", data: "três diamantes"}, {name: "data/vazio.dat"},
-		{name: "start.sh", data: "#!/bin/sh", mode: 0755}}
+		{name: "level.dat_old", data: "anterior", mode: 0755}}
 	data := build(t, entries...)
-	parent, err := run(t, context.Background(), data, check(data, size(entries)))
+	parent, err := run(t, context.Background(), data, check(data, size(entries), entries...))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,6 +114,22 @@ func TestExtractWorld(t *testing.T) {
 	}
 	if left, err := os.ReadDir(parent); err != nil || len(left) != 1 {
 		t.Fatal(left, err)
+	}
+}
+
+func TestArchiveRequiresLocalPermission(t *testing.T) {
+	for _, name := range []string{"start.sh", "server.properties", "mods/mod.jar", "LEVEL.DAT_OLD", "extra/"} {
+		t.Run(name, func(t *testing.T) {
+			entries := []entry{level, {name: name}}
+			data := build(t, entries...)
+			c := check(data, size(entries))
+			c.AllowedFiles["level.dat_old"] = true
+			parent, err := run(t, t.Context(), data, c)
+			refused(t, parent, err, storage.ErrUnsafeArchive)
+			c.VerifyOnly = true
+			parent, err = run(t, t.Context(), data, c)
+			refused(t, parent, err, storage.ErrUnsafeArchive)
+		})
 	}
 }
 
@@ -172,7 +192,7 @@ func TestCA11UnsafeEntries(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			entries := append([]entry{level}, extra...)
 			data := build(t, entries...)
-			parent, err := run(t, context.Background(), data, check(data, size(entries)))
+			parent, err := run(t, context.Background(), data, check(data, size(entries), entries...))
 			refused(t, parent, err, storage.ErrUnsafeArchive)
 		})
 	}
@@ -189,7 +209,7 @@ func TestAcceptedNames(t *testing.T) {
 func TestExpansionLimits(t *testing.T) {
 	entries := []entry{level, {name: "grande", data: strings.Repeat("0", 100000)}}
 	data := build(t, entries...)
-	base := check(data, size(entries))
+	base := check(data, size(entries), entries...)
 	for name, tc := range map[string]struct {
 		change func(*storage.ArchiveCheck)
 		want   error
@@ -242,7 +262,7 @@ func TestInconsistentContentLeavesNothing(t *testing.T) {
 	}{"CRC": {5, sum + 1}, "menor que o real": {3, sum}, "maior que o real": {9, sum}} {
 		t.Run(name, func(t *testing.T) {
 			data := raw(tc.declared, tc.sum)
-			parent, err := run(t, context.Background(), data, check(data, len("nível")+int(tc.declared)))
+			parent, err := run(t, context.Background(), data, check(data, len("nível")+int(tc.declared), entry{name: "a"}))
 			refused(t, parent, err, storage.ErrInvalidArchive)
 		})
 	}
@@ -296,7 +316,54 @@ func TestZIP64Entries(t *testing.T) {
 	}
 	c := check(data, len(level.data))
 	c.MaxFiles = count
+	for i := 1; i < count; i++ {
+		c.AllowedFiles[fmt.Sprintf("region/%d", i)] = true
+	}
 	if err = plan(z.File, c); err != nil || len(z.File) != count {
 		t.Fatal(len(z.File), err)
 	}
+}
+
+func TestReconcileExtraction(t *testing.T) {
+	data := build(t, level)
+	c := check(data, len(level.data))
+	source, target := filepath.Join(t.TempDir(), "world.zip"), filepath.Join(t.TempDir(), "world")
+	if err := os.WriteFile(source, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(want error) {
+		t.Helper()
+		if err := Extract(t.Context(), source, target, c); !errors.Is(err, want) {
+			t.Fatalf("obtido %v, esperado %v", err, want)
+		}
+	}
+	c.BeforeRename = func() error { return context.Canceled }
+	run(context.Canceled)
+	c.BeforeRename = nil
+	c.VerifyOnly = true
+	run(storage.ErrMissing)
+	c.VerifyOnly = false
+	run(nil)
+	c.VerifyOnly = true
+	run(nil)
+	file := filepath.Join(target, level.name)
+	changed := strings.Repeat("x", len(level.data))
+	if err := os.WriteFile(file, []byte(changed), 0600); err != nil {
+		t.Fatal(err)
+	}
+	run(storage.ErrChanged)
+	if got, err := os.ReadFile(file); err != nil || string(got) != changed {
+		t.Fatal("progresso alterado", err)
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	run(storage.ErrChanged)
+	if err := os.WriteFile(file, []byte(level.data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(target, "extra"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	run(storage.ErrChanged)
 }

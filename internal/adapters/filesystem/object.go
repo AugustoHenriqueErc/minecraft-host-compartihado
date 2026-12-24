@@ -149,7 +149,7 @@ func (s *Store) Complete(ctx context.Context, ref storage.ObjectReference) (stor
 }
 
 // Read verifica a referência antes de liberar bytes ao chamador.
-func (s *Store) Read(ctx context.Context, ref storage.ObjectReference) (io.ReadCloser, error) {
+func (s *Store) Read(ctx context.Context, ref storage.ObjectReference) (storage.Download, error) {
 	verified, err := s.Complete(ctx, ref)
 	if err != nil {
 		return nil, err

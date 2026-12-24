@@ -1,15 +1,21 @@
 package firebase
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/filesystem"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/ziparchive"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 )
@@ -48,6 +54,31 @@ func TestHostReservation(t *testing.T) {
 	}
 	reg, _ := NewRegistry("demo", "demo.firebaseio.com", fakeTokens{})
 	req, current := publishedFixture()
+	const content = "mundo do primeiro host"
+	var data bytes.Buffer
+	z := zip.NewWriter(&data)
+	level, err := z.Create("world/level.dat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = level.Write([]byte(content)); err != nil {
+		t.Fatal(err)
+	}
+	if err = z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	files, err := filesystem.New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision := current.Worlds[req.WorldID].History[req.Base]
+	ref, err := files.Upload(ctx, revision.Object.ID, bytes.NewReader(data.Bytes()), int64(len(content)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	revision.Size, revision.Uncompressed, revision.Digest = ref.Size, ref.UncompressedSize, ref.SHA256
+	current.Worlds[req.WorldID].History[req.Base] = revision
 	writes, checks := 0, 0
 	offline := false
 	reg.http.Transport = transport(func(call *http.Request) (*http.Response, error) {
@@ -85,7 +116,7 @@ func TestHostReservation(t *testing.T) {
 		offline = true
 		return nil, errors.New("resposta perdida")
 	})
-	const need = 1_000_000_084 // Dois ZIPs de 42 bytes com a margem mínima da D09.
+	need := 1_000_000_000 + 2*ref.Size
 	if err = db.SetQuota("drive", need, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +125,7 @@ func TestHostReservation(t *testing.T) {
 	}
 	folder := storage.Folder{ProjectID: req.Key.ProjectID, GroupID: req.Key.GroupID, AccountID: "drive", FolderID: "folder"}
 	drive := &hostingDrive{}
-	disk := storage.DiskReading{Volume: "local", Free: 3_500_000_151, ObservedAt: time.Unix(1, 0)}
+	disk := storage.DiskReading{Volume: "local", Free: 3_500_000_000 + 2*ref.UncompressedSize + ref.Size - 1, ObservedAt: time.Unix(1, 0)}
 	disks := func() (storage.DiskReading, storage.DiskReading, error) {
 		checks++
 		return disk, disk, nil
@@ -157,6 +188,105 @@ func TestHostReservation(t *testing.T) {
 	if err != nil || lease.Generation != 4 || lease.Base != req.Base || lease.StartedAt.UnixMilli() != 12345 || writes != 1 || checks != 5 || drive.probes != 4 {
 		t.Fatal("retomada incorreta", err)
 	}
+	target := filepath.Join(t.TempDir(), "nova")
+	d := session.WorldDownload{Objects: files, Disks: disks, Extract: ziparchive.ExtractOpen, Target: target, LevelPath: "world/level.dat", MaxFiles: 100, AllowedFiles: map[string]bool{"world/level.dat": true}, ProfileHash: strings.Repeat("c", 64)}
+	if err = h.Stage(ctx, "host", d); !errors.Is(err, session.ErrBase) {
+		t.Fatal("perfil local divergente", err)
+	}
+	d.ProfileHash = revision.Profile
+	current.Session.StartedAt = json.RawMessage("12346")
+	if err = h.Stage(ctx, "host", d); !errors.Is(err, session.ErrStale) {
+		t.Fatal("reserva divergente", err)
+	}
+	current.Session.StartedAt = json.RawMessage("12345")
+	source := filepath.Join(root, ref.Path)
+	damaged := bytes.Clone(data.Bytes())
+	damaged[0] ^= 1
+	if err = os.WriteFile(source, damaged, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = h.Stage(ctx, "host", d); !errors.Is(err, storage.ErrChanged) {
+		t.Fatal("download adulterado", err)
+	}
+	if _, err = os.Stat(target); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("extração indevida", err)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err = sqlite.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	h = session.NewHostWorlds(db, reg, session.NewHostingCapacity(folder, drive, db, disks))
+	changedRevision := revision
+	changedRevision.Object.FileID = "outra-copia"
+	current.Worlds[req.WorldID].History[req.Base] = changedRevision
+	if err = h.Stage(ctx, "host", d); !errors.Is(err, session.ErrStale) {
+		t.Fatal("referência alterada na retomada", err)
+	}
+	current.Worlds[req.WorldID].History[req.Base] = revision
+	if err = os.WriteFile(source, data.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// Interrompe primeiro antes da renomeação e depois antes da confirmação.
+	d.Extract = func(ctx context.Context, file storage.Download, target string, c storage.ArchiveCheck) error {
+		register := c.BeforeRename
+		c.BeforeRename = func() error {
+			if err := register(); err != nil {
+				return err
+			}
+			return context.Canceled
+		}
+		return ziparchive.ExtractOpen(ctx, file, target, c)
+	}
+	if err = h.Stage(ctx, "host", d); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(target); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("destino criado antes da renomeação", err)
+	}
+	d.Extract = func(ctx context.Context, file storage.Download, target string, c storage.ArchiveCheck) error {
+		if err := ziparchive.ExtractOpen(ctx, file, target, c); err != nil {
+			return err
+		}
+		return session.ErrUncertain
+	}
+	if err = h.Stage(ctx, "host", d); !errors.Is(err, session.ErrUncertain) {
+		t.Fatal(err)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err = sqlite.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	h = session.NewHostWorlds(db, reg, session.NewHostingCapacity(folder, drive, db, disks))
+	d.Extract = ziparchive.ExtractOpen
+	disk.Free = 2_000_000_000 + ref.Size
+	before, err := os.Stat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = h.Stage(ctx, "host", d); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.Stat(target)
+	if err != nil || !os.SameFile(before, after) {
+		t.Fatal("pasta substituída", err)
+	}
+	got, err := os.ReadFile(filepath.Join(target, d.LevelPath))
+	if err != nil || string(got) != content {
+		t.Fatal(string(got), err)
+	}
+	op, err := db.Get("host")
+	if err != nil || op.Step != "STAGED" || op.Download == nil || op.Download.Object.SHA256 != ref.SHA256 || writes != 1 {
+		t.Fatal(op, err)
+	}
+
 }
 
 func TestHostPreservesUnsupportedCatalog(t *testing.T) {

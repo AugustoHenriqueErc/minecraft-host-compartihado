@@ -25,20 +25,27 @@ const TempPrefix = ".extract-"
 // target não pode existir. A troca com o mundo ativo cabe ao chamador, com
 // registro no diário. Nenhum arquivo extraído recebe permissão de execução.
 func Extract(ctx context.Context, source, target string, c storage.ArchiveCheck) (err error) {
+	f, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return ExtractOpen(ctx, f, target, c)
+}
+
+// ExtractOpen mantém a posse do arquivo com o chamador.
+func ExtractOpen(ctx context.Context, f storage.Download, target string, c storage.ArchiveCheck) (err error) {
 	if !c.Valid() {
 		return fmt.Errorf("%w: verificação incompleta", storage.ErrInvalidArchive)
 	}
 	if target, err = filepath.Abs(target); err != nil {
 		return err
 	}
-	if err = absent(target); err != nil {
-		return err
+	if !c.VerifyOnly {
+		if err = absent(target); err != nil {
+			return err
+		}
 	}
-	f, err := os.Open(source)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
 	if err = verify(ctx, f, c); err != nil {
 		return err
 	}
@@ -51,6 +58,9 @@ func Extract(ctx context.Context, source, target string, c storage.ArchiveCheck)
 		return err
 	}
 
+	if c.VerifyOnly {
+		return verifyTree(ctx, target, z.File)
+	}
 	// A pasta irmã fica no mesmo volume e permite ativar por renomeação.
 	temp, err := os.MkdirTemp(filepath.Dir(target), TempPrefix)
 	if err != nil {
@@ -66,6 +76,11 @@ func Extract(ctx context.Context, source, target string, c storage.ArchiveCheck)
 	}
 	if err = absent(target); err != nil {
 		return err
+	}
+	if c.BeforeRename != nil {
+		if err = c.BeforeRename(); err != nil {
+			return err
+		}
 	}
 	if err = os.Rename(temp, target); err != nil {
 		return err
@@ -85,7 +100,7 @@ func absent(target string) error {
 	return err
 }
 
-func verify(ctx context.Context, f *os.File, c storage.ArchiveCheck) error {
+func verify(ctx context.Context, f storage.Download, c storage.ArchiveCheck) error {
 	info, err := f.Stat()
 	if err != nil {
 		return err
@@ -110,6 +125,15 @@ func plan(files []*zip.File, c storage.ArchiveCheck) error {
 	}
 	names := make(tree, len(files))
 	sizes := make(map[string]uint64, len(files))
+	dirs := make(map[string]bool)
+	for name, allowed := range c.AllowedFiles {
+		if !allowed || !fs.ValidPath(name) {
+			continue
+		}
+		for parent := path.Dir(name); parent != "." && !dirs[parent]; parent = path.Dir(parent) {
+			dirs[parent] = true
+		}
+	}
 	limit, total := uint64(c.MaxBytes), uint64(0)
 	for _, f := range files {
 		dir := f.Mode().IsDir()
@@ -131,6 +155,9 @@ func plan(files []*zip.File, c storage.ArchiveCheck) error {
 		}
 		if err := names.add(name, dir); err != nil {
 			return err
+		}
+		if (dir && !dirs[name]) || (!dir && !c.AllowedFiles[name]) {
+			return unsafe("entrada fora do perfil local", name)
 		}
 		if f.UncompressedSize64 > limit-total {
 			return unsafe("conteúdo acima do limite", f.Name)
