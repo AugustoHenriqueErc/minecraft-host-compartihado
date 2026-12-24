@@ -51,3 +51,7 @@ tasks:
     desc: Valida o cadastro protegido, a criação de grupos e os convites no emulador local
     cmds:
       - npx --yes firebase-tools@14.27.0 emulators:exec --config firebase/m2a/firebase.json --project demo-minehost --only auth,database "go test -count=1 -tags=firebase,bootstrap -run ^TestBootstrap -v ./tests/firebase"
+  test:rclone:
+    desc: Baixa e confere o rclone oficial em pasta temporária, sem conta Google
+    cmds:
+      - go test -count=1 -tags=rclone -run ^TestOfficialDownload$ -v ./internal/adapters/rclone
