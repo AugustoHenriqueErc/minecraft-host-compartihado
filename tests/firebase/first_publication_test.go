@@ -83,4 +83,5 @@ func checkInitialPublish(t *testing.T, path string, owner, admin, host, other ac
 	}
 	host.call("PUT", path, released, active.etag).expect(t, 412)
 	host.call("DELETE", path+"/worlds/"+world+"/history/"+revision, nil, "").expect(t, 401, 403)
+	checkHostReservation(t, path, owner, admin, released, world, revision)
 }

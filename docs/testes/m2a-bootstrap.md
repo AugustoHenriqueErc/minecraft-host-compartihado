@@ -2,7 +2,7 @@
 
 [Plano da M2A](../plano-implementacao/m2/M2A-firebase.md) · [ADR 004](../adr/004-coordenacao-firebase.md)
 
-As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos, os convites, o cadastro de jogadores, a reserva e a publicação do primeiro mundo. Usar apenas no emulador. A hospedagem de mundos existentes continua bloqueada. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
+As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos, os convites, o cadastro de jogadores, a reserva e a publicação do primeiro mundo. Usar apenas no emulador. A primeira hospedagem após a publicação inicial chega até a reserva em `PREPARING`. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
 
 ## Modelo para o console
 
@@ -82,3 +82,17 @@ O supervisor deve confirmar a parada segura antes de chamar `ConfirmStopped`. O 
 4. Executar `go test -count=1 -run TestInitialPublication ./internal/adapters/firebase`. A [simulação local](../../internal/adapters/firebase/first_publication_test.go) usa SQLite, arquivos temporários, HTTP simulado e ID de arquivo fictício. Interromper as respostas na transição e na publicação. Uma releitura com SHA-256 divergente bloqueia o avanço. Depois da confirmação remota, reabrir o banco, rejeitar o ID de arquivo divergente e concluir as duas operações ao encontrar a referência original. Verificar uma transferência e nenhuma pendência.
 
 O Firebase valida a estrutura e a autoridade da escrita. A releitura dos bytes cabe ao cliente. Estes ensaios não acessam o Drive nem iniciam o Java. Permanecem pendentes L08, a validação integrada com o supervisor e a execução nativa no Windows.
+
+<a id="reserva-hospedagem"></a>
+
+## Reserva para hospedar o mundo publicado
+
+O [ADR 004](../adr/004-coordenacao-firebase.md) prevê disputa com ETag. No emulador local, uma regra experimental que comparava `data.child('worlds').val() == newData.child('worlds').val()` recusou com HTTP 401 tanto a cópia idêntica quanto uma alterada. O ensaio usou um catálogo aninhado e mudou só a fase no primeiro PUT. A comparação integral não serve como prova de preservação.
+
+Esta etapa cobre somente a saída da publicação inicial, com um mundo e uma revisão. As regras restringem a reserva de hospedagem à geração 3 e protegem os campos da revisão individualmente. O cliente recusa catálogos maiores e esquemas desconhecidos. Antes de admitir revisões posteriores, testar a proteção de todas as entradas, inclusive contra exclusão direta. Manter as regras apenas no emulador.
+
+1. Rodar `task test:bootstrap`. O [ensaio de hospedagem](../../tests/firebase/host_world_test.go) usa o resultado da publicação inicial. Uma conta sem associação não lê o estado. Depois de admitida como OPERATOR na preparação do teste, a conta reserva o mundo. Na segunda rodada, ADMIN e OPERATOR disputam a mesma versão. Esperar HTTP 200 e 412, geração 4, fase `PREPARING` e catálogo preservado.
+2. Tentar alterar a identidade, omitir a revisão base, modificar ou excluir o histórico, inserir outro mundo e liberar a reserva diretamente. O Firebase deve recusar as escritas.
+3. Rodar `go test -count=1 -run TestHost ./internal/adapters/firebase`. A [simulação com SQLite e HTTP local](../../internal/adapters/firebase/host_world_test.go) verifica falta de espaço, versão divergente, confirmação perdida, reabertura do banco, retomada sem repetir o PUT e bloqueio da criação simultânea em outro grupo da instalação.
+
+A elegibilidade é injetada e simulada nos testes. Faltam a verificação integrada do ambiente e do Drive, a abertura do mundo pelo Java, as demais fases, o histórico extensível e a execução nativa no Windows.
