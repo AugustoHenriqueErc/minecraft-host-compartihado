@@ -187,6 +187,16 @@ Executar `go test -count=1 -run 'TestInitialPublication|TestHostReservation' ./i
 2. Recuperar o acesso e corrigir o saldo. Confirmar um novo objeto com a mesma revisão, perder a resposta da publicação e reabrir o diário. Exigir uma única publicação e preservar o objeto incompleto.
 3. Entregar o estado produzido ao segundo host com outro UID, instalação, sessão e banco. Recusar saldo insuficiente e arquivo adulterado. Após restaurar os bytes de teste, conferir a extração e a ativação local mesmo após reabrir o segundo diário.
 
+### L08 — Mundo existente e corte TCP local
+
+Executar `task test:l08:local` para os dois ensaios locais ou `go test -count=1 -run '^TestL08ExistingWorld$' ./tests/integration` para exercitar somente o [mundo existente](../../tests/integration/l08_test.go). O teste usa o publicador de sessão, o coordenador em memória, dois diários SQLite e arquivos temporários. Não precisa de conta Google. Os checkpoints são operações concluídas no diário com arquivos de teste associados.
+
+1. Partir da revisão `first` e de dois checkpoints. Fechar a conexão TCP em `127.0.0.1` após enviar metade da captura. O receptor deve detectar o fim prematuro e manter o prefixo. Exigir a mesma reserva em `UPLOADING`, a revisão anterior legível e o segundo host bloqueado.
+2. Reabrir o diário e avançar cinco segundos no relógio de teste. Exigir outro objeto para a revisão `second`, com `first` como base. Simular a perda da confirmação depois de o coordenador gravar a revisão e liberar a reserva.
+3. Reabrir o SQLite, avançar mais cinco segundos e retomar duas vezes. Conferir uma publicação, dois envios contando o parcial, os cinco arquivos esperados e os mesmos registros dos checkpoints. A primeira revisão, os checkpoints e o prefixo interrompido devem continuar idênticos.
+
+O corte TCP ocorre entre o remetente e o receptor do teste na mesma máquina. A publicação de checkpoints remotos, as regras Firebase para revisões posteriores e a interrupção da conexão do rclone com o Google ficam fora deste cenário.
+
 ### L08 — Primeira publicação com interrupções
 
 O [ensaio](../../tests/firebase/l08_test.go) usa Auth e Realtime Database locais do projeto fictício `demo-minehost`, regras de M2A e um diário SQLite temporário. Usa a reserva e o publicador do Minehost, com elegibilidade inicial simulada. Não iniciar em paralelo com outro emulador nas mesmas portas.
