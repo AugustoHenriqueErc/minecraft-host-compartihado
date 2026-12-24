@@ -14,6 +14,8 @@ import (
 const FirstPublishKind = "PUBLISH_FIRST"
 
 type InitialJournal interface {
+	ReserveBytes(storage.Reservation, int64, storage.DriveReading) error
+	ConfirmBytes(storage.Reservation, time.Time) error
 	Get(string) (Operation, error)
 	Save(Operation) (Operation, error)
 	BeginInitial(Intent) (Operation, error)
@@ -28,19 +30,21 @@ type InitialRemote interface {
 }
 
 type InitialObjects interface {
+	DriveSpace(context.Context) (storage.DriveReading, error)
 	Complete(context.Context, storage.ObjectReference) (storage.ObjectReference, error)
 	Upload(context.Context, string, io.Reader, int64) (storage.ObjectReference, error)
 }
 
 type InitialPublisher struct {
+	account string
 	journal InitialJournal
 	remote  InitialRemote
 	objects InitialObjects
 	now     func() time.Time
 }
 
-func NewInitialPublisher(j InitialJournal, r InitialRemote, s InitialObjects, now func() time.Time) *InitialPublisher {
-	return &InitialPublisher{j, r, s, now}
+func NewInitialPublisher(j InitialJournal, r InitialRemote, s InitialObjects, account string, now func() time.Time) *InitialPublisher {
+	return &InitialPublisher{account, j, r, s, now}
 }
 
 var hashPattern = regexp.MustCompile("^[a-f0-9]{64}$")
@@ -68,6 +72,10 @@ func (i Intent) InitialPath() string {
 // ConfirmStopped registra a captura final após o supervisor confirmar a parada.
 // A referência e o hash do perfil ficam vinculados à primeira reserva.
 func (p *InitialPublisher) ConfirmStopped(i Intent) error {
+	if p.account == "" || (i.DriveAccount != "" && i.DriveAccount != p.account) {
+		return storage.ErrReservation
+	}
+	i.DriveAccount = p.account
 	if !i.ValidInitialPublication() {
 		return ErrInvalid
 	}
@@ -103,6 +111,9 @@ func (p *InitialPublisher) Resume(ctx context.Context, id string, source io.Read
 		if found {
 			return p.journal.CompleteInitial(op)
 		}
+	}
+	if p.account == "" || op.DriveAccount != p.account {
+		return storage.ErrReservation
 	}
 	state, err := p.remote.InspectFirst(ctx, first.Intent)
 	if err != nil {
@@ -148,6 +159,9 @@ func (o Operation) matchesFirst(s ReservationState) bool {
 
 func (p *InitialPublisher) verify(ctx context.Context, op Operation, source io.Reader) (Operation, error) {
 	ref := storage.ObjectReference{ObjectID: op.Revision.ObjectID, Path: op.InitialPath(), Size: op.Size, UncompressedSize: op.UncompressedSize, SHA256: op.Digest, FileID: op.FileID}
+	reservation := storage.Reservation{AccountID: p.account,
+		ProjectID: op.Lease.Key.ProjectID, GroupID: op.Lease.Key.GroupID, WorldID: op.Lease.WorldID,
+		ObjectID: ref.ObjectID, OperationID: op.ID, Bytes: op.Size}
 	actual, err := p.objects.Complete(ctx, ref)
 	if errors.Is(err, storage.ErrMissing) && op.Step != "PUBLISH" && source != nil {
 		op.Status, op.Step = Executing, "UPLOAD"
@@ -155,7 +169,17 @@ func (p *InitialPublisher) verify(ctx context.Context, op Operation, source io.R
 		if err != nil {
 			return op, err
 		}
-		uploaded, err := p.objects.Upload(ctx, ref.ObjectID, source, ref.UncompressedSize)
+		reading, err := p.objects.DriveSpace(ctx)
+		if err != nil {
+			return op, err
+		}
+		if !reading.Known || reading.ObservedAt.IsZero() {
+			return op, storage.ErrUnknownCapacity
+		}
+		if err = p.journal.ReserveBytes(reservation, 0, reading); err != nil {
+			return op, err
+		}
+		uploaded, err := p.objects.Upload(ctx, ref.ObjectID, io.LimitReader(source, op.Size), ref.UncompressedSize)
 		if err != nil {
 			return op, err
 		}
@@ -176,6 +200,9 @@ func (p *InitialPublisher) verify(ctx context.Context, op Operation, source io.R
 	}
 	if op.Step == "PUBLISH" {
 		return op, nil
+	}
+	if err = p.journal.ConfirmBytes(reservation, p.now()); err != nil {
+		return op, err
 	}
 	op.Status, op.Step, op.Result = Executing, "PUBLISH", "VERIFIED"
 	op.FileID = actual.FileID

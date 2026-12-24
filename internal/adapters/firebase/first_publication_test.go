@@ -20,8 +20,13 @@ import (
 
 type initialFiles struct {
 	*filesystem.Store
+	free    int64
 	uploads int
 	corrupt bool
+}
+
+func (s *initialFiles) DriveSpace(context.Context) (storage.DriveReading, error) {
+	return storage.DriveReading{Known: true, Free: s.free, ObservedAt: time.Now()}, nil
 }
 
 func (s *initialFiles) Upload(ctx context.Context, id string, source io.Reader, n int64) (storage.ObjectReference, error) {
@@ -120,7 +125,7 @@ func TestInitialPublication(t *testing.T) {
 	intent := session.Intent{ID: "publication", FirstID: "start", Kind: session.FirstPublishKind, Lease: lease,
 		Revision: session.Revision{ID: rev, ObjectID: "cb473024-54ec-4912-a117-a31ae9a1c709", SessionID: lease.SessionID},
 		Size:     int64(len(content)), Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(content))), ProfileHash: strings.Repeat("b", 64), UncompressedSize: 42}
-	pub := session.NewInitialPublisher(db, r, objects, time.Now)
+	pub := session.NewInitialPublisher(db, r, objects, "drive", time.Now)
 	if err = pub.ConfirmStopped(intent); err != nil {
 		t.Fatal(err)
 	}
@@ -132,12 +137,33 @@ func TestInitialPublication(t *testing.T) {
 	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrUncertain || version != 2 {
 		t.Fatal("transição não preservada", err)
 	}
+	if err = db.SetQuota("drive", intent.Size, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.SetGroupQuota("drive", lease.Key, intent.Size); err != nil {
+		t.Fatal(err)
+	}
+	wrong := session.NewInitialPublisher(db, r, objects, "other", time.Now)
+	if err = wrong.Resume(ctx, intent.ID, strings.NewReader(content)); err != storage.ErrReservation {
+		t.Fatal("conta divergente", err)
+	}
+	objects.free = intent.Size - 1
+	if err = pub.Resume(ctx, intent.ID, strings.NewReader(content)); !errors.Is(err, storage.ErrInsufficientSpace) || objects.uploads != 0 {
+		t.Fatal("envio sem saldo", err)
+	}
+	objects.free++
 	if err = pub.Resume(ctx, intent.ID, strings.NewReader(content)); err != storage.ErrChanged || version != 2 {
 		t.Fatal("objeto divergente aceito", err)
+	}
+	if pending, err := db.PendingReservations("drive"); err != nil || len(pending) != 1 || pending[0].Bytes != intent.Size {
+		t.Fatal(pending, err)
 	}
 	objects.corrupt = false
 	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrUncertain || version != 3 {
 		t.Fatal("resposta incerta não preservada", err)
+	}
+	if pending, err := db.PendingReservations("drive"); err != nil || len(pending) != 0 {
+		t.Fatal(pending, err)
 	}
 	if err = db.Close(); err != nil {
 		t.Fatal(err)
@@ -147,7 +173,7 @@ func TestInitialPublication(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	pub = session.NewInitialPublisher(db, r, objects, time.Now)
+	pub = session.NewInitialPublisher(db, r, objects, "drive", time.Now)
 	original := history
 	history = strings.Replace(history, "fixture", "different", 1)
 	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrStale {

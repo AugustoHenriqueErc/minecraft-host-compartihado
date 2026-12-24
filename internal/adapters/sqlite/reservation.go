@@ -39,10 +39,10 @@ func (s *Store) Balance(accountID string, k session.Key, d storage.DriveReading)
 		return storage.Balance{}, err
 	}
 	defer tx.Rollback()
-	return balance(tx, accountID, k, d)
+	return balance(tx, accountID, k, d, "")
 }
 
-func balance(tx *sql.Tx, accountID string, k session.Key, d storage.DriveReading) (storage.Balance, error) {
+func balance(tx *sql.Tx, accountID string, k session.Key, d storage.DriveReading, exclude string) (storage.Balance, error) {
 	if !d.Known || d.ObservedAt.IsZero() {
 		return storage.Balance{}, storage.ErrUnknownCapacity
 	}
@@ -62,8 +62,8 @@ func balance(tx *sql.Tx, accountID string, k session.Key, d storage.DriveReading
 		coalesce(sum(CASE WHEN status='STORED' AND project=?2 AND group_id=?3 THEN bytes END),0),
 		coalesce(sum(CASE WHEN status='RESERVED' AND project=?2 AND group_id=?3 THEN bytes END),0),
 		coalesce(sum(CASE WHEN status='RESERVED' OR (status='STORED' AND stored_at>=?4) THEN bytes END),0)
-		FROM storage_objects WHERE account=?1`,
-		accountID, k.ProjectID, k.GroupID, d.ObservedAt.UnixMilli()).
+		FROM storage_objects WHERE account=?1 AND object_id<>?5`,
+		accountID, k.ProjectID, k.GroupID, d.ObservedAt.UnixMilli(), exclude).
 		Scan(&a.Personal.Used, &a.Personal.Reserved, &a.Group.Used, &a.Group.Reserved, &a.PendingUploads)
 	if err != nil {
 		return storage.Balance{}, err
@@ -92,13 +92,19 @@ func (s *Store) ReserveBytes(r storage.Reservation, final int64, d storage.Drive
 		return err
 	}
 	old, status, err := reservation(tx, r.AccountID, r.ObjectID)
-	if err == nil {
+	retry := err == nil
+	if retry {
 		if old != r || status == storage.Released {
 			return storage.ErrReservation
 		}
-		return nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
+		// Sem nova medição, apenas reconhecer a intenção já registrada.
+		if !d.Known {
+			return nil
+		}
+		if status != storage.Reserved {
+			return storage.ErrReservation
+		}
+	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 	o, err := get(tx, r.OperationID)
@@ -112,12 +118,15 @@ func (s *Store) ReserveBytes(r storage.Reservation, final int64, d storage.Drive
 	if o.Lease.Key != k || o.Lease.WorldID != r.WorldID || o.Status.Terminal() {
 		return storage.ErrReservation
 	}
-	b, err := balance(tx, r.AccountID, k, d)
+	b, err := balance(tx, r.AccountID, k, d, r.ObjectID)
 	if err != nil {
 		return err
 	}
 	if err = b.Check(r.Bytes, final); err != nil {
 		return err
+	}
+	if retry {
+		return nil
 	}
 	if _, err = tx.Exec("INSERT INTO storage_objects VALUES(?,?,?,?,?,?,?,?,NULL)",
 		r.AccountID, r.ObjectID, r.ProjectID, r.GroupID, r.WorldID, r.OperationID, r.Bytes, storage.Reserved); err != nil {
@@ -127,36 +136,39 @@ func (s *Store) ReserveBytes(r storage.Reservation, final int64, d storage.Drive
 }
 
 // ConfirmBytes converte a reserva em consumo depois da verificação remota.
-func (s *Store) ConfirmBytes(accountID, objectID string, at time.Time) error {
-	if at.IsZero() {
+func (s *Store) ConfirmBytes(r storage.Reservation, at time.Time) error {
+	if !r.Valid() || at.IsZero() {
 		return storage.ErrReservation
 	}
-	return s.move(accountID, objectID, storage.Stored, func(tx *sql.Tx, from storage.ReservationStatus) error {
+	return s.move(r, storage.Stored, func(tx *sql.Tx, from storage.ReservationStatus) error {
 		if from != storage.Reserved {
 			return storage.ErrReservation
 		}
 		return changed(tx.Exec("UPDATE storage_objects SET status=?,stored_at=? WHERE account=? AND object_id=?",
-			storage.Stored, at.UnixMilli(), accountID, objectID))
+			storage.Stored, at.UnixMilli(), r.AccountID, r.ObjectID))
 	})
 }
 
 // ReleaseBytes devolve o saldo somente após confirmar que o objeto não ocupa
 // espaço. Falha de rede, acesso negado ou envio incerto não são confirmação.
 func (s *Store) ReleaseBytes(accountID, objectID string) error {
-	return s.move(accountID, objectID, storage.Released, func(tx *sql.Tx, _ storage.ReservationStatus) error {
+	return s.move(storage.Reservation{AccountID: accountID, ObjectID: objectID}, storage.Released, func(tx *sql.Tx, _ storage.ReservationStatus) error {
 		return changed(tx.Exec("UPDATE storage_objects SET status=? WHERE account=? AND object_id=?",
 			storage.Released, accountID, objectID))
 	})
 }
 
-func (s *Store) move(accountID, objectID string, to storage.ReservationStatus, apply func(*sql.Tx, storage.ReservationStatus) error) error {
+func (s *Store) move(r storage.Reservation, to storage.ReservationStatus, apply func(*sql.Tx, storage.ReservationStatus) error) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	_, from, err := reservation(tx, accountID, objectID)
+	old, from, err := reservation(tx, r.AccountID, r.ObjectID)
 	if errors.Is(err, sql.ErrNoRows) {
+		return storage.ErrReservation
+	}
+	if err == nil && to == storage.Stored && old != r {
 		return storage.ErrReservation
 	}
 	if err != nil || from == to {
