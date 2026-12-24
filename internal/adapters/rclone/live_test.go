@@ -5,12 +5,15 @@ package rclone
 import (
 	"context"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 )
 
 // TestOfficialDownload baixa cerca de 32 MB da fonte oficial, sem conta Google.
@@ -79,5 +82,64 @@ func TestOfficialEncryptedConfig(t *testing.T) {
 	v.data["pc"] = "outra"
 	if _, err = client.Run(t.Context(), nil, "listremotes"); !errors.Is(err, ErrConfigUnreadable) {
 		t.Fatal(err)
+	}
+}
+
+// TestOfficialObjects usa uma pasta local como destino. Exercita os comandos e
+// códigos reais, sem substituir o ensaio L08 no Google Drive.
+func TestOfficialObjects(t *testing.T) {
+	i, err := NewInstaller(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = i.Ensure(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := newConfig(t)
+	if err = c.Prepare(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	client, target := NewClient(i, c), filepath.Join(t.TempDir(), "pasta do grupo ção")
+	if err = os.Mkdir(target, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = client.Run(t.Context(), nil, "config", "create", "grupo", "alias", "remote", target); err != nil {
+		t.Fatal(err)
+	}
+	o, err := Snapshots(client, "grupo", testWorld, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := roundTrip(t, o)
+
+	// Interromper o processo real durante o envio.
+	ctx, cancel := context.WithCancel(t.Context())
+	reader, writer := io.Pipe()
+	go func() {
+		writer.Write(make([]byte, 4<<20))
+		cancel()
+		writer.Close()
+	}()
+	if _, err = o.Upload(ctx, id(), reader, 1); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	if _, err = o.Complete(t.Context(), ref); err != nil {
+		t.Fatal("cópia anterior afetada", err)
+	}
+	if err = os.WriteFile(filepath.Join(target, filepath.FromSlash(ref.Path)), []byte("adulterado"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = o.Read(t.Context(), ref); !errors.Is(err, storage.ErrChanged) {
+		t.Fatal(err)
+	}
+	ref.Size = int64(len("adulterado"))
+	if err = o.Delete(t.Context(), ref); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Rename(target, target+" ausente"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = o.Complete(t.Context(), ref); !errors.Is(err, storage.ErrUnconfirmed) {
+		t.Fatal("raiz inacessível confundida com ausência", err)
 	}
 }

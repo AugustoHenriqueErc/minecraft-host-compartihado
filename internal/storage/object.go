@@ -6,6 +6,8 @@ import (
 	"errors"
 	"io"
 	"regexp"
+
+	"github.com/google/uuid"
 )
 
 var (
@@ -17,9 +19,18 @@ var (
 	ErrInsufficientSpace = errors.New("espaço insuficiente")
 	ErrUnknownCapacity   = errors.New("capacidade desconhecida")
 	ErrPermission        = errors.New("acesso insuficiente ao objeto")
+	// ErrUnconfirmed exige consultar o objeto antes de repetir o efeito.
+	ErrUnconfirmed = errors.New("resultado do armazenamento remoto não confirmado")
 )
 
 var digestPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+// ValidObjectID exige um UUID aleatório ou ordenado na forma canônica, para que
+// um objeto nunca tenha dois nomes nem escape da pasta do mundo.
+func ValidObjectID(id string) bool {
+	u, err := uuid.Parse(id)
+	return err == nil && u.String() == id && u.Variant() == uuid.RFC4122 && (u.Version() == 4 || u.Version() == 7)
+}
 
 // ObjectReference separa UUID lógico, ID físico e digest verificado.
 type ObjectReference struct {
