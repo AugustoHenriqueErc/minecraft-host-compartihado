@@ -100,17 +100,17 @@ func begin(tx *sql.Tx, i session.Intent) (session.Operation, error) {
 	if !errors.Is(err, sql.ErrNoRows) {
 		return empty, err
 	}
-	if i.Kind == session.FirstWorldKind {
-		if !session.ValidFirstWorld(i) {
+	if i.Kind == session.FirstWorldKind || i.Kind == session.HostWorldKind {
+		if !session.ValidFirstWorld(i) && !session.ValidHostWorld(i) {
 			return empty, session.ErrInvalid
 		}
 		// A conferência e a inclusão pertencem à mesma transação local.
 		var busy bool
 		err = tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM operations
- WHERE json_extract(CAST(intent AS TEXT),'$.Kind')=?
+ WHERE json_extract(CAST(intent AS TEXT),'$.Kind') IN (?,?)
  AND json_extract(CAST(intent AS TEXT),'$.Lease.InstallationID')=?
  AND json_extract(CAST(progress AS TEXT),'$.Status') NOT IN (?,?,?))`,
-			session.FirstWorldKind, l.InstallationID, session.Completed, session.Cancelled, session.Failed).Scan(&busy)
+			session.FirstWorldKind, session.HostWorldKind, l.InstallationID, session.Completed, session.Cancelled, session.Failed).Scan(&busy)
 		if err != nil {
 			return empty, err
 		}

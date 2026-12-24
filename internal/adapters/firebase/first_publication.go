@@ -31,7 +31,7 @@ func (r *Registry) putInitial(ctx context.Context, i session.Intent, version str
 	}
 }
 
-func (r *Registry) BeginUpload(ctx context.Context, i session.Intent, s session.FirstWorldState) error {
+func (r *Registry) BeginUpload(ctx context.Context, i session.Intent, s session.ReservationState) error {
 	l := s.Lease
 	expected := i.Lease.Request
 	expected.Generation++

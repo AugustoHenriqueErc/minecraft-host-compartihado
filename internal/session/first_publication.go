@@ -21,8 +21,8 @@ type InitialJournal interface {
 }
 
 type InitialRemote interface {
-	InspectFirst(context.Context, Intent) (FirstWorldState, error)
-	BeginUpload(context.Context, Intent, FirstWorldState) error
+	InspectFirst(context.Context, Intent) (ReservationState, error)
+	BeginUpload(context.Context, Intent, ReservationState) error
 	InitialPublished(context.Context, Operation) (bool, error)
 	PublishInitial(context.Context, Operation, string) error
 }
@@ -136,7 +136,7 @@ func (p *InitialPublisher) Resume(ctx context.Context, id string, source io.Read
 	return p.journal.CompleteInitial(op)
 }
 
-func (o Operation) matchesFirst(s FirstWorldState) bool {
+func (o Operation) matchesFirst(s ReservationState) bool {
 	expected := o.Lease
 	expected.StartedAt = expected.StartedAt.UTC()
 	if s.Lease.Phase == Uploading {

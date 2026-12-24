@@ -35,8 +35,8 @@ func firstCommand(i session.Intent) group.Command {
 	return group.Command{Key: i.Lease.Key, UID: i.Lease.UID, InstallationID: i.Lease.InstallationID, OperationID: i.ID}
 }
 
-func (r *Registry) InspectFirst(ctx context.Context, i session.Intent) (session.FirstWorldState, error) {
-	var result session.FirstWorldState
+func (r *Registry) InspectFirst(ctx context.Context, i session.Intent) (session.ReservationState, error) {
+	var result session.ReservationState
 	if !session.ValidFirstWorld(i) {
 		return result, session.ErrInvalid
 	}
