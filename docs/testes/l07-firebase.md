@@ -1,6 +1,6 @@
 # L07 — Reserva e publicação no Realtime Database
 
-[Entrega M2A](../plano-implementacao/02-publicacao-remota.md#m2a) · [ADR 004](../adr/004-coordenacao-firebase.md) · [Código do ensaio](../../tests/firebase/reserve_test.go)
+[Entrega M2A](../plano-implementacao/m2/M2A-firebase.md) · [ADR 004](../adr/004-coordenacao-firebase.md) · [Código do ensaio](../../tests/firebase/reserve_test.go)
 
 **Escopo de laboratório.** As [regras de L07](../../firebase/l07/database.rules.json) existem apenas para o emulador. Elas limitam o cenário a um mundo `w` e às revisões `r1` e `r2`. Nunca publicar essas regras em um projeto real.
 
