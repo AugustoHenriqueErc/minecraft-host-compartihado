@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Vitor
 
-**Branch** `feat/drive` · **Tarefa atual** `feat/cliente-oauth-drive` · **Depende de** [M2A](M2A-firebase.md)
+**Branch** `feat/drive` · **Tarefa atual** `test/publicacao-segundo-host` · **Depende de** [M2A](M2A-firebase.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -20,7 +20,8 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 - [Riscos](../../riscos-seguranca.md) — SEC08, SEC10, SEC12
 
 - [x] Implementar e testar o adaptador local de objetos, a verificação de integridade e os limites iniciais de capacidade.
-- [ ] Preparar rclone privado verificado e integrar o cofre. Validar acesso à pasta de cada conta separadamente do aceite no Firebase.
+- [x] Preparar rclone privado verificado e integrar o cofre.
+- [ ] Validar acesso à pasta de cada conta separadamente do aceite no Firebase.
 - [x] Criar `task test:drive` para recursos autorizados e testar o percurso com dois clientes simulados.
 - [x] Exigir no adaptador do Drive o cliente OAuth indicado pelo proprietário, segredo configurado e autorização individual presente.
 - [ ] Executar L08 com Augusto em arquivos descartáveis. Interromper o Drive antes do envio completo e o Firebase após a gravação. Registrar a referência e o histórico antes e depois da retomada.
@@ -35,9 +36,10 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 - [x] Reconciliar a pasta de preparação após queda antes ou depois da renomeação, preservando conteúdo divergente.
 - [x] Comparar o hash do perfil local com o publicado e exigir a lista de arquivos permitidos na extração e na retomada.
 - [x] Selecionar no diário a pasta local verificada para a sessão e testar a retomada antes da partida, com identidade simulada.
-- [ ] Implementar cálculo de espaço, cota pessoal, reservas de bytes e verificação da cópia por releitura, tamanho e SHA-256. Separar revisão lógica e objeto físico.
-- [ ] Integrar envio, publicação condicional, leitura pelo segundo host e recuperação pelo diário. Simular disco cheio, objeto corrompido e autorização revogada. Proteger a última cópia válida.
-- [ ] Registrar a prova em docs/testes/m2-publicacao-remota.md. Retestar migração e retenção completas em M5B, inclusive CA23.2 e CA82.
+- [x] Implementar cálculo de espaço, cota pessoal, reservas de bytes e verificação da cópia por releitura, tamanho e SHA-256. Separar revisão lógica e objeto físico.
+- [x] Integrar em simulação local o envio, a publicação condicional, leitura pelo segundo host e recuperação pelo diário. Simular disco cheio, objeto corrompido e autorização revogada. Proteger a última cópia válida.
+- [x] Registrar a prova local em docs/testes/m2-publicacao-remota.md.
+- [ ] Retestar migração e retenção completas em M5B, inclusive CA23.2 e CA82.
 
 **Condição de conclusão** — O segundo host obtém os mesmos bytes da revisão confirmada. A retomada não duplica revisão nem checkpoint e a reserva só é liberada após confirmação válida.
 
@@ -68,4 +70,5 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 | M2B · Ativação local | `61748e9` em `feat/leitura-segundo-host` | Fedora 45 · Augusto | RF06, RF19 e CA14 parciais | Seleção da pasta da sessão no diário, cópia anterior preservada e retomada sem repetir a gravação. Identidade recusada, reserva alterada e progresso local divergente bloquearam a seleção | Aprovado com SQLite e ZIP reais, identidade e Firebase simulados | [Teste de hospedagem](../../../internal/adapters/firebase/host_world_test.go). `go fmt ./...`, `task check`, `go build ./...` e `go test -race ./...` aprovados. A ativação relê o ZIP e exige validação da identidade pelo chamador. Supervisor, identidade real, Java, Windows, Drive real e L08 pendentes |
 | M2B · Ensaio entre contas | `1b3404f` integrado em `cbbc54d` | Fedora 45 · Augusto | CA30 parcial | Dois clientes simulados alternaram envio e leitura. Cada remetente gravou uma vez e removeu a própria amostra após reconciliação | Aprovado localmente | [Roteiro](../../testes/m2-publicacao-remota.md). `task check`, compilação, testes com detector de corrida, `task --dry test:drive` e compilação com tag drive aprovados. Teste externo, Windows e L08 não executados |
 | M2B · Pisos de criação | `e318a55` integrado em `099831f` | Fedora 45 · Augusto | RF03, RF30 e CA78 parciais | Déficit de um byte no disco ou no saldo efetivo do Drive e saldo desconhecido impediram a reserva. Com 5 GB locais e 2 GB efetivos o grupo foi reservado. Após resposta perdida, a recuperação funcionou mesmo com disco cheio | Aprovado com SQLite real e serviços e medições simulados | [Teste](../../../internal/adapters/firebase/first_world_test.go), `task check`, compilação e detector de corrida aprovados. Windows, Drive real, L08 e primeira captura real em M3B pendentes |
-| M2B · Cliente OAuth do Drive | Base `099831f` + alterações em `feat/cliente-oauth-drive` | Fedora 45 · Augusto | CA15 parcial | Cliente ausente ou divergente, segredo vazio e autorização ausente impediram os comandos de armazenamento. O ensaio entre contas exige um mesmo cliente | Aprovado com configuração fictícia | [Teste](../../../internal/adapters/rclone/access_test.go), `task check`, compilação, detector de corrida e compilação com tags drive e rclone. A presença do token não confirma validade nem titularidade. OAuth e revogação reais, Windows e L08 pendentes |
+| M2B · Cliente OAuth do Drive | `29f4781` integrado em `6e80f77` | Fedora 45 · Augusto | CA15 parcial | Cliente ausente ou divergente, segredo vazio e autorização ausente impediram os comandos de armazenamento. O ensaio entre contas exige um mesmo cliente | Aprovado com configuração fictícia | [Teste](../../../internal/adapters/rclone/access_test.go), `task check`, compilação, detector de corrida e compilação com tags drive e rclone. A presença do token não confirma validade nem titularidade. OAuth e revogação reais, Windows e L08 pendentes |
+| M2B · Publicação até o segundo host | Base `6e80f77` + alterações em `test/publicacao-segundo-host` | Fedora 45 · Augusto | RF06, RF11, CA03, CA04, CA15 e CA32 parciais | Dois UIDs, instalações e diários distintos. Revogação simulada preservou a reserva sem novo envio. O segundo host usou o estado produzido pela publicação após recuperação e leu a mesma captura | Aprovado com SQLite, ZIP e arquivos locais, serviços simulados | [Roteiro](../../testes/m2-publicacao-remota.md). Testes direcionados sem cache, `task check`, compilação e detector de corrida aprovados. Windows, contas reais e L08 não executados. A M2B continua em andamento |

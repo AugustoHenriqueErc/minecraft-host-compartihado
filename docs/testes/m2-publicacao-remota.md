@@ -138,7 +138,7 @@ task test:rclone
 
 **Diferenças do Drive a verificar no L08.** Nomes repetidos na mesma pasta, tratados como divergência. ID físico preenchido e mantido. Exclusão sem passar pela lixeira. Arquivo parcial invisível ou ausente após interrupção. Classificação de falta de cota, acesso negado e falha de rede, hoje reunidas em resultado não confirmado.
 
-Pendentes na M2B: medição real do Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, autorização do Google no rclone, integração com M2A e L08.
+Ainda faltam a medição real do Drive, a reconciliação com objetos enviados por outros PCs, a autorização do Google no rclone e o L08.
 
 ## M2B — Transferências entre contas autorizadas
 
@@ -150,3 +150,15 @@ A hipótese de CA30 é que duas contas editoras da mesma pasta privada do Meu Dr
 4. Exigir leitura idêntica nos dois sentidos. O teste descarta a resposta de envio e recupera a referência por UUID, tamanho e SHA-256. Registrar sistema, versão, commit e resultado sem dados das contas. Em falha, inspecionar a pasta antes de repetir. Cada execução cria outro UUID.
 
 O teste local `TestTransferBetweenHosts` usa dois clientes simulados. O corte real de rede e a perda da confirmação do Firebase continuam no L08.
+
+## Publicação e leitura com dois diários
+
+Executar `go test -count=1 -run 'TestInitialPublication|TestHostReservation' ./internal/adapters/firebase`. A hipótese é que o segundo host consiga ler exatamente a revisão confirmada pelo primeiro após falhas de envio e de confirmação. Usar ZIP e bancos temporários, com chamadas Firebase simuladas e armazenamento local.
+
+1. Interromper o primeiro objeto, simular autorização revogada na releitura e conferir que a reserva de bytes continua pendente, sem novo envio ou histórico publicado.
+2. Recuperar o acesso e corrigir o saldo. Confirmar um novo objeto com a mesma revisão, perder a resposta da publicação e reabrir o diário. Exigir uma única publicação e preservar o objeto incompleto.
+3. Entregar o estado produzido ao segundo host com outro UID, instalação, sessão e banco. Recusar saldo insuficiente e arquivo adulterado. Após restaurar os bytes de teste, conferir a extração e a ativação local mesmo após reabrir o segundo diário.
+
+### L08 ainda pendente
+
+Com a dupla e recursos descartáveis autorizados, repetir os cortes separadamente no Drive antes do fim do envio e no Firebase após a gravação. Registrar antes e depois de cada retomada a fase, a reserva, a revisão base, o objeto, o tamanho, o hash, o head e as contagens de histórico e checkpoints. Usar identificadores fictícios nas evidências. Exigir que a última cópia válida permaneça disponível, que um envio parcial receba outro objeto e que a confirmação perdida não gere outro envio ou registro. A prova local da primeira revisão não cobre uma revisão anterior real nem checkpoints remotos.
