@@ -63,7 +63,8 @@ func begin(tx *sql.Tx, i session.Intent) (session.Operation, error) {
 	}
 	// Operações administrativas independem de mundo e sessão.
 	switch i.Kind {
-	case session.CreateGroup, session.IssueInvitation, session.AcceptInvitation, session.DeclineInvitation:
+	case session.CreateGroup, session.IssueInvitation, session.AcceptInvitation, session.DeclineInvitation,
+		session.RegisterPlayer, session.RenamePlayer, session.RemovePlayer:
 		if l.WorldID != "" || l.SessionID != "" {
 			return empty, session.ErrInvalid
 		}

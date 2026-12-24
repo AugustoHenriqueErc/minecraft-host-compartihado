@@ -35,6 +35,11 @@ func NewRegistry(project, host string, tokens TokenSource) (*Registry, error) {
 }
 
 func (r *Registry) request(ctx context.Context, c group.Command, method, path string, query url.Values, body []byte, out any) error {
+	return r.exchange(ctx, c, method, path, query, body, out, nil)
+}
+
+// tag recebe a versão na leitura e condiciona a escrita seguinte.
+func (r *Registry) exchange(ctx context.Context, c group.Command, method, path string, query url.Values, body []byte, out any, tag *string) error {
 	if !c.Valid() || c.Key.ProjectID != r.project {
 		return session.ErrInvalid
 	}
@@ -53,10 +58,20 @@ func (r *Registry) request(ctx context.Context, c group.Command, method, path st
 	if err != nil {
 		return session.ErrInvalid
 	}
-	if body != nil {
-		if method == http.MethodPut {
-			req.Header.Set("If-Match", "null_etag")
+	if method == http.MethodGet && tag != nil {
+		req.Header.Set("X-Firebase-ETag", "true")
+	}
+	if method == http.MethodPut {
+		match := "null_etag"
+		if tag != nil {
+			if *tag == "" || *tag == "*" {
+				return session.ErrInvalid
+			}
+			match = *tag
 		}
+		req.Header.Set("If-Match", match)
+	}
+	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	res, err := r.http.Do(req)
@@ -73,6 +88,12 @@ func (r *Registry) request(ctx context.Context, c group.Command, method, path st
 	case 412:
 		return session.ErrExists
 	case 200:
+		if method == http.MethodGet && tag != nil {
+			*tag = res.Header.Get("ETag")
+			if *tag == "" {
+				return session.ErrOffline
+			}
+		}
 		if out != nil && json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(out) != nil {
 			return session.ErrOffline
 		}

@@ -10,7 +10,7 @@
     "groups": {
       "$group": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && root.child('bootstrap/ownerUid').val() == auth.uid && (!data.exists() || data.child('ownerUid').val() == auth.uid)",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && root.child('bootstrap/ownerUid').val() == auth.uid && !data.exists() && newData.exists() && $group.matches(/^[a-zA-Z0-9_-]{1,128}$/) && !newData.child('members').exists() && !newData.child('invitations').exists()",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && root.child('bootstrap/ownerUid').val() == auth.uid && !data.exists() && newData.exists() && $group.matches(/^[a-zA-Z0-9_-]{1,128}$/) && !newData.child('members').exists() && !newData.child('invitations').exists() && !newData.child('players').exists()",
         ".validate": "newData.hasChildren(['ownerUid','creationId','state'])",
         "ownerUid": {
           ".validate": "newData.val() == auth.uid"
@@ -85,6 +85,22 @@
             },
             "role": {
               ".validate": "newData.val() == 'OPERATOR'"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "players": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && (root.child('groups').child($group).child('ownerUid').val() == auth.uid || root.child('groups').child($group).child('members').child(auth.uid).child('role').val() == 'ADMIN' || root.child('groups').child($group).child('members').child(auth.uid).child('role').val() == 'OPERATOR')",
+          "$uuid": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && root.child('groups').child($group).child('ownerUid').val() != null && root.child('groups').child($group).child('ownerUid').val() == root.child('bootstrap/ownerUid').val() && (root.child('groups').child($group).child('ownerUid').val() == auth.uid || root.child('groups').child($group).child('members').child(auth.uid).child('role').val() == 'ADMIN')",
+            ".validate": "$uuid.matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/) && $uuid != '00000000-0000-0000-0000-000000000000' && newData.hasChildren(['name','operationId']) && newData.child('operationId').val() != data.child('operationId').val()",
+            "name": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_]{1,16}$/)"
+            },
+            "operationId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,128}$/)"
             },
             "$other": {
               ".validate": false
