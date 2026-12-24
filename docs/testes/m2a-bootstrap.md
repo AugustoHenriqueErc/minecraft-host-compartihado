@@ -1,6 +1,6 @@
 # M2A — Cadastro do proprietário e criação de grupos
 
-[Plano da M2A](../plano-implementacao/02-publicacao-remota.md#m2a) · [ADR 004](../adr/004-coordenacao-firebase.md)
+[Plano da M2A](../plano-implementacao/m2/M2A-firebase.md) · [ADR 004](../adr/004-coordenacao-firebase.md)
 
 As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos, os convites, o cadastro de jogadores e a reserva do primeiro mundo. Ainda bloqueiam as fases seguintes, a publicação e a liberação da reserva. Usar no emulador até concluir essas etapas. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
 

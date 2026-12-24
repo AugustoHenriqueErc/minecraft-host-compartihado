@@ -4,7 +4,7 @@ Estas instruções valem para todo o repositório. Responda em português. Respe
 
 ## Antes de editar
 
-1. Confira `git status --short --branch`. Identifique a entrega solicitada no [plano](docs/plano-implementacao/README.md) e leia o arquivo do marco. Para trabalho documental, consulte apenas as fontes pertinentes.
+1. Confira `git status --short --branch`. Identifique a entrega solicitada no [plano](docs/plano-implementacao/README.md) e leia o arquivo da entrega e a página do marco. Para trabalho documental, consulte apenas as fontes pertinentes.
 2. Confira os IDs na [especificação](docs/especificacao-minecraft-host-compartilhado.md), na [matriz L05](docs/entregas-mvp.md) e nos [ADRs](docs/adr/README.md). O plano organiza a execução. A especificação define o comportamento e a matriz atribui critérios e responsáveis.
 3. Apresente um plano curto para mudanças de implementação. Registre premissas e sinalize conflitos que alterem uma decisão aprovada. Detalhe L11–L13 na etapa correspondente. Um ensaio pendente deve aparecer como pendente.
 
@@ -25,5 +25,7 @@ Estas instruções valem para todo o repositório. Responda em português. Respe
 - Registre o que foi executado, resultados, commit testado quando disponível e pendências por plataforma. Não declare o segundo sistema validado por inferência. Ao mudar comportamento aprovado, mantenha especificação, guia, ADRs e testes pertinentes sincronizados.
 
 ## Entrega
+
+Registre o andamento somente no arquivo da entrega em `docs/plano-implementacao/mN/`. Atualize ali o responsável atual, a branch, o estado, as tarefas, os commits e a validação por sistema. Preserve o histórico e o responsável inicial nas transferências. Reserve o índice geral e as páginas dos marcos para mudanças de estrutura, dependências ou instruções comuns. Atualize os roteiros de teste e demais documentos técnicos pertinentes quando o trabalho exigir.
 
 Siga o [fluxo sequencial](docs/entregas-mvp.md#fluxo-dupla). Preserve a branch recebida em uma passagem de trabalho. Use Conventional Commits com descrição em português. Não abra PRs nem configure GitHub Actions. Execute commit, merge, push ou publicação apenas quando o pedido abranger essas ações. Ao integrar, atualize a main por fast-forward, use merge local com `--no-ff`, valide a integração e nunca force o push.

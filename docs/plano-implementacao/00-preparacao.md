@@ -15,7 +15,7 @@ O [roteiro de M1](../testes/m1-troca-simulada.md) registra as versões do Fedora
 - [ ] **Augusto, L13.** Definir como serializar operações sobre a mesma instalação e impedir duas partidas. Distinguir o bloqueio local da reserva remota por grupo. Revisar os exemplos com Vitor.
 - [x] Definir diretórios temporários para cada host, dados fictícios e diretórios locais a ignorar no Git. Conferir que a simulação funciona sem credenciais.
 
-**Saída esperada.** A dupla consegue descrever quem vence uma disputa, qual evidência persiste e como reconciliar uma resposta perdida. Acompanhar a preparação na linha de M1A do plano geral.
+**Saída esperada.** A dupla consegue descrever quem vence uma disputa, qual evidência persiste e como reconciliar uma resposta perdida. Acompanhar a preparação no [arquivo da M1A](m1/M1A-reserva.md).
 
 ## Preparar somente quando necessário
 

@@ -1,6 +1,6 @@
 # M2 — Publicação remota
 
-[Plano de M2](../plano-implementacao/02-publicacao-remota.md) · [Estratégia de testes](README.md) · [Política de armazenamento](../armazenamento-e-elegibilidade.md)
+[Entrega M2B](../plano-implementacao/m2/M2B-drive.md) · [Estratégia de testes](README.md) · [Política de armazenamento](../armazenamento-e-elegibilidade.md)
 
 ## M2B — Cálculo de capacidade
 
