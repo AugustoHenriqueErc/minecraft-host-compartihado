@@ -52,6 +52,7 @@ Conforme os componentes forem integrados, testar também disco cheio, hash diver
 | `task test:firebase` | [L07 — Regras e coordenação nos emuladores Firebase](l07-firebase.md) |
 | `task test:drive` | Transferências e retomada com conta e pasta de teste autorizadas |
 | `task test:rclone` | [Download e verificação do rclone oficial](m2-publicacao-remota.md), sem conta Google |
+| `task test:vault` | [Cofre do sistema](m2-publicacao-remota.md) com senha fictícia, removida ao final |
 | `task test:minecraft` | Servidor Java com mundo descartável |
 | `task test:e2e` | Cenários automatizados de ponta a ponta |
 
