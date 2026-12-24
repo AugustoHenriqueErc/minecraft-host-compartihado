@@ -40,7 +40,7 @@ func event(tx *sql.Tx, o session.Operation) error {
 // Begin associa a solicitação à operação antes do primeiro efeito.
 // A autorização do solicitante deve ser renovada pelo chamador a cada acesso.
 func (s *Store) Begin(i session.Intent) (session.Operation, error) {
-	if i.Kind == "PUBLISH" {
+	if i.Kind == "PUBLISH" || i.Kind == session.FirstPublishKind {
 		return session.Operation{}, session.ErrInvalid
 	}
 	tx, err := s.db.Begin()

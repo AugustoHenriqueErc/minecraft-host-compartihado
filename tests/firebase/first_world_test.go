@@ -61,5 +61,6 @@ func TestBootstrapFirstWorld(t *testing.T) {
 		}
 		owner.call("PUT", path, seed["state"], "").expect(t, 401, 403)
 		admin.call("DELETE", path, nil, "").expect(t, 401, 403)
+		checkInitialPublish(t, path, owner, admin, people[winner], people[1-winner], r)
 	}
 }

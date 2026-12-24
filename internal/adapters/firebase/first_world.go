@@ -64,7 +64,9 @@ func (r *Registry) InspectFirst(ctx context.Context, i session.Intent) (session.
 		return result, nil
 	}
 	s := state.Session
-	if state.Phase != session.Preparing || *state.Generation != 1 || s == nil {
+	preparing := state.Phase == session.Preparing && *state.Generation == 1
+	uploading := state.Phase == session.Uploading && *state.Generation == 2
+	if (!preparing && !uploading) || s == nil {
 		return result, session.ErrInvalid
 	}
 	var ms int64
