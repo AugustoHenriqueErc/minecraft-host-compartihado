@@ -7,6 +7,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/zalando/go-keyring v0.2.6
+	golang.org/x/oauth2 v0.30.0
 	gorm.io/gorm v1.25.7
 )
 
