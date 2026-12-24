@@ -66,4 +66,20 @@ go test -count=1 -v ./internal/adapters/filesystem ./tests/integration
 
 **Regras para a integração.** Informar ausência somente com confirmação do Drive. Falha de rede ou de acesso deve voltar como erro, sem trocar o objeto. Reservar bytes para o objeto substituto e manter a reserva do descartado até confirmar que ele não ocupa espaço.
 
-Pendentes na M2B: medição real de disco e Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, rclone, cofre do rclone, integração com M2A e L08.
+## M2B — rclone privado
+
+O pacote `internal/adapters/rclone` baixa o rclone v1.76.1 para uma pasta do Minehost. Versão, tamanhos e hashes ficam fixos no código para Linux e Windows, em amd64 e arm64. A assinatura do SHA256SUMS oficial foi conferida com a chave `FBF737ECE9F8AB18604BD2AC93935E02FF3B54FA`, publicada na [página de assinatura do rclone](https://rclone.org/release_signing/). O primeiro comando usa servidores locais. O segundo baixa cerca de 32 MB.
+
+```sh
+go test -count=1 -v ./internal/adapters/rclone
+task test:rclone
+```
+
+| Critério | Evidência local | Limite da prova |
+|---|---|---|
+| CA37.1 | Outro rclone no PATH ignorado e intacto. Retomada após interrupção, pacote adulterado recusado e versão anterior preservada | Configuração externa e consentimento dependem da integração com o cofre e o Drive |
+| RF02.1 | Download oficial executado em Linux amd64. Uso posterior sem rede | Progresso ainda sem CLI ou GUI. Fonte alternativa `downloads.rclone.org` não exercitada |
+
+**Atualizar a versão.** Conferir a assinatura do novo SHA256SUMS, recalcular o hash dos executáveis e trocar versão e valores juntos em `release.go`. Repetir `task test:rclone` nos dois sistemas.
+
+Pendentes na M2B: medição real de disco e Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, cofre e configuração do rclone, integração com M2A e L08.
