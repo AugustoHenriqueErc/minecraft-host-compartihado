@@ -1,6 +1,6 @@
 # Plano de implementação do Minehost
 
-**M2A em andamento.** M1A integrada em `effa8d7` e M1B em `d6d6a9e`. [L07 executada no Fedora](../testes/l07-firebase.md). Ver [preparação](00-preparacao.md). O primeiro teste com servidor real ocorre em M3. A primeira troca completa entre Fedora e Windows ocorre em M4.
+**M2A é a entrega ativa.** A base local da M2B já está na `main`. M1A integrada em `effa8d7` e M1B em `d6d6a9e`. [L07 executada no Fedora](../testes/l07-firebase.md). Ver [preparação](00-preparacao.md). O primeiro teste com servidor real ocorre em M3. A primeira troca completa entre Fedora e Windows ocorre em M4.
 
 ## Sequência e acompanhamento
 
@@ -10,8 +10,8 @@ Seguir de cima para baixo, com uma entrega em desenvolvimento por vez. A coluna 
 |---|---|---|---|---|---|---|
 | [M1A · Reserva exclusiva](01-troca-simulada.md#m1a) | Augusto | Augusto | `feat/reserva` | Integrada | [Aprovado na simulação](../testes/m1-troca-simulada.md) | Não executado |
 | [M1B · Diário e retomada](01-troca-simulada.md#m1b) | Vitor | Augusto | `feat/diario` | Integrada | [Simulação aprovada](../testes/m1-troca-simulada.md#m1b) | Não executado |
-| [M2A · Firebase, identidade e reserva](02-publicacao-remota.md#m2a) | Augusto | Augusto | `feat/firebase` | Em andamento | [L07 aprovada no emulador](../testes/l07-firebase.md). Demais testes pendentes | Não executado |
-| [M2B · Objetos, elegibilidade e publicação](02-publicacao-remota.md#m2b) | Vitor | Vitor | `feat/drive` | Não iniciada | Não executado | Não executado |
+| [M2A · Firebase, identidade e reserva](02-publicacao-remota.md#m2a) | Augusto | Augusto | `feat/firebase-renovacao` | Em andamento | [L07 aprovada no emulador](../testes/l07-firebase.md). Renovação simulada em M2A. Integração pendente | Não executado |
+| [M2B · Objetos, elegibilidade e publicação](02-publicacao-remota.md#m2b) | Vitor | Augusto | `feat/drive` | Em andamento | Testes locais aprovados. Drive e L08 pendentes | Não executado |
 | [M3A · Supervisor, cliente e CLI](03-partida-real.md#m3a) | Augusto | Augusto | `feat/supervisor` | Não iniciada | Não executado | Não executado |
 | [M3B · JVM Worker e servidor real](03-partida-real.md#m3b) | Vitor | Vitor | `feat/jvm-worker` | Não iniciada | Não executado | Não executado |
 | [M4A · Troca e recuperação pela CLI](04-troca-entre-pcs.md#m4a) | Augusto | Augusto | `feat/troca-host` | Não iniciada | Não executado | Não executado |
