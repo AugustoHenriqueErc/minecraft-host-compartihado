@@ -63,25 +63,56 @@ func NewManager(store SecretStore, provider Refresher, now func() time.Time) *Ma
 	return &Manager{store: store, provider: provider, now: now}
 }
 
-// IDToken retorna o token somente para adaptadores remotos do supervisor.
-// Após expiração inesperada, informar o token recusado para compartilhar
-// uma única renovação entre chamadas concorrentes. A operação remota
-// continua dependendo de reconciliação pelo chamador.
-func (m *Manager) IDToken(ctx context.Context, account Account, rejected string) (string, error) {
+func (m *Manager) acquire(ctx context.Context, account Account) (*session, error) {
 	if account.ProjectID == "" || account.UID == "" {
-		return "", ErrAccount
+		return nil, ErrAccount
 	}
 	value, _ := m.sessions.LoadOrStore(account, &session{lock: make(chan struct{}, 1)})
 	s := value.(*session)
 	select {
 	case s.lock <- struct{}{}:
-		defer func() { <-s.lock }()
 	case <-ctx.Done():
-		return "", ctx.Err()
+		return nil, ctx.Err()
 	}
 	if err := ctx.Err(); err != nil {
+		s.release()
+		return nil, err
+	}
+	return s, nil
+}
+
+func (s *session) release() { <-s.lock }
+
+// AcceptLogin recebe apenas o resultado já autenticado pelo adaptador
+// Google/Firebase. O login não concede associação ou papel em grupos.
+func (m *Manager) AcceptLogin(ctx context.Context, tokens Tokens) error {
+	s, err := m.acquire(ctx, tokens.Account)
+	if err != nil {
+		return err
+	}
+	defer s.release()
+	if tokens.IDToken == "" || tokens.RefreshToken == "" || !tokens.ExpiresAt.After(m.now()) {
+		return ErrReauth
+	}
+	if err := m.store.Save(ctx, tokens.Account, tokens.RefreshToken); err != nil {
+		return safeError(ctx, ErrVault)
+	}
+	s.token, s.expires = tokens.IDToken, tokens.ExpiresAt
+	s.pending = ""
+	s.invalid = false
+	return nil
+}
+
+// IDToken retorna o token somente para adaptadores remotos do supervisor.
+// Após expiração inesperada, informar o token recusado para compartilhar
+// uma única renovação entre chamadas concorrentes. A operação remota
+// continua dependendo de reconciliação pelo chamador.
+func (m *Manager) IDToken(ctx context.Context, account Account, rejected string) (string, error) {
+	s, err := m.acquire(ctx, account)
+	if err != nil {
 		return "", err
 	}
+	defer s.release()
 	if s.invalid {
 		return "", ErrReauth
 	}
