@@ -19,15 +19,47 @@
           ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,128}$/)"
         },
         "state": {
-          ".validate": "newData.hasChildren(['schema','generation','phase'])",
+          ".read": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && data.parent().child('ownerUid').val() != null && data.parent().child('ownerUid').val() == root.child('bootstrap/ownerUid').val() && (data.parent().child('ownerUid').val() == auth.uid || data.parent().child('members').child(auth.uid).child('role').val() == 'ADMIN')",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && data.parent().child('ownerUid').val() != null && data.parent().child('ownerUid').val() == root.child('bootstrap/ownerUid').val() && (data.parent().child('ownerUid').val() == auth.uid || data.parent().child('members').child(auth.uid).child('role').val() == 'ADMIN') && data.child('schema').val() == 1 && data.child('phase').val() == 'FREE' && data.child('generation').val() == 0 && !data.child('session').exists() && !data.child('worlds').exists() && newData.exists()",
+          ".validate": "newData.child('schema').val() == 1 && ((!data.exists() && newData.child('phase').val() == 'FREE' && newData.child('generation').val() == 0 && !newData.child('session').exists()) || (data.exists() && newData.child('phase').val() == 'PREPARING' && newData.child('generation').val() == data.child('generation').val() + 1 && newData.child('session').exists()))",
           "schema": {
             ".validate": "newData.val() == 1"
           },
           "generation": {
-            ".validate": "newData.val() == 0"
+            ".validate": "newData.isNumber()"
           },
           "phase": {
-            ".validate": "newData.val() == 'FREE'"
+            ".validate": "newData.isString()"
+          },
+          "session": {
+            ".validate": "newData.hasChildren(['purpose','worldId','name','uid','installationId','sessionId','operationId','startedAt'])",
+            "purpose": {
+              ".validate": "newData.val() == 'CREATE'"
+            },
+            "worldId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().matches(/.*[^ ].*/)"
+            },
+            "uid": {
+              ".validate": "newData.val() == auth.uid"
+            },
+            "installationId": {
+              ".validate": "newData.isString() && newData.val() != '00000000-0000-0000-0000-000000000000' && newData.val().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)"
+            },
+            "sessionId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)"
+            },
+            "operationId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,128}$/)"
+            },
+            "startedAt": {
+              ".validate": "newData.val() == now"
+            },
+            "$other": {
+              ".validate": false
+            }
           },
           "$other": {
             ".validate": false

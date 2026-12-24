@@ -2,7 +2,7 @@
 
 [Plano da M2A](../plano-implementacao/02-publicacao-remota.md#m2a) · [ADR 004](../adr/004-coordenacao-firebase.md)
 
-As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos, os convites e o cadastro de jogadores. Ainda bloqueiam reservas e publicação. Usar no emulador até concluir essas etapas. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
+As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos, os convites, o cadastro de jogadores e a reserva do primeiro mundo. Ainda bloqueiam as fases seguintes, a publicação e a liberação da reserva. Usar no emulador até concluir essas etapas. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
 
 ## Modelo para o console
 
@@ -57,3 +57,15 @@ Executar `task test:bootstrap` com os mesmos pré-requisitos de CA65. O [ensaio 
 Executar `go test -count=1 -run TestPlayer ./internal/adapters/firebase` para os [testes de retomada](../../internal/adapters/firebase/players_test.go) com SQLite temporário e HTTP simulado. Após resposta perdida, reabrir o diário, confirmar a criação sem reenviar e preservar uma edição concorrente.
 
 Ainda faltam CLI, GUI, aplicação da whitelist pelo servidor, invalidação de vínculos e pedidos do jogo, além da execução no Windows.
+
+<a id="primeira-reserva"></a>
+
+## Reserva do primeiro mundo
+
+Usar apenas grupos descartáveis no emulador. Este incremento termina em `PREPARING`. Não publicar as regras em um projeto real.
+
+1. Executar `task test:bootstrap`. O [ensaio de disputa](../../tests/firebase/first_world_test.go) usa um grupo livre por rodada. OWNER e ADMIN leem a geração zero e disputam com o mesmo ETag. Com nomes iguais e depois diferentes, uma escrita recebe HTTP 200 e a outra 412. Conferir o UID, a operação, o nome vencedor, a geração 1 e o horário atribuído pelo servidor.
+2. No mesmo ensaio, verificar a recusa de OPERATOR, identidade adulterada, grupo inexistente, estado ausente, geração incorreta, inclusão prematura de mundos e liberação direta.
+3. Executar `go test -count=1 -run TestFirstWorld ./internal/adapters/firebase`. Os [testes do adaptador](../../internal/adapters/firebase/first_world_test.go) usam HTTP simulado e SQLite temporário. Após perder a confirmação, reabrir o banco e retomar sem uma segunda escrita. Recusar outro grupo na mesma instalação, operação divergente ou retomada sem diário. Após HTTP 412, reler o vencedor.
+
+O diário mantém a operação de inicialização em `RUNNING`, na etapa `RESERVED`. Esse estado local indica que a operação continua em curso. O servidor Java ainda não foi iniciado. A exclusão local foi testada entre criações do primeiro mundo. A integração com as demais modalidades de hospedagem, a geração interrompida, a publicação, a liberação condicional e o Windows permanecem pendentes.
