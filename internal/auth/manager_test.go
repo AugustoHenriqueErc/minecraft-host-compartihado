@@ -125,3 +125,33 @@ func TestAccountIsolation(t *testing.T) {
 		t.Fatal("contas misturadas ou repetição após invalidação")
 	}
 }
+
+func TestLoginAfterRevocation(t *testing.T) {
+	a := Account{"p", "u"}
+	v := &vault{secrets: map[Account]string{a: "antiga"}}
+	now := time.Unix(100, 0)
+	m := NewManager(v, refreshFunc(func(Account, string) (Tokens, error) { return Tokens{}, ErrReauth }), func() time.Time { return now })
+	ctx := t.Context()
+	if _, err := m.IDToken(ctx, a, ""); err != ErrReauth {
+		t.Fatal(err)
+	}
+	next := Tokens{a, "id", "nova", now}
+	if err := m.AcceptLogin(ctx, next); err != ErrReauth {
+		t.Fatal("login vencido")
+	}
+	next.ExpiresAt = now.Add(time.Hour)
+	v.blocked = true
+	if err := m.AcceptLogin(ctx, next); err != ErrVault {
+		t.Fatal(err)
+	}
+	if _, err := m.IDToken(ctx, a, ""); err != ErrReauth {
+		t.Fatal("login ativado sem persistência")
+	}
+	v.blocked = false
+	if err := m.AcceptLogin(ctx, next); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := m.IDToken(ctx, a, ""); err != nil || id != "id" || v.secrets[a] != "nova" {
+		t.Fatal("falha ao reautenticar")
+	}
+}
