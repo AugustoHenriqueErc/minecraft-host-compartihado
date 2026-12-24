@@ -4,7 +4,7 @@
 
 ## L12 — Proposta inicial do canal do cliente
 
-O contrato `minehost.v1` separa o estado da instância local das operações por mundo. O canal do Worker será independente. As chamadas abaixo descrevem o comportamento esperado na integração. A prova atual exercita o fluxo de estado em Go, sem abrir um canal IPC.
+O contrato `minehost.v1` separa o estado da instância local das operações por mundo. O canal do Worker será independente. As chamadas abaixo descrevem o comportamento esperado na integração. A prova atual exercita `GetStatus` e `WatchStatus` pelo canal local. Os demais métodos continuam sem implementação e exigem autenticação antes de responder `Unimplemented`.
 
 | Chamada | Comportamento esperado |
 |---|---|
@@ -59,4 +59,40 @@ npx --yes @bufbuild/buf@1.50.0 lint
 npx --yes @bufbuild/buf@1.50.0 format --diff --exit-code
 ```
 
-A validação do esquema não comprova compatibilidade entre binários. Ainda é preciso gerar os adaptadores, exercitar o transporte autenticado nos dois sistemas, conectar o diário, verificar os códigos e repetir os exemplos com um cliente v1 anterior.
+A validação do esquema não comprova compatibilidade entre binários. Ainda é preciso conectar o diário, verificar os códigos e repetir os exemplos com um cliente v1 anterior.
+
+## Canal local de estado
+
+O [servidor](../../internal/ipc/channel.go) e o [cliente Go](../../internal/client/status.go) recebem o caminho absoluto de um diretório exclusivo sob uma pasta local protegida do usuário, fora dos mundos e backups. O chamador escolhe a pasta pai de confiança. Usar um caminho curto para respeitar o limite do socket Unix. O servidor cria o diretório e recusa um caminho já ocupado. A inicialização publica por renomeação o arquivo temporário de credencial com o UUID da instância e 32 bytes aleatórios. Nunca imprimir, versionar ou anexar esse arquivo. O encerramento normal remove apenas os recursos da instância. Após queda, a validação de arquivos obsoletos ainda depende de RF51 e RF57.
+
+- No Fedora, conferir proprietário, diretório 0700, arquivo e socket 0600. Links no lugar do diretório ou do arquivo são recusados.
+- No Windows, usar volume local fixo ou disco em memória. Verificar a ACL do diretório e do arquivo para o SID atual. O named pipe usa nome local por instância e ACL do usuário. O go-winio rejeita clientes remotos.
+- O gRPC usa apenas o transporte nativo local, sem TLS, porta TCP administrativa ou proxy. O cliente envia a credencial em metadados a cada chamada. A autenticação da instância não substitui a autorização do grupo. O modelo pressupõe que a conta do sistema seja confiável.
+
+### Verificação em cada sistema
+
+Executar `go test -count=1 -v ./internal/ipc ./internal/client` e, quando disponível, `go test -race ./internal/ipc ./internal/client`. Os testes usam diretórios temporários e o transporte real do sistema. `TestStatusAcrossProcesses` abre o cliente em um processo filho da mesma conta. Ele recebe o caminho do diretório e lê a credencial local para consultar e assinar o estado.
+
+1. Confirmar recusa de uma segunda instância no mesmo diretório, encerramento normal e rotação do UUID e do token. Verificar recusa de credencial truncada e permissões abertas.
+2. Consultar e assinar com token atual, ausente, inválido e anterior ao reinício. Esperar `Unauthenticated` nas três recusas. Um comando sem implementação também exige autenticação.
+3. Aplicar eventos contíguos, ultrapassar a capacidade do histórico e exigir estado completo. Fechar e reabrir o cliente após reiniciar o servidor. Confirmar sincronização completa mesmo com o cursor antigo. Cancelar uma assinatura e consultar novamente pela mesma conexão.
+
+Pendentes ensaios com outra conta local, pela LAN e Tailscale, bloqueio dos comandos com efeitos, recuperação após queda e execução nativa no Windows. Não registrar metadados de autenticação durante o diagnóstico.
+
+### Reconexão do cliente
+
+O [monitor](../../internal/client/monitor.go) abre uma nova conexão e relê a credencial a cada tentativa. Ao perder contato, emite uma observação `UNKNOWN` com a última atualização e o horário UTC de recebimento. Sem comunicação anterior, o horário permanece ausente. Na retomada, o estado só fica atual ao alcançar a sequência anunciada pelo supervisor. Isso não concede permissão para alterar uma partida.
+
+A primeira tentativa de reconexão é imediata. Se a falha persistir, o limite de espera começa em 250 ms e dobra até 8 s. A espera varia aleatoriamente entre metade do limite e o limite. Esses valores são escolhas iniciais do cliente, independentes das esperas do diário. Uma recusa de autenticação permite uma releitura imediata da credencial. Outra recusa encerra o acompanhamento com `ErrUnauthorized`. Permissões inseguras ou arquivo inválido interrompem a abertura. Cancelar o contexto encerra também a espera. O monitor nunca inicia o supervisor.
+
+Executar `go test -race -count=10 -run '^TestMonitor' ./internal/client`. Os [testes](../../internal/client/monitor_test.go) encerram e recriam o servidor local de forma controlada, alteram uma credencial de teste e conferem a espera exponencial sem aguardar os intervalos reais. A recuperação de um processo que caiu deixando arquivos antigos permanece pendente.
+
+### Regeneração dos adaptadores
+
+Os arquivos gerados estão no repositório. A compilação Go normal dispensa Buf e npm. Para atualizar o contrato, instalar `google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11` e `google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.0` com `go install` e colocar os dois geradores no PATH. A partir da raiz, executar
+
+```sh
+npx --yes @bufbuild/buf@1.50.0 generate proto --template proto/buf.gen.yaml
+```
+
+Revisar o diff de `internal/adapters/grpc/supervisor/v1` e executar os testes novamente.

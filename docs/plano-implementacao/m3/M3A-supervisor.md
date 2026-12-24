@@ -8,8 +8,8 @@
 
 | Ambiente | Validação |
 |---|---|
-| Fedora · Augusto | Contrato e fluxo de estado validados localmente. IPC pendente |
-| Windows · Vitor | Não executado |
+| Fedora · Augusto | Estado e eventos por gRPC em socket Unix aprovados entre processos da mesma conta. Reconexão após reinício controlado aprovada |
+| Windows · Vitor | Compilação cruzada amd64 aprovada no Fedora. Execução nativa do named pipe pendente |
 
 ## Escopo e tarefas
 
@@ -22,7 +22,9 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
 - [ ] Executar L10 com Augusto e a dupla em dois PCs. Testar acesso pela tailnet do grupo, isolamento da LAN e de outro grupo, perda e retorno da rede.
-- [ ] Implementar canais locais autenticados, identidade da instância, reconexão, retomada de eventos e deduplicação. Manter Rede e Partida independentes no supervisor.
+- [x] Implementar consulta e assinatura do estado por gRPC com token por instância e verificar o socket Unix entre processos da mesma conta.
+- [x] Reconectar o monitor com credencial atual, espera limitada, cancelamento e observação UNKNOWN após perda de contato.
+- [ ] Integrar canais locais ao supervisor, validar recuperação de instância e deduplicar comandos com efeitos. Manter Rede e Partida independentes no supervisor.
 - [ ] Conectar login, cofre, convites por colagem, seleção por ID, perfil padrão e elegibilidade. Expor pelo cliente Go e pela CLI Cobra com ajuda em português e validação antes do envio.
 - [ ] Implementar diagnóstico e logs JSON Lines protegidos. Validar filtros, rotação, leitura após queda e limpeza com duas CLIs abertas. Manter diário e auditoria intactos.
 - [ ] Usar Worker simulado para iniciar, parar, publicar e recuperar o controle. Introduzir task dev, task build e build da CLI sem Wails ou npm.
@@ -33,4 +35,6 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 
 | Entrega | Commit | Sistema e responsável | IDs | Resultado observado | Situação | Evidências e pendências |
 |---|---|---|---|---|---|---|
-| M3A · L12 inicial | Base `9b12e33` + alterações locais | Fedora 45 · Codex | RF44, RF46, RF50, RF51.1 e CA49 parciais | Estado inicial e eventos em sequência, retomada na mesma instância, sincronização após lacuna e troca de instância, cancelamento independente | Aprovado em memória | Buf 1.50.0 build, lint e format. `go fmt ./...`, `task check`, `go test -race ./...`, 20 repetições do pacote supervisor com detector de corrida, `go build ./...` e compilação do teste para Windows amd64 aprovados. Pendentes execução nativa Windows, IPC, integração e L08 de M2B |
+| M3A · L12 inicial | `287612c` | Fedora 45 · Codex | RF44, RF46, RF50, RF51.1 e CA49 parciais | Estado inicial e eventos em sequência, retomada na mesma instância, sincronização após lacuna e troca de instância, cancelamento independente | Aprovado em memória | Buf 1.50.0 build, lint e format. `go fmt ./...`, `task check`, `go test -race ./...`, 20 repetições do pacote supervisor com detector de corrida, `go build ./...` e compilação do teste para Windows amd64 aprovados. Pendentes execução nativa Windows, IPC, integração e L08 de M2B |
+| M3A · IPC de estado | Base `287612c` + alterações locais em `feat/supervisor` | Fedora 45 · Codex | RF44, RF46, RF47, RF50, RF57, CA44–CA46, CA49 e CA56 parciais | Cliente separado consultou e assinou pelo socket Unix. Token atual aceito, ausente, inválido e antigo recusados. Permissões abertas recusadas. Reinício com nova credencial, retomada, sincronização completa e cancelamento aprovados | Aprovado no Fedora para a mesma conta | [Roteiro](../../testes/m3a-supervisor.md). `go mod verify`, `go fmt ./...`, `task check`, `go test -race ./...`, `go build ./...`, compilação cruzada Windows amd64 e vet dos pacotes cliente e IPC aprovados. Pendentes Windows nativo, outra conta, LAN, Tailscale, compatibilidade v1 anterior, reconexão automática, recuperação após queda e ações por grupo |
+| M3A · Reconexão do monitor | Base `287612c` + alterações locais em `feat/supervisor` | Fedora 45 · Codex | RF48, RF50, RF51.2, CA47, CA49 e CA50.1 parciais | RUNNING, UNKNOWN com último estado e horário, STARTING após reinício controlado. Recusa persistente interrompeu as tentativas. Espera exponencial limitada e cancelamento conferidos | Aprovado em socket Unix local | [Testes](../../../internal/client/monitor_test.go) aprovados dez vezes com detector de corrida. `task check`, `go test -race ./...`, compilação Linux e Windows amd64 aprovados. Pendentes Windows nativo, queda inesperada, reconciliação das operações e bloqueio efetivo dos comandos de alteração |
