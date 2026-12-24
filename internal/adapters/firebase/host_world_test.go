@@ -1,7 +1,6 @@
 package firebase
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -16,6 +15,7 @@ import (
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/filesystem"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/ziparchive"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 )
@@ -45,6 +45,15 @@ func publishedFixture() (session.Request, hostState) {
 	return req, hostState{Schema: 1, Phase: session.Free, Generation: 3, Worlds: map[string]hostedWorld{req.WorldID: {Name: req.Name, Head: req.Base, History: map[string]initialRevision{req.Base: entry}}}}
 }
 
+type secondTokens struct{}
+
+func (secondTokens) IDToken(_ context.Context, a auth.Account, _ string) (string, error) {
+	if a.ProjectID != "demo" || a.UID != "second" {
+		return "", auth.ErrAccount
+	}
+	return "second-test", nil
+}
+
 func TestHostReservation(t *testing.T) {
 	ctx := t.Context()
 	dir := t.TempDir()
@@ -52,33 +61,26 @@ func TestHostReservation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reg, _ := NewRegistry("demo", "demo.firebaseio.com", fakeTokens{})
-	req, current := publishedFixture()
-	const content = "mundo do primeiro host"
-	var data bytes.Buffer
-	z := zip.NewWriter(&data)
-	level, err := z.Create("world/level.dat")
+	reg, err := NewRegistry("demo", "demo.firebaseio.com", secondTokens{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = level.Write([]byte(content)); err != nil {
+	root, stored, content := testInitialPublication(t, true)
+	var current hostState
+	if err = json.Unmarshal([]byte(stored), &current); err != nil {
 		t.Fatal(err)
 	}
-	if err = z.Close(); err != nil {
-		t.Fatal(err)
-	}
-	root := t.TempDir()
+	req := creationRequest()
+	req.UID = "second"
+	req.SessionID = "dddd0000-1111-4234-8123-123456789abc"
+	req.InstallationID = "bbbb0000-1111-4234-8123-123456789abc"
+	req.Generation, req.Purpose = current.Generation, session.Host
+	req.Base = current.Worlds[req.WorldID].Head
+	revision := current.Worlds[req.WorldID].History[req.Base]
 	files, err := filesystem.New(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	revision := current.Worlds[req.WorldID].History[req.Base]
-	ref, err := files.Upload(ctx, revision.Object.ID, bytes.NewReader(data.Bytes()), int64(len(content)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	revision.Size, revision.Uncompressed, revision.Digest = ref.Size, ref.UncompressedSize, ref.SHA256
-	current.Worlds[req.WorldID].History[req.Base] = revision
 	writes, checks := 0, 0
 	offline := false
 	reg.http.Transport = transport(func(call *http.Request) (*http.Response, error) {
@@ -116,7 +118,7 @@ func TestHostReservation(t *testing.T) {
 		offline = true
 		return nil, errors.New("resposta perdida")
 	})
-	need := 1_000_000_000 + 2*ref.Size
+	need := 1_000_000_000 + 2*revision.Size
 	if err = db.SetQuota("drive", need, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +127,7 @@ func TestHostReservation(t *testing.T) {
 	}
 	folder := storage.Folder{ProjectID: req.Key.ProjectID, GroupID: req.Key.GroupID, AccountID: "drive", FolderID: "folder"}
 	drive := &hostingDrive{}
-	disk := storage.DiskReading{Volume: "local", Free: 3_500_000_000 + 2*ref.UncompressedSize + ref.Size - 1, ObservedAt: time.Unix(1, 0)}
+	disk := storage.DiskReading{Volume: "local", Free: 3_500_000_000 + 2*revision.Uncompressed + revision.Size - 1, ObservedAt: time.Unix(1, 0)}
 	disks := func() (storage.DiskReading, storage.DiskReading, error) {
 		checks++
 		return disk, disk, nil
@@ -175,6 +177,7 @@ func TestHostReservation(t *testing.T) {
 	h = session.NewHostWorlds(db, reg, session.NewHostingCapacity(folder, drive, db, disks))
 	offline = false
 	other := creationRequest()
+	other.InstallationID = req.InstallationID
 	other.Key.GroupID = "second"
 	if _, err = db.Begin(session.Intent{Kind: session.FirstWorldKind, ID: "other", Lease: session.Lease{Request: other}}); err != session.ErrBusy {
 		t.Fatal("criação concorrente permitida", err)
@@ -199,8 +202,8 @@ func TestHostReservation(t *testing.T) {
 		t.Fatal("reserva divergente", err)
 	}
 	current.Session.StartedAt = json.RawMessage("12345")
-	source := filepath.Join(root, ref.Path)
-	damaged := bytes.Clone(data.Bytes())
+	source := filepath.Join(root, revision.Object.ID+".zip")
+	damaged := bytes.Clone([]byte(content))
 	damaged[0] ^= 1
 	if err = os.WriteFile(source, damaged, 0600); err != nil {
 		t.Fatal(err)
@@ -227,7 +230,7 @@ func TestHostReservation(t *testing.T) {
 		t.Fatal("referência alterada na retomada", err)
 	}
 	current.Worlds[req.WorldID].History[req.Base] = revision
-	if err = os.WriteFile(source, data.Bytes(), 0600); err != nil {
+	if err = os.WriteFile(source, []byte(content), 0600); err != nil {
 		t.Fatal(err)
 	}
 	// Interrompe primeiro antes da renomeação e depois antes da confirmação.
@@ -266,7 +269,7 @@ func TestHostReservation(t *testing.T) {
 	defer db.Close()
 	h = session.NewHostWorlds(db, reg, session.NewHostingCapacity(folder, drive, db, disks))
 	d.Extract = ziparchive.ExtractOpen
-	disk.Free = 2_000_000_000 + ref.Size
+	disk.Free = 2_000_000_000 + revision.Size
 	before, err := os.Stat(target)
 	if err != nil {
 		t.Fatal(err)
@@ -279,11 +282,11 @@ func TestHostReservation(t *testing.T) {
 		t.Fatal("pasta substituída", err)
 	}
 	got, err := os.ReadFile(filepath.Join(target, d.LevelPath))
-	if err != nil || string(got) != content {
+	if err != nil || string(got) != levelContent {
 		t.Fatal(string(got), err)
 	}
 	op, err := db.Get("host")
-	if err != nil || op.Step != "STAGED" || op.Download == nil || op.Download.Object.SHA256 != ref.SHA256 || writes != 1 {
+	if err != nil || op.Step != "STAGED" || op.Download == nil || op.Download.Object.SHA256 != revision.Digest || writes != 1 {
 		t.Fatal(op, err)
 	}
 

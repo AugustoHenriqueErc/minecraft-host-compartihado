@@ -1,6 +1,8 @@
 package firebase
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -23,6 +25,7 @@ type initialFiles struct {
 	free    int64
 	uploads int
 	corrupt bool
+	revoked bool
 }
 
 func (s *initialFiles) DriveSpace(context.Context) (storage.DriveReading, error) {
@@ -35,6 +38,9 @@ func (s *initialFiles) Upload(ctx context.Context, id string, source io.Reader, 
 }
 
 func (s *initialFiles) Complete(ctx context.Context, ref storage.ObjectReference) (storage.ObjectReference, error) {
+	if s.revoked {
+		return ref, storage.ErrPermission
+	}
 	got, err := s.Store.Complete(ctx, ref)
 	got.FileID = "fixture"
 	if s.corrupt {
@@ -48,14 +54,17 @@ func TestInitialPublication(t *testing.T) {
 	t.Run("substituir incompleto", func(t *testing.T) { testInitialPublication(t, true) })
 }
 
-func testInitialPublication(t *testing.T, partial bool) {
+const levelContent = "mundo do primeiro host"
+
+func testInitialPublication(t *testing.T, partial bool) (root, stored, content string) {
 	ctx := t.Context()
 	dir := t.TempDir()
 	db, err := sqlite.Open(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := filesystem.New(t.TempDir())
+	root = t.TempDir()
+	files, err := filesystem.New(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +74,7 @@ func testInitialPublication(t *testing.T, partial bool) {
 		t.Fatal(err)
 	}
 	request := creationRequest()
-	stored := initialState
+	stored = initialState
 	version := 0
 	history := "null"
 	const path = "/groups/first/state"
@@ -126,10 +135,22 @@ func testInitialPublication(t *testing.T, partial bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const content = "captura de teste"
+	var data bytes.Buffer
+	z := zip.NewWriter(&data)
+	level, err := z.Create("world/level.dat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = level.Write([]byte(levelContent)); err != nil {
+		t.Fatal(err)
+	}
+	if err = z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	content = data.String()
 	intent := session.Intent{ID: "publication", FirstID: "start", Kind: session.FirstPublishKind, Lease: lease,
 		Revision: session.Revision{ID: rev, ObjectID: "cb473024-54ec-4912-a117-a31ae9a1c709", SessionID: lease.SessionID},
-		Size:     int64(len(content)), Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(content))), ProfileHash: strings.Repeat("b", 64), UncompressedSize: 42}
+		Size:     int64(len(content)), Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(content))), ProfileHash: strings.Repeat("b", 64), UncompressedSize: int64(len(levelContent))}
 	pub := session.NewInitialPublisher(db, r, objects, "drive", time.Now)
 	if err = pub.ConfirmStopped(intent); err != nil {
 		t.Fatal(err)
@@ -167,6 +188,14 @@ func testInitialPublication(t *testing.T, partial bool) {
 	if pending, err := db.PendingReservations("drive"); err != nil || len(pending) != 1 || pending[0].Bytes != intent.Size {
 		t.Fatal(pending, err)
 	}
+	objects.revoked = true
+	if err = pub.Resume(ctx, intent.ID, strings.NewReader(content)); !errors.Is(err, storage.ErrPermission) || objects.uploads != 1 || version != 2 || history != "null" {
+		t.Fatal("efeito após revogação", err)
+	}
+	if pending, err := db.PendingReservations("drive"); err != nil || len(pending) != 1 {
+		t.Fatal("reserva perdida", pending, err)
+	}
+	objects.revoked = false
 	objects.corrupt = false
 	var source io.Reader
 	wantPending, wantUploads := 0, 1
@@ -223,4 +252,5 @@ func testInitialPublication(t *testing.T, partial bool) {
 	if err != nil || len(ids) != 0 || version != 3 || objects.uploads != wantUploads {
 		t.Fatal("efeito duplicado ou diário pendente", ids, err)
 	}
+	return root, stored, content
 }
