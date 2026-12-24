@@ -12,9 +12,9 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"runtime"
 	"strings"
 
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/filesystem"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 )
 
@@ -71,7 +71,7 @@ func Extract(ctx context.Context, source, target string, c storage.ArchiveCheck)
 		return err
 	}
 	// O conteúdo já está ativo. Uma falha aqui não pode removê-lo.
-	return syncDir(filepath.Dir(target))
+	return filesystem.SyncDir(filepath.Dir(target))
 }
 
 func absent(target string) error {
@@ -180,7 +180,7 @@ func write(ctx context.Context, temp string, files []*zip.File) error {
 		if err != nil || !d.IsDir() {
 			return err
 		}
-		return syncDir(p)
+		return filesystem.SyncDir(p)
 	})
 }
 
@@ -209,19 +209,6 @@ func writeFile(ctx context.Context, root *os.Root, f *zip.File) (err error) {
 		return fmt.Errorf("%w: tamanho divergente em %q", storage.ErrInvalidArchive, f.Name)
 	}
 	return out.Sync()
-}
-
-// syncDir confirma as entradas da pasta. O Windows não oferece essa operação
-// para um handle de leitura, então lá vale apenas a gravação de cada arquivo.
-func syncDir(dir string) error {
-	if runtime.GOOS == "windows" {
-		return nil
-	}
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	return errors.Join(d.Sync(), d.Close())
 }
 
 type reader struct {

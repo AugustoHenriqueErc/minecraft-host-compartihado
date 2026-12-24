@@ -83,17 +83,8 @@ func (s *Store) Upload(ctx context.Context, src io.Reader, uncompressed int64) (
 	if err = os.Rename(name, target); err != nil {
 		return storage.ObjectReference{}, err
 	}
-	dir, err := os.Open(s.root)
-	if err != nil {
+	if err = SyncDir(s.root); err != nil {
 		return storage.ObjectReference{}, err
-	}
-	err = dir.Sync()
-	closeErr := dir.Close()
-	if err != nil {
-		return storage.ObjectReference{}, err
-	}
-	if closeErr != nil {
-		return storage.ObjectReference{}, closeErr
 	}
 	return s.Complete(ctx, ref)
 }

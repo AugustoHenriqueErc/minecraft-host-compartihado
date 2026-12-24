@@ -8,8 +8,8 @@ Seguir de cima para baixo, com uma entrega em desenvolvimento por vez. A coluna 
 
 | Entrega | Inicial | Atual | Branch | Estado | Fedora · Augusto | Windows · Vitor |
 |---|---|---|---|---|---|---|
-| [M1A · Reserva exclusiva](01-troca-simulada.md#m1a) | Augusto | Augusto | `feat/reserva` | Integrada | [Aprovado na simulação](../testes/m1-troca-simulada.md) | Não executado |
-| [M1B · Diário e retomada](01-troca-simulada.md#m1b) | Vitor | Augusto | `feat/diario` | Integrada | [Simulação aprovada](../testes/m1-troca-simulada.md#m1b) | Não executado |
+| [M1A · Reserva exclusiva](01-troca-simulada.md#m1a) | Augusto | Augusto | `feat/reserva` | Integrada | [Aprovado na simulação](../testes/m1-troca-simulada.md) | Testes locais aprovados. Roteiro completo pendente |
+| [M1B · Diário e retomada](01-troca-simulada.md#m1b) | Vitor | Augusto | `feat/diario` | Integrada | [Simulação aprovada](../testes/m1-troca-simulada.md#m1b) | Testes locais aprovados. Roteiro completo pendente |
 | [M2A · Firebase, identidade e reserva](02-publicacao-remota.md#m2a) | Augusto | Augusto | `feat/firebase-convites` | Em andamento | [L07 aprovada no emulador](../testes/l07-firebase.md). Login, renovação e cofre aprovados em simulação. [Grupos e convites aprovados no emulador](../testes/m2a-bootstrap.md#convites) | Não executado |
 | [M2B · Objetos, elegibilidade e publicação](02-publicacao-remota.md#m2b) | Vitor | Augusto | `feat/drive` | Em andamento | Testes locais aprovados. [Capacidade, reservas de bytes e extração segura](../testes/m2-publicacao-remota.md) testadas em Linux. Drive e L08 pendentes | Não executado |
 | [M3A · Supervisor, cliente e CLI](03-partida-real.md#m3a) | Augusto | Augusto | `feat/supervisor` | Não iniciada | Não executado | Não executado |
