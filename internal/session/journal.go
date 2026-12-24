@@ -41,6 +41,9 @@ type Intent struct {
 	Revision            Revision
 	Digest              string
 	Size                int64
+	FirstID             string `json:",omitempty"`
+	ProfileHash         string `json:",omitempty"`
+	UncompressedSize    int64  `json:",omitempty"`
 }
 
 // Operation preserva intenção e evidências entre inicializações.
@@ -59,7 +62,10 @@ type Progress struct {
 	// ObjectID substitui o objeto da intenção após um envio incompleto.
 	ObjectID string `json:",omitempty"`
 	// Discarded preserva os objetos abandonados, que ainda podem ocupar cota.
-	Discarded []string `json:",omitempty"`
+	Discarded    []string `json:",omitempty"`
+	ReservedAtMS int64    `json:",omitempty"`
+	FileID       string   `json:",omitempty"`
+	PublishedAt  string   `json:",omitempty"`
 }
 
 // Publication devolve a intenção com o objeto em uso. A intenção gravada, a

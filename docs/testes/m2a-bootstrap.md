@@ -2,7 +2,7 @@
 
 [Plano da M2A](../plano-implementacao/m2/M2A-firebase.md) · [ADR 004](../adr/004-coordenacao-firebase.md)
 
-As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos, os convites, o cadastro de jogadores e a reserva do primeiro mundo. Ainda bloqueiam as fases seguintes, a publicação e a liberação da reserva. Usar no emulador até concluir essas etapas. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
+As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos, os convites, o cadastro de jogadores, a reserva e a publicação do primeiro mundo. Usar apenas no emulador. A hospedagem de mundos existentes continua bloqueada. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
 
 ## Modelo para o console
 
@@ -62,10 +62,23 @@ Ainda faltam CLI, GUI, aplicação da whitelist pelo servidor, invalidação de 
 
 ## Reserva do primeiro mundo
 
-Usar apenas grupos descartáveis no emulador. Este incremento termina em `PREPARING`. Não publicar as regras em um projeto real.
+Usar apenas grupos descartáveis no emulador. O ensaio de reserva chega a `PREPARING` antes dos passos de publicação. Não publicar as regras em um projeto real.
 
 1. Executar `task test:bootstrap`. O [ensaio de disputa](../../tests/firebase/first_world_test.go) usa um grupo livre por rodada. OWNER e ADMIN leem a geração zero e disputam com o mesmo ETag. Com nomes iguais e depois diferentes, uma escrita recebe HTTP 200 e a outra 412. Conferir o UID, a operação, o nome vencedor, a geração 1 e o horário atribuído pelo servidor.
 2. No mesmo ensaio, verificar a recusa de OPERATOR, identidade adulterada, grupo inexistente, estado ausente, geração incorreta, inclusão prematura de mundos e liberação direta.
 3. Executar `go test -count=1 -run TestFirstWorld ./internal/adapters/firebase`. Os [testes do adaptador](../../internal/adapters/firebase/first_world_test.go) usam HTTP simulado e SQLite temporário. Após perder a confirmação, reabrir o banco e retomar sem uma segunda escrita. Recusar outro grupo na mesma instalação, operação divergente ou retomada sem diário. Após HTTP 412, reler o vencedor.
 
-O diário mantém a operação de inicialização em `RUNNING`, na etapa `RESERVED`. Esse estado local indica que a operação continua em curso. O servidor Java ainda não foi iniciado. A exclusão local foi testada entre criações do primeiro mundo. A integração com as demais modalidades de hospedagem, a geração interrompida, a publicação, a liberação condicional e o Windows permanecem pendentes.
+O diário mantém a operação de inicialização em `RUNNING`, na etapa `RESERVED`. Esse estado local indica que a operação continua em curso. O servidor Java ainda não foi iniciado. A exclusão local foi testada entre criações do primeiro mundo. A integração com as demais modalidades de hospedagem, a geração interrompida e o Windows permanecem pendentes.
+
+<a id="publicacao-inicial"></a>
+
+## Publicação da primeira revisão
+
+O supervisor deve confirmar a parada segura antes de chamar `ConfirmStopped`. O teste simula essa confirmação e usa uma captura fictícia. O registro da publicação e a associação com a operação de criação ocorrem na mesma transação SQLite. A instalação permanece ocupada até a confirmação da revisão.
+
+1. Executar `task test:bootstrap`. Após cada disputa, o [ensaio de publicação](../../tests/firebase/first_publication_test.go) avança o vencedor para `UPLOADING` com geração 2. O Firebase recusa mudanças na instalação, outro autor, sessão divergente, referência incompleta, revisão adicional e liberação sem histórico.
+2. Na cópia de teste, simular a invalidação da reserva durante o envio. Conferir a rejeição de uma publicação antiga tanto com ETag desatualizado como por escrita direta. A recuperação administrativa completa continua pendente.
+3. No grupo original, conferir a gravação condicional única de `FREE`, geração 3, sem sessão, com um mundo, um `head` e uma revisão. Tentar repetir o PUT antigo e excluir a revisão. Ambas as escritas devem falhar.
+4. Executar `go test -count=1 -run TestInitialPublication ./internal/adapters/firebase`. A [simulação local](../../internal/adapters/firebase/first_publication_test.go) usa SQLite, arquivos temporários, HTTP simulado e ID de arquivo fictício. Interromper as respostas na transição e na publicação. Uma releitura com SHA-256 divergente bloqueia o avanço. Depois da confirmação remota, reabrir o banco, rejeitar o ID de arquivo divergente e concluir as duas operações ao encontrar a referência original. Verificar uma transferência e nenhuma pendência.
+
+O Firebase valida a estrutura e a autoridade da escrita. A releitura dos bytes cabe ao cliente. Estes ensaios não acessam o Drive nem iniciam o Java. Permanecem pendentes L08, a validação integrada com o supervisor e a execução nativa no Windows.

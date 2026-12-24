@@ -77,7 +77,11 @@ func (f *FirstWorlds) Reserve(ctx context.Context, id string, r Request) (Lease,
 			return Lease{}, ErrDenied
 		}
 		return Lease{}, ErrBusy
-	case Pending, Reconciling, Executing:
+	case Executing:
+		if op.Step != "RESERVED" {
+			return Lease{}, ErrTransition
+		}
+	case Pending, Reconciling:
 	default:
 		return Lease{}, ErrTransition
 	}
@@ -113,6 +117,7 @@ func (f *FirstWorlds) Reserve(ctx context.Context, id string, r Request) (Lease,
 	}
 	if op.Status == Reconciling {
 		op.Status, op.Step = Executing, "RESERVED"
+		op.ReservedAtMS = state.Lease.StartedAt.UnixMilli()
 		if _, err = f.journal.Save(op); err != nil {
 			return Lease{}, err
 		}

@@ -1,0 +1,166 @@
+package firebase
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/filesystem"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
+)
+
+type initialFiles struct {
+	*filesystem.Store
+	uploads int
+	corrupt bool
+}
+
+func (s *initialFiles) Upload(ctx context.Context, id string, source io.Reader, n int64) (storage.ObjectReference, error) {
+	s.uploads++
+	return s.Store.Upload(ctx, id, source, n)
+}
+
+func (s *initialFiles) Complete(ctx context.Context, ref storage.ObjectReference) (storage.ObjectReference, error) {
+	got, err := s.Store.Complete(ctx, ref)
+	got.FileID = "fixture"
+	if s.corrupt {
+		got.SHA256 = strings.Repeat("0", 64)
+	}
+	return got, err
+}
+
+func TestInitialPublication(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	db, err := sqlite.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := filesystem.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	objects := &initialFiles{Store: files, corrupt: true}
+	r, err := NewRegistry("demo", "demo.firebaseio.com", fakeTokens{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := creationRequest()
+	stored := initialState
+	version := 0
+	history := "null"
+	const path = "/groups/first/state"
+	const rev = "019b5124-7890-7c12-9123-abcdef123456"
+	r.http.Transport = transport(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Path == path+"/worlds/"+request.WorldID+"/history/"+rev+".json" && req.Method == "GET" {
+			return reply(200, history), nil
+		}
+		if req.URL.Path != path+".json" {
+			t.Fatal("caminho divergente")
+		}
+		tag := fmt.Sprintf("etag%d", version)
+		if req.Method == "GET" {
+			res := reply(200, stored)
+			res.Header.Set("ETag", tag)
+			return res, nil
+		}
+		if req.Method != "PUT" || req.Header.Get("If-Match") != tag {
+			t.Fatal("escrita sem versão atual")
+		}
+		var value map[string]any
+		if json.NewDecoder(req.Body).Decode(&value) != nil {
+			t.Fatal("JSON inválido")
+		}
+		version++
+		if value["generation"] != float64(version) {
+			t.Fatal("geração incorreta")
+		}
+		switch version {
+		case 1:
+			value["session"].(map[string]any)["startedAt"] = 15000
+		case 2:
+			if value["phase"] != "UPLOADING" {
+				t.Fatal("fase incorreta")
+			}
+		case 3:
+			op, err := db.Get("publication")
+			if err != nil || op.Result != "VERIFIED" || op.FileID != "fixture" || objects.corrupt {
+				t.Fatal("objeto sem verificação")
+			}
+			world := value["worlds"].(map[string]any)[request.WorldID].(map[string]any)
+			if value["phase"] != "FREE" || value["session"] != nil || world["head"] != rev {
+				t.Fatal("publicação parcial")
+			}
+			entry, _ := json.Marshal(world["history"].(map[string]any)[rev])
+			history = string(entry)
+		default:
+			t.Fatal("escrita duplicada")
+		}
+		b, _ := json.Marshal(value)
+		stored = string(b)
+		if version >= 2 {
+			return nil, errors.New("resposta perdida")
+		}
+		return reply(200, stored), nil
+	})
+	lease, err := session.NewFirstWorlds(db, r).Reserve(ctx, "start", request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const content = "captura de teste"
+	intent := session.Intent{ID: "publication", FirstID: "start", Kind: session.FirstPublishKind, Lease: lease,
+		Revision: session.Revision{ID: rev, ObjectID: "cb473024-54ec-4912-a117-a31ae9a1c709", SessionID: lease.SessionID},
+		Size:     int64(len(content)), Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(content))), ProfileHash: strings.Repeat("b", 64), UncompressedSize: 42}
+	pub := session.NewInitialPublisher(db, r, objects, time.Now)
+	if err = pub.ConfirmStopped(intent); err != nil {
+		t.Fatal(err)
+	}
+	other := intent
+	other.ID = "other"
+	if err = pub.ConfirmStopped(other); err != session.ErrExists {
+		t.Fatal("segunda publicação aceita", err)
+	}
+	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrUncertain || version != 2 {
+		t.Fatal("transição não preservada", err)
+	}
+	if err = pub.Resume(ctx, intent.ID, strings.NewReader(content)); err != storage.ErrChanged || version != 2 {
+		t.Fatal("objeto divergente aceito", err)
+	}
+	objects.corrupt = false
+	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrUncertain || version != 3 {
+		t.Fatal("resposta incerta não preservada", err)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	db, err = sqlite.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	pub = session.NewInitialPublisher(db, r, objects, time.Now)
+	original := history
+	history = strings.Replace(history, "fixture", "different", 1)
+	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrStale {
+		t.Fatal("histórico divergente aceito", err)
+	}
+	history = original
+	for range 2 {
+		if err = pub.Resume(ctx, intent.ID, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids, err := db.PendingIDs()
+	if err != nil || len(ids) != 0 || version != 3 || objects.uploads != 1 {
+		t.Fatal("efeito duplicado ou diário pendente", ids, err)
+	}
+}

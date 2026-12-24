@@ -4,11 +4,11 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Augusto
 
-**Branch** `feat/firebase-reserva` · **Depende de** [M1B](../m1/M1B-diario.md)
+**Branch** `feat/firebase-publicacao-inicial` · **Depende de** [M1B](../m1/M1B-diario.md)
 
 | Ambiente | Validação |
 |---|---|
-| Fedora · Augusto | [L07 aprovada no emulador](../../testes/l07-firebase.md). Login, renovação e cofre aprovados em simulação. [Grupos, convites e jogadores aprovados no emulador](../../testes/m2a-bootstrap.md#jogadores). [Primeira reserva testada](../../testes/m2a-bootstrap.md#primeira-reserva) |
+| Fedora · Augusto | [L07 aprovada no emulador](../../testes/l07-firebase.md). Login, renovação e cofre aprovados em simulação. [Grupos, convites e jogadores aprovados no emulador](../../testes/m2a-bootstrap.md#jogadores). [Primeira reserva testada](../../testes/m2a-bootstrap.md#primeira-reserva). [Publicação inicial](../../testes/m2a-bootstrap.md#publicacao-inicial) |
 | Windows · Vitor | Não executado |
 
 ## Histórico de branches
@@ -40,7 +40,8 @@ Autenticação com cofre, criação do grupo, emissão e aceite explícito de co
 - [ ] Verificar o instante exato do vencimento e provedor diferente.
 - [x] Implementar [cadastro separado de jogadores por UUID](../../testes/m2a-bootstrap.md#jogadores) e testar permissões no emulador.
 - [x] Disputar a [primeira reserva](../../testes/m2a-bootstrap.md#primeira-reserva) no Firebase e reconciliar a confirmação perdida com o diário em simulação.
-- [ ] Concluir a substituição do coordenador simulado. Testar criação do primeiro mundo, reserva, histórico e atualização condicional da revisão com armazenamento simulado. Exercitar escritas diretas proibidas.
+- [x] Testar a [publicação inicial](../../testes/m2a-bootstrap.md#publicacao-inicial) com armazenamento simulado, histórico e liberação atômica após verificação. Recusar escritas diretas inválidas.
+- [ ] Concluir a substituição do coordenador simulado para mundos existentes, revisões posteriores e demais transições. Testar geração interrompida, cancelamento e recuperação.
 
 **Condição de conclusão** — Somente o vencedor autorizado publica. A confirmação perdida não duplica o histórico. Acesso de outro grupo e elevação indevida de papel são recusados.
 
@@ -56,3 +57,4 @@ Autenticação com cofre, criação do grupo, emissão e aceite explícito de co
 | M2A · Convites | Base `64c2830` + alterações locais | Fedora 45 · Codex | RF60, RF64, CA59, CA67, CA68 parciais | Um aceite vencedor, papéis e prazos protegidos, recuperação após resposta perdida | Aprovado nos cenários executados | [Limites do ensaio](../../testes/m2a-bootstrap.md#convites), `task test:bootstrap`, `task test:firebase` (L07 aprovado), `go fmt ./...`, `task check`, `go test -race ./...`, `go build ./...` e compilação cruzada dos pacotes alterados para Windows amd64. Execução no Windows pendente |
 | M2A · Jogadores | Base `4583ab9` + alterações locais | Fedora 45 · Codex | RF61 e CA64 parciais | Cadastro e remoção separados dos papéis, OPERATOR bloqueado para escrita e versão antiga recusada | Aprovado no emulador e em simulação | [Roteiro e pendências](../../testes/m2a-bootstrap.md#jogadores), `task test:bootstrap`, `go fmt ./...`, `task check`, `go test -race -count=1 ./...`, `go build ./...` e compilação cruzada de group, firebase e sqlite para Windows amd64. Execução no Windows pendente |
 | M2A · Primeira reserva | Base `6348e03` + alterações locais | Fedora 45 · Codex | RF03, CA65.1 e CA65.2 parciais | Um vencedor por disputa e retomada simulada após reabrir o SQLite | Aprovado nos cenários executados | [Roteiro e limites](../../testes/m2a-bootstrap.md#primeira-reserva), `task test:bootstrap`, `go fmt ./...`, `task check`, `go test -race -count=1 ./...`, `go build ./...` e compilação cruzada para Windows amd64. Execução no Windows pendente |
+| M2A · Publicação inicial | Base `6347d32` + alterações locais | Fedora 45 · Codex | RF03, RF10, CA05, CA21.2 e CA65.2 parciais | Revisão e liberação atômicas, publicação antiga recusada e uma transferência após respostas perdidas | Aprovado no emulador e em simulação local | [Roteiro e limites](../../testes/m2a-bootstrap.md#publicacao-inicial), `task test:bootstrap`, `go fmt ./...`, `task check`, `go test -race -count=1 ./...`, `go build ./...` e compilação cruzada para Windows amd64. Drive, Java e execução no Windows pendentes |
