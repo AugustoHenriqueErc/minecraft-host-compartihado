@@ -52,6 +52,10 @@ tasks:
     cmds:
       - npx --yes firebase-tools@14.27.0 emulators:exec --config firebase/m2a/firebase.json --project demo-minehost --only auth,database "go test -count=1 -tags=firebase,bootstrap -run ^TestBootstrap -v ./tests/firebase"
   test:rclone:
-    desc: Baixa e confere o rclone oficial em pasta temporária, sem conta Google
+    desc: Confere o rclone oficial e a configuração criptografada, sem conta Google
     cmds:
-      - go test -count=1 -tags=rclone -run ^TestOfficialDownload$ -v ./internal/adapters/rclone
+      - go test -count=1 -tags=rclone -run ^TestOfficial -v ./internal/adapters/rclone
+  test:vault:
+    desc: Grava, lê e remove uma senha fictícia no cofre da conta do sistema
+    cmds:
+      - go test -count=1 -tags=vault -run ^TestNativeVault$ -v ./internal/adapters/keyring

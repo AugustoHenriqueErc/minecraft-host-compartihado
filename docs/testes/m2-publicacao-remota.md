@@ -82,4 +82,23 @@ task test:rclone
 
 **Atualizar a versão.** Conferir a assinatura do novo SHA256SUMS, recalcular o hash dos executáveis e trocar versão e valores juntos em `release.go`. Repetir `task test:rclone` nos dois sistemas.
 
-Pendentes na M2B: medição real de disco e Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, cofre e configuração do rclone, integração com M2A e L08.
+## M2B — Configuração criptografada do rclone
+
+Cada instalação tem uma senha aleatória de 256 bits no cofre do sistema e um arquivo de configuração exclusivo. O Minehost cria o arquivo já criptografado, no formato do rclone. Sem isso, o rclone ignoraria a senha e gravaria as autorizações em texto puro. Uma configuração sem criptografia é recusada a cada comando.
+
+```sh
+go test -count=1 -v ./internal/adapters/rclone ./internal/adapters/keyring
+task test:rclone
+task test:vault
+```
+
+| Critério | Evidência local | Limite da prova |
+|---|---|---|
+| CA54 | Credencial fictícia gravada pelo rclone oficial permanece criptografada e fora das mensagens de erro. Variáveis `RCLONE_*` externas ignoradas | Verificação de logs, backups e ambiente do Java depende do supervisor |
+| CA55 | Cofre bloqueado, senha ausente ou trocada preservam o arquivo e não geram outra senha. Uso normal após o desbloqueio | Partida, expiração do Google e reenvio pendentes |
+
+**Entrega da senha.** O rclone recebe a senha pelo ambiente do próprio processo, legível apenas pela mesma conta do sistema. Argumentos e arquivos não a contêm. O Java não herda esse valor. Passar o `client_secret` do Google por argumento o exporia. Definir outro canal na autorização do Drive.
+
+**Senha perdida.** O arquivo não pode ser recuperado. Preservá-lo, orientar o desbloqueio do cofre e, se confirmada a perda, pedir nova autorização do Google. Os arquivos no Drive não dependem dessa senha.
+
+Pendentes na M2B: medição real de disco e Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, autorização do Google no rclone, integração com M2A e L08.
