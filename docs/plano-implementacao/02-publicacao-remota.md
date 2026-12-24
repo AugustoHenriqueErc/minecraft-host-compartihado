@@ -8,7 +8,7 @@ Antes de M2A, Vitor define a referência do objeto verificado com tamanho e hash
 
 ## M2A — Firebase, identidade e reserva
 
-**Responsável inicial** Augusto · **Branch** `feat/firebase` · **Depende de** M1B
+**Responsável inicial** Augusto · **Branch** `feat/firebase` · **Continuação** `feat/firebase-renovacao` · **Depende de** M1B
 
 Autenticação com cofre, criação do grupo, emissão e aceite explícito de convite como OPERATOR, cadastro separado de jogadores por OWNER ou ADMIN e regras de reserva e publicação. Testar permissões e disputa no emulador com armazenamento simulado.
 
@@ -17,6 +17,7 @@ Autenticação com cofre, criação do grupo, emissão e aceite explícito de co
 - [Riscos](../riscos-seguranca.md) — SEC02, SEC10, SEC11
 
 - [x] Executar [L07 no emulador](../testes/l07-firebase.md) antes de depender das regras. Criar `task test:firebase`, repetir a disputa de M1 e tentar publicar após invalidação da sessão.
+- [x] Simular retomada e renovação sob demanda por projeto e UID com rotação no cofre (RF56, RF65 e RF66, parciais).
 - [ ] Implementar login Google, cofre, renovação e isolamento por projeto e grupo. Testar bootstrap protegido e criação atômica do grupo com OWNER e estado inicial.
 - [ ] Emitir e aceitar convite explícito como OPERATOR. Testar e-mail divergente, validade, reutilização e cadastro separado de jogadores por UUID.
 - [ ] Substituir o coordenador simulado. Testar criação do primeiro mundo, reserva, histórico e atualização condicional da revisão com armazenamento simulado. Exercitar escritas diretas proibidas.
@@ -27,7 +28,7 @@ Autenticação com cofre, criação do grupo, emissão e aceite explícito de co
 
 ## M2B — Objetos, elegibilidade e publicação
 
-**Responsável inicial** Vitor · **Branch** `feat/drive` · **Depende de** M2A
+**Responsável inicial** Vitor · **Atual** Augusto · **Branch** `feat/drive` · **Depende de** M2A
 
 Download e verificação do rclone privado, integração com o cofre de M2A, acesso à pasta, cotas, espaço, integridade e retomada. Integrar com M2A e publicar a referência somente após verificar o objeto. Proteger a última cópia válida.
 
@@ -35,6 +36,7 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 - [Critérios sob responsabilidade da entrega](../entregas-mvp.md) — CA03, CA04, CA11, CA15, CA23.2, CA24.1, CA30, CA31, CA32, CA33, CA37.1, CA54, CA55, CA77, CA79, CA79.1
 - [Riscos](../riscos-seguranca.md) — SEC08, SEC10, SEC12
 
+- [x] Implementar e testar o adaptador local de objetos, a verificação de integridade e os limites iniciais de capacidade.
 - [ ] Preparar rclone privado verificado e integrar o cofre. Validar acesso à pasta de cada conta separadamente do aceite no Firebase. Criar task test:drive para recursos autorizados.
 - [ ] Executar L08 com Augusto em arquivos descartáveis. Interromper o Drive antes do envio completo e o Firebase após a gravação. Registrar a referência e o histórico antes e depois da retomada.
 - [ ] Implementar cálculo de espaço, cota pessoal, reservas de bytes e verificação da cópia por releitura, tamanho e SHA-256. Separar revisão lógica e objeto físico.
@@ -54,4 +56,5 @@ Adicionar uma linha por execução e sistema. Atualizar o [acompanhamento geral]
 | Entrega | Commit | Sistema e responsável | IDs | Resultado observado | Situação | Evidências e pendências |
 |---|---|---|---|---|---|---|
 | M2A · L07 | Base `d6d6a9e` + alterações locais | Fedora 45 · Codex | CA02, CA05, CA07, CA65–CA65.2 (parcial) | 100 disputas com um vencedor, 50 invalidações e 50 respostas ignoradas | Aprovado no emulador | [Evidências e limites](../testes/l07-firebase.md). Integração com o diário, modelo completo e Windows pendentes |
-| M2B | — | — | — | — | Não executado | — |
+| M2A · Renovação | Base `6e17277` + alterações locais | Fedora 45 · Codex | CA69 e CA69.1 (parciais) | 32 chamadas por rodada, expiração próxima e inesperada, reinício simulado, rotação com falha de gravação, isolamento e invalidação | Aprovado na simulação | [Testes](../../internal/auth/manager_test.go), `go fmt ./...`, `task check` (vet e testes), `go test -race ./...` e `go build ./...`. Pendentes login, cofre real, renovação periódica, grupos, supervisor, interfaces e Windows |
+| M2B · Base local | `21b4a16` e `2cf1f92` integrados em `a45e4fb` e `6e17277` | Fedora 45 · Codex sobre `6e17277` com alterações locais da M2A | CA31 parcial | Leitura, corrupção, cancelamento, isolamento de caminhos, limites de capacidade e autorização de exclusão | Aprovado localmente | [Testes do adaptador](../../internal/adapters/filesystem/object_test.go) em `task check` e `go test -race ./...`. Drive, L08, publicação remota e execução no Windows pendentes |
