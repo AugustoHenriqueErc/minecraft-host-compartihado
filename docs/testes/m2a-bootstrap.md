@@ -2,7 +2,7 @@
 
 [Plano da M2A](../plano-implementacao/02-publicacao-remota.md#m2a) · [ADR 004](../adr/004-coordenacao-firebase.md)
 
-As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos e os convites. Ainda bloqueiam o cadastro de jogadores, reservas e publicação. Usar no emulador até concluir essas etapas. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
+As [regras da M2A](../../firebase/m2a/database.rules.json) cobrem o cadastro protegido, a criação de grupos, os convites e o cadastro de jogadores. Ainda bloqueiam reservas e publicação. Usar no emulador até concluir essas etapas. As regras limitadas de [L07](l07-firebase.md) continuam separadas.
 
 ## Modelo para o console
 
@@ -42,3 +42,18 @@ O [ensaio de convites](../../tests/firebase/invitations_test.go) roda junto com 
 Executar `go test -count=1 -run TestInvitationJournal ./internal/adapters/firebase` para [simular respostas perdidas](../../internal/adapters/firebase/invitations_test.go) nas três operações com SQLite temporário. Cada operação deve produzir uma única escrita. O diário preserva o identificador e o resumo do destino sem guardar o e-mail em texto puro.
 
 Ainda faltam o fluxo pela CLI e GUI, a validação com outro provedor e a execução no Windows.
+
+<a id="jogadores"></a>
+
+## Cadastro de jogadores por grupo
+
+Executar `task test:bootstrap` com os mesmos pré-requisitos de CA65. O [ensaio de RF61 e CA64](../../tests/firebase/players_test.go) usa identidades fictícias e simula um OPERATOR hospedando. O arranjo privilegiado prepara o ADMIN, o OPERATOR e o estado de partida. A remoção de membro também é simulada.
+
+- O UUID canônico em minúsculas identifica o registro em `groups/{groupId}/players/{uuid}`. O nome de perfil para exibição aceita de 1 a 16 letras ASCII, dígitos ou sublinhados. Cada alteração exige outro `operationId`.
+- OWNER e ADMIN podem cadastrar, renomear e remover. OPERATOR pode consultar a lista para hospedagem. Uma escrita direta ou conjunta pelo OPERATOR deve falhar.
+- Cadastrar o mesmo UUID em dois grupos. Remover um jogador preserva os papéis e o cadastro no outro grupo. Remover um membro preserva o jogador e encerra o acesso daquele membro à lista.
+- O cliente confere a operação da versão selecionada e usa o ETag da leitura para gravar. Uma remoção com ETag antigo deve falhar com HTTP 412.
+
+Executar `go test -count=1 -run TestPlayer ./internal/adapters/firebase` para os [testes de retomada](../../internal/adapters/firebase/players_test.go) com SQLite temporário e HTTP simulado. Após resposta perdida, reabrir o diário, confirmar a criação sem reenviar e preservar uma edição concorrente.
+
+Ainda faltam CLI, GUI, aplicação da whitelist pelo servidor, invalidação de vínculos e pedidos do jogo, além da execução no Windows.

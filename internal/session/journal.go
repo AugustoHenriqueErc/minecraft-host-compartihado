@@ -25,6 +25,9 @@ const (
 func (s Status) Terminal() bool { return s == Completed || s == Cancelled || s == Failed }
 
 const (
+	RegisterPlayer    = "REGISTER_PLAYER"
+	RenamePlayer      = "RENAME_PLAYER"
+	RemovePlayer      = "REMOVE_PLAYER"
 	CreateGroup       = "CREATE_GROUP"
 	IssueInvitation   = "ISSUE_INVITATION"
 	AcceptInvitation  = "ACCEPT_INVITATION"
