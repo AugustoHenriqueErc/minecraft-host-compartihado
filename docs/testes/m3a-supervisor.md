@@ -96,3 +96,11 @@ npx --yes @bufbuild/buf@1.50.0 generate proto --template proto/buf.gen.yaml
 ```
 
 Revisar o diff de `internal/adapters/grpc/supervisor/v1` e executar os testes novamente.
+
+## Supervisor de desenvolvimento em primeiro plano
+
+Executar `task build:supervisor`. No Fedora, escolher uma pasta de teste nova dentro do diretório de execução privado do usuário, por exemplo `./bin/minehost-supervisor -dir "$XDG_RUNTIME_DIR/minehost-dev"` com `XDG_RUNTIME_DIR` definido. No Windows, usar `.\bin\minehost-supervisor.exe -dir "$env:LOCALAPPDATA\MinehostDev"` com o perfil local disponível. Escolher sempre caminho absoluto e curto, fora de backups e de mundos reais. O diário fica na pasta indicada e a credencial temporária em `run/`. O diretório de execução do Fedora pode desaparecer ao encerrar a sessão. Este modo serve somente para desenvolvimento.
+
+Aguardar o diagnóstico no terminal. A ausência de Rede e Partida integradas mantém `DEGRADED`. Se o diário tiver operações pendentes, esperar `RECOVERING` sem execução automática, alteração de reserva ou partida Java. Repetir o comando em outro terminal com o mesmo diretório e conferir a recusa. Encerrar o primeiro processo com Ctrl+C e confirmar que o diário permanece e o canal foi removido. Após queda inesperada, não apagar arquivos remanescentes sem confirmar a situação da instância e da partida.
+
+Executar `go test -race ./cmd/minehost-supervisor` para conferir a consulta autenticada, recusa de outra instância antes de abrir o banco e preservação de uma pendência após reinício. O modo em primeiro plano dura até o sinal de encerramento. O ciclo automático de RF17 ainda depende dos serviços.

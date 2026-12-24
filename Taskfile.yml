@@ -5,13 +5,17 @@ tasks:
     cmds:
       - go mod download
       - go mod verify
+  build:supervisor:
+    desc: Compila o supervisor local sem frontend
+    cmds:
+      - go build -o ./bin/ ./cmd/minehost-supervisor
   fmt:
     cmds:
       - go fmt ./...
   lint:
     cmds:
       - |
-        files=$(gofmt -l internal tests) || exit 1
+        files=$(gofmt -l cmd internal tests) || exit 1
         if [ -n "$files" ]; then
           echo "Execute task fmt para formatar os arquivos"
           echo "$files"

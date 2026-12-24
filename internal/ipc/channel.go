@@ -31,9 +31,27 @@ type Server struct {
 	Events    *supervisor.StatusStream
 	server    *grpc.Server
 	dir       string
-	done      chan error
+	done      chan struct{}
+	serveErr  error
 	closeOnce sync.Once
 	closeErr  error
+}
+
+// Done sinaliza que o canal encerrou. Close recolhe o resultado e limpa a instância.
+func (s *Server) Done() <-chan struct{} { return s.done }
+
+// EnsurePrivateDir cria ou valida a pasta local da instalação antes de abrir o diário.
+func EnsurePrivateDir(dir string) error {
+	if !localPath(dir) {
+		return ErrUnsafe
+	}
+	if err := makePrivateDir(dir); err != nil && !errors.Is(err, os.ErrExist) {
+		return err
+	}
+	if !private(dir, true) {
+		return ErrUnsafe
+	}
+	return nil
 }
 
 // Listen exige um caminho novo sob o diretório de execução privado do usuário.
@@ -83,15 +101,16 @@ func Listen(dir string, capacity int) (*Server, error) {
 	}
 	srv := authenticatedServer(secret[:])
 	v1.RegisterSupervisorServiceServer(srv, &service{events: events})
-	s := &Server{Events: events, server: srv, dir: dir, done: make(chan error, 1)}
-	go func() { s.done <- srv.Serve(listener) }()
+	s := &Server{Events: events, server: srv, dir: dir, done: make(chan struct{})}
+	go func() { s.serveErr = srv.Serve(listener); close(s.done) }()
 	return s, nil
 }
 
 func (s *Server) Close() error {
 	s.closeOnce.Do(func() {
 		s.server.Stop()
-		err := <-s.done
+		<-s.done
+		err := s.serveErr
 		if errors.Is(err, grpc.ErrServerStopped) {
 			err = nil
 		}
