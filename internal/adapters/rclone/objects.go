@@ -179,8 +179,11 @@ func (o *Objects) match(ctx context.Context, ref storage.ObjectReference) (entry
 	if err != nil {
 		return entry{}, err
 	}
-	if e.Size != ref.Size || (ref.FileID != "" && ref.FileID != e.ID) {
+	if ref.FileID != "" && ref.FileID != e.ID {
 		return entry{}, storage.ErrChanged
+	}
+	if e.Size != ref.Size {
+		return entry{}, storage.ErrContentMismatch
 	}
 	return e, nil
 }
@@ -200,7 +203,7 @@ func (o *Objects) fetch(ctx context.Context, ref storage.ObjectReference, w io.W
 	case err != nil:
 		return ref, unconfirmed(err)
 	case out.left != 0 || fmt.Sprintf("%x", out.hash.Sum(nil)) != ref.SHA256:
-		return ref, storage.ErrChanged
+		return ref, storage.ErrContentMismatch
 	}
 	ref.FileID = e.ID
 	return ref, nil

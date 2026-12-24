@@ -90,10 +90,10 @@ func TestCompleteDetectsTamperAndDeleteRechecks(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(root, ref.ObjectID+".zip"), []byte("tampered"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.Complete(context.Background(), ref); err != storage.ErrChanged {
+	if _, err = s.Complete(context.Background(), ref); !errors.Is(err, storage.ErrChanged) {
 		t.Fatal(err)
 	}
-	if err = s.Delete(context.Background(), ref); err != storage.ErrChanged {
+	if err = s.Delete(context.Background(), ref); !errors.Is(err, storage.ErrChanged) {
 		t.Fatal(err)
 	}
 }
@@ -110,7 +110,7 @@ func TestObjectReferenceCannotEscapeRoot(t *testing.T) {
 	tests := []storage.ObjectReference{ref}
 	tests[0].ObjectID = "../escape"
 	for _, bad := range tests {
-		if _, err = s.Complete(context.Background(), bad); err != storage.ErrChanged {
+		if _, err = s.Complete(context.Background(), bad); !errors.Is(err, storage.ErrChanged) {
 			t.Fatal(err)
 		}
 	}
@@ -203,7 +203,7 @@ func TestUploadKeepsChosenID(t *testing.T) {
 		}
 	}
 	for _, id := range []string{"", "../escape", strings.ToUpper(newID()), uuid.NewSHA1(uuid.Nil, nil).String()} {
-		if _, err = s.Upload(context.Background(), id, strings.NewReader("x"), 1); err != storage.ErrChanged {
+		if _, err = s.Upload(context.Background(), id, strings.NewReader("x"), 1); !errors.Is(err, storage.ErrChanged) {
 			t.Fatal(id, err)
 		}
 	}

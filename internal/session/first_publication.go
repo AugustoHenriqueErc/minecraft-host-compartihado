@@ -90,7 +90,7 @@ func (p *InitialPublisher) Resume(ctx context.Context, id string, source io.Read
 	if err != nil {
 		return err
 	}
-	if !op.ValidInitialPublication() {
+	if !op.ValidInitialPublication() || !op.Publication().ValidInitialPublication() {
 		return ErrInvalid
 	}
 	if op.Status == Completed {
@@ -158,12 +158,22 @@ func (o Operation) matchesFirst(s ReservationState) bool {
 }
 
 func (p *InitialPublisher) verify(ctx context.Context, op Operation, source io.Reader) (Operation, error) {
-	ref := storage.ObjectReference{ObjectID: op.Revision.ObjectID, Path: op.InitialPath(), Size: op.Size, UncompressedSize: op.UncompressedSize, SHA256: op.Digest, FileID: op.FileID}
+	current := op.Publication()
+	ref := storage.ObjectReference{ObjectID: current.Revision.ObjectID, Path: current.InitialPath(), Size: op.Size, UncompressedSize: op.UncompressedSize, SHA256: op.Digest, FileID: op.FileID}
+	actual, err := p.objects.Complete(ctx, ref)
+	// Só substituir conteúdo divergente após tentativa de envio e antes de publicar.
+	replace := errors.Is(err, storage.ErrContentMismatch) && op.Step == "UPLOAD" && source != nil
+	if replace {
+		if err = op.ReplaceObject(uuid.NewString()); err != nil {
+			return op, err
+		}
+		current = op.Publication()
+		ref.ObjectID, ref.Path = current.Revision.ObjectID, current.InitialPath()
+	}
 	reservation := storage.Reservation{AccountID: p.account,
 		ProjectID: op.Lease.Key.ProjectID, GroupID: op.Lease.Key.GroupID, WorldID: op.Lease.WorldID,
 		ObjectID: ref.ObjectID, OperationID: op.ID, Bytes: op.Size}
-	actual, err := p.objects.Complete(ctx, ref)
-	if errors.Is(err, storage.ErrMissing) && op.Step != "PUBLISH" && source != nil {
+	if replace || (errors.Is(err, storage.ErrMissing) && op.Step != "PUBLISH" && source != nil) {
 		op.Status, op.Step = Executing, "UPLOAD"
 		op, err = p.journal.Save(op)
 		if err != nil {
