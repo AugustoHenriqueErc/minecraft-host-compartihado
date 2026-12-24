@@ -102,7 +102,7 @@ func (s *Store) migrate(schema string) error {
 
 // migrations aplica o índice N para passar da versão N para N+1.
 // Não alterar uma migração já publicada.
-var migrations = []string{schemaV1, schemaV2}
+var migrations = []string{schemaV1, schemaV2, schemaV3}
 
 const schemaV1 = `
 CREATE TABLE operations(id TEXT PRIMARY KEY, intent BLOB NOT NULL, progress BLOB NOT NULL, version INTEGER NOT NULL);
@@ -117,3 +117,11 @@ CREATE TABLE account_quotas(account TEXT PRIMARY KEY, quota INTEGER NOT NULL CHE
 CREATE TABLE group_quotas(account TEXT NOT NULL REFERENCES account_quotas(account), project TEXT NOT NULL, group_id TEXT NOT NULL, quota INTEGER NOT NULL CHECK(quota>=0), PRIMARY KEY(account,project,group_id));
 CREATE TABLE storage_objects(account TEXT NOT NULL REFERENCES account_quotas(account), object_id TEXT NOT NULL, project TEXT NOT NULL, group_id TEXT NOT NULL, world TEXT NOT NULL, operation_id TEXT NOT NULL REFERENCES operations(id), bytes INTEGER NOT NULL CHECK(bytes>0), status TEXT NOT NULL CHECK(status IN ('RESERVED','STORED','RELEASED')), stored_at INTEGER, PRIMARY KEY(account,object_id));
 PRAGMA user_version=2;`
+
+const schemaV3 = `
+CREATE TABLE folder_probes(
+ project TEXT NOT NULL, group_id TEXT NOT NULL, account TEXT NOT NULL, folder TEXT NOT NULL,
+ object_id TEXT NOT NULL UNIQUE, marker TEXT NOT NULL,
+ PRIMARY KEY(project,group_id,account,folder)
+);
+PRAGMA user_version=3;`

@@ -202,7 +202,7 @@ func TestMigrateV1PreservesJournal(t *testing.T) {
 		t.Fatal(got, err)
 	}
 	ok(t, s.SetQuota("drive", 1, 0))
-	_, err = s.db.Exec("PRAGMA user_version=3")
+	_, err = s.db.Exec("PRAGMA user_version=4")
 	ok(t, err)
 	ok(t, s.Close())
 	if s, err = Open(dir); err == nil {

@@ -3,38 +3,65 @@ package rclone
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
-	"github.com/google/uuid"
 )
 
 var ErrDriveFolder = errors.New("configure a pasta do grupo no Meu Drive, sem Drive compartilhado institucional")
 
-// ProbeFolder testa a raiz do remoto da conta. O chamador registra antes um
-// UUID exclusivo para a prova. Uma falha não comprova acesso somente de leitura.
-func (o *Objects) ProbeFolder(ctx context.Context, folderID, probeID string) error {
-	if !storage.ValidObjectID(probeID) {
-		return storage.ErrChanged
-	}
-	if folderID == "" || folderID == "root" || folderID == "appDataFolder" {
+type ProbeJournal interface {
+	BeginProbe(storage.Folder) (storage.Probe, bool, error)
+	FinishProbe(storage.Folder, storage.Probe) error
+}
+
+// ProbeFolder exige uma execução por vez na instalação. Recuperar uma prova
+// anterior só confirma a limpeza, nunca a permissão atual de escrita.
+func (o *Objects) ProbeFolder(ctx context.Context, f storage.Folder, journal ProbeJournal) error {
+	if f.FolderID == "" || f.FolderID == "root" || f.FolderID == "appDataFolder" {
 		return ErrDriveFolder
 	}
-	if err := o.checkFolder(ctx, folderID); err != nil {
+	if err := o.checkFolder(ctx, f.FolderID); err != nil {
 		return err
 	}
-
+	p, fresh, err := journal.BeginProbe(f)
+	if err != nil {
+		return err
+	}
+	if !storage.ValidObjectID(p.ObjectID) || !storage.ValidObjectID(p.Marker) || p.Marker == p.ObjectID {
+		return storage.ErrChanged
+	}
 	root := Objects{client: o.client, remote: o.remote}
-	marker := uuid.NewString()
-	ref, err := root.Upload(ctx, probeID, strings.NewReader(marker), int64(len(marker)))
+	size := int64(len(p.Marker))
+	var ref storage.ObjectReference
+	if fresh {
+		ref, err = root.Upload(ctx, p.ObjectID, strings.NewReader(p.Marker), size)
+	} else {
+		path, _ := root.path(p.ObjectID)
+		ref, err = root.Complete(ctx, storage.ObjectReference{ObjectID: p.ObjectID, Path: path, Size: size, UncompressedSize: size, SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(p.Marker)))})
+		if errors.Is(err, storage.ErrMissing) {
+			return errors.Join(storage.ErrUnconfirmed, journal.FinishProbe(f, p))
+		}
+	}
 	if err != nil {
 		return err
 	}
 	if ref.FileID == "" {
 		return storage.ErrUnconfirmed
 	}
-	return root.Delete(ctx, ref)
+	if err = root.Delete(ctx, ref); err != nil {
+		return err
+	}
+	if err = journal.FinishProbe(f, p); err != nil {
+		return err
+	}
+	if !fresh {
+		return storage.ErrUnconfirmed
+	}
+	return nil
 }
 
 // A saída contém credenciais. Ler só o remoto escolhido e descartar os bytes
