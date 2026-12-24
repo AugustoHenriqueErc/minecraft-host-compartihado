@@ -138,7 +138,7 @@ task test:rclone
 
 **Diferenças do Drive a verificar no L08.** Nomes repetidos na mesma pasta, tratados como divergência. ID físico preenchido e mantido. Exclusão sem passar pela lixeira. Arquivo parcial invisível ou ausente após interrupção. Classificação de falta de cota, acesso negado e falha de rede, hoje reunidas em resultado não confirmado.
 
-Ainda faltam a medição real do Drive, a reconciliação com objetos enviados por outros PCs, a autorização do Google no rclone e o L08.
+O ensaio local não cobre autorização OAuth, cota real nem reconciliação com objetos enviados por outros PCs.
 
 ## M2B — Transferências entre contas autorizadas
 
@@ -187,6 +187,18 @@ Executar `go test -count=1 -run 'TestInitialPublication|TestHostReservation' ./i
 2. Recuperar o acesso e corrigir o saldo. Confirmar um novo objeto com a mesma revisão, perder a resposta da publicação e reabrir o diário. Exigir uma única publicação e preservar o objeto incompleto.
 3. Entregar o estado produzido ao segundo host com outro UID, instalação, sessão e banco. Recusar saldo insuficiente e arquivo adulterado. Após restaurar os bytes de teste, conferir a extração e a ativação local mesmo após reabrir o segundo diário.
 
-### L08 ainda pendente
+### L08 — Primeira publicação com interrupções
+
+O [ensaio](../../tests/firebase/l08_test.go) usa Auth e Realtime Database locais do projeto fictício `demo-minehost`, regras de M2A e um diário SQLite temporário. Usa a reserva e o publicador do Minehost, com elegibilidade inicial simulada. Não iniciar em paralelo com outro emulador nas mesmas portas.
+
+- Para repetir sem Google, usar `task test:l08:local`. O armazenamento é temporário e o ID físico é simulado.
+- Para usar o Drive, preparar as sete variáveis com `task setup:drive`. Somente após autorizar o corte e a exclusão definitiva da amostra em pasta descartável, definir `MINEHOST_TEST_DRIVE=CONFIRMO_PASTA_DESCARTAVEL` e `MINEHOST_TEST_L08=CONFIRMO_CORTE_E_LIMPEZA` apenas para `task test:l08`. O ensaio registra UUIDs aleatórios, tamanho e SHA-256. Conferir esses identificadores em caso de falha antes de repetir. Cada execução usa outro mundo e o diário temporário não sobrevive ao término do teste.
+
+1. Enviar um ZIP com 16 MiB de dados fictícios sem compressão. Após 12 MiB na entrada, injetar uma falha de leitura que cancela o processo de envio. A quantidade lida não mede os bytes recebidos pelo Drive. Conferir a sessão em `UPLOADING`, a reserva de bytes e a ausência de mundo publicado.
+2. Reabrir o SQLite e retomar. Se o objeto estiver ausente, reutilizar o UUID. Se estiver incompleto, exigir outro UUID com a mesma revisão e manter a reserva do parcial. O ensaio não exclui objetos parciais.
+3. Descartar a resposta HTTP de sucesso do emulador após a gravação da publicação. Exigir `FREE`, uma revisão no histórico, nenhum checkpoint e diário ainda pendente de confirmação.
+4. Reabrir o diário e retomar duas vezes sem fornecer os bytes. Exigir a mesma ETag, nenhuma nova escrita ou envio, e operações concluídas. Conferir o tamanho e o SHA-256 pela segunda conta antes de excluir apenas a amostra verificada. Podem restar diretórios vazios.
+
+### Cobertura pendente de L08
 
 Com a dupla e recursos descartáveis autorizados, repetir os cortes separadamente no Drive antes do fim do envio e no Firebase após a gravação. Registrar antes e depois de cada retomada a fase, a reserva, a revisão base, o objeto, o tamanho, o hash, o head e as contagens de histórico e checkpoints. Usar identificadores fictícios nas evidências. Exigir que a última cópia válida permaneça disponível, que um envio parcial receba outro objeto e que a confirmação perdida não gere outro envio ou registro. A prova local da primeira revisão não cobre uma revisão anterior real nem checkpoints remotos.

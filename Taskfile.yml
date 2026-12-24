@@ -69,3 +69,11 @@ tasks:
     desc: Testa leitura e escrita entre duas contas em uma pasta descartável autorizada
     cmds:
       - go test -count=1 -tags=drive -run ^TestAuthorizedDrive$ -v ./internal/adapters/rclone
+  test:l08:
+    desc: Interrompe uma amostra no Drive autorizado e simula perda da resposta do emulador Firebase
+    cmds:
+      - npx --yes firebase-tools@14.27.0 emulators:exec --config firebase/m2a/firebase.json --project demo-minehost --only auth,database "go test -count=1 -tags=firebase,bootstrap,drive -run ^TestL08Drive$ -v ./tests/firebase"
+  test:l08:local:
+    desc: Testa a retomada da primeira publicação com armazenamento temporário e Firebase local
+    cmds:
+      - npx --yes firebase-tools@14.27.0 emulators:exec --config firebase/m2a/firebase.json --project demo-minehost --only auth,database "go test -count=1 -tags=firebase,bootstrap -run ^TestL08Local$ -v ./tests/firebase"
