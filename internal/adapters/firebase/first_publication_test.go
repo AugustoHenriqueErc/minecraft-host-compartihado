@@ -122,7 +122,7 @@ func testInitialPublication(t *testing.T, partial bool) {
 		}
 		return reply(200, stored), nil
 	})
-	lease, err := session.NewFirstWorlds(db, r).Reserve(ctx, "start", request)
+	lease, err := session.NewFirstWorlds(db, r, eligibleCreation{}).Reserve(ctx, "start", request)
 	if err != nil {
 		t.Fatal(err)
 	}
