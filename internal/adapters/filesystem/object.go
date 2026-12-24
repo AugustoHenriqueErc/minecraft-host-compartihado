@@ -15,6 +15,8 @@ import (
 	"github.com/google/uuid"
 )
 
+var _ storage.ObjectStore = (*Store)(nil)
+
 // Store limita todos os caminhos à raiz do armazenamento de teste.
 type Store struct{ root string }
 
@@ -32,7 +34,8 @@ func New(root string) (*Store, error) {
 
 func (s *Store) path(objectID string) (string, error) {
 	id, err := uuid.Parse(objectID)
-	if err != nil || id.Version() != 7 {
+	// Exigir a forma canônica impede dois nomes para o mesmo objeto.
+	if err != nil || id.String() != objectID || (id.Version() != 4 && id.Version() != 7) {
 		return "", storage.ErrChanged
 	}
 	p := filepath.Join(s.root, id.String()+".zip")
@@ -44,13 +47,16 @@ func (s *Store) path(objectID string) (string, error) {
 }
 
 // Upload escreve com nome temporário e deixa o objeto incompleto invisível.
-func (s *Store) Upload(ctx context.Context, src io.Reader, uncompressed int64) (storage.ObjectReference, error) {
+// O chamador escolhe e registra objectID antes de iniciar o envio.
+func (s *Store) Upload(ctx context.Context, objectID string, src io.Reader, uncompressed int64) (storage.ObjectReference, error) {
 	if uncompressed <= 0 {
 		return storage.ObjectReference{}, storage.ErrChanged
 	}
-	id := uuid.Must(uuid.NewV7()).String()
-	target, err := s.path(id)
+	target, err := s.path(objectID)
 	if err != nil {
+		return storage.ObjectReference{}, err
+	}
+	if err = absent(target); err != nil {
 		return storage.ObjectReference{}, err
 	}
 	tmp, err := os.CreateTemp(s.root, ".upload-*.part")
@@ -76,9 +82,14 @@ func (s *Store) Upload(ctx context.Context, src io.Reader, uncompressed int64) (
 	if err = tmp.Close(); err != nil {
 		return storage.ObjectReference{}, err
 	}
-	ref := storage.ObjectReference{ObjectID: id, Path: filepath.Base(target), Size: written, UncompressedSize: uncompressed, SHA256: fmt.Sprintf("%x", h.Sum(nil))}
+	ref := storage.ObjectReference{ObjectID: objectID, Path: filepath.Base(target), Size: written, UncompressedSize: uncompressed, SHA256: fmt.Sprintf("%x", h.Sum(nil))}
 	if !ref.Valid() {
 		return storage.ObjectReference{}, storage.ErrChanged
+	}
+	// O diário reserva o ID para uma operação por vez. Esta conferência detecta
+	// uma repetição indevida antes que a renomeação substitua o objeto.
+	if err = absent(target); err != nil {
+		return storage.ObjectReference{}, err
 	}
 	if err = os.Rename(name, target); err != nil {
 		return storage.ObjectReference{}, err
@@ -87,6 +98,17 @@ func (s *Store) Upload(ctx context.Context, src io.Reader, uncompressed int64) (
 		return storage.ObjectReference{}, err
 	}
 	return s.Complete(ctx, ref)
+}
+
+func absent(target string) error {
+	_, err := os.Lstat(target)
+	if err == nil {
+		return storage.ErrObjectExists
+	}
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return err
 }
 
 type readerWithContext struct {

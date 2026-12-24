@@ -10,6 +10,7 @@ import (
 
 var (
 	ErrMissing           = errors.New("objeto remoto inexistente")
+	ErrObjectExists      = errors.New("objeto já existe e não pode ser sobrescrito")
 	ErrIncomplete        = errors.New("envio incompleto")
 	ErrChanged           = errors.New("objeto não corresponde ao digest esperado")
 	ErrProtected         = errors.New("objeto ainda está protegido")
@@ -30,14 +31,17 @@ type ObjectReference struct {
 	SHA256           string `json:"sha256"`
 }
 
-// Valid comprova a integridade do identificador e tamanho do conteúdo.
+// Valid confere a forma da referência. O ZIP pode superar o conteúdo original,
+// pois regiões do Minecraft já são comprimidas e o formato acrescenta cabeçalhos.
 func (r ObjectReference) Valid() bool {
-	return r.ObjectID != "" && r.Path != "" && r.Size > 0 && r.UncompressedSize >= r.Size && digestPattern.MatchString(r.SHA256)
+	return r.ObjectID != "" && r.Path != "" && r.Size > 0 && r.UncompressedSize > 0 && digestPattern.MatchString(r.SHA256)
 }
 
 // ObjectStore exige que Complete só retorne depois de reler tamanho e hash.
+// Upload recebe o objectID já registrado no diário, para que uma queda durante
+// o envio não deixe um objeto sem vínculo. Nunca sobrescreve um objeto existente.
 type ObjectStore interface {
-	Upload(context.Context, io.Reader, string) (ObjectReference, error)
+	Upload(ctx context.Context, objectID string, src io.Reader, uncompressed int64) (ObjectReference, error)
 	Complete(context.Context, ObjectReference) (ObjectReference, error)
 	Read(context.Context, ObjectReference) (io.ReadCloser, error)
 	Delete(context.Context, ObjectReference) error

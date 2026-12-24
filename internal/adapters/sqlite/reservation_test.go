@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -197,7 +198,7 @@ func TestMigrateV1PreservesJournal(t *testing.T) {
 	ok(t, db.Close())
 
 	s := openTest(t, dir)
-	if got, err := s.Get("start"); err != nil || got != want {
+	if got, err := s.Get("start"); err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatal(got, err)
 	}
 	ok(t, s.SetQuota("drive", 1, 0))

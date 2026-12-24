@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"testing"
 	"time"
@@ -64,7 +65,7 @@ func TestCA48RequestReplay(t *testing.T) {
 	s = openTest(t, dir)
 	i.ID = "other"
 	replay, err := s.Begin(i)
-	if err != nil || replay != saved {
+	if err != nil || !reflect.DeepEqual(replay, saved) {
 		t.Fatal(replay, err)
 	}
 	replay.Status = session.Executing
@@ -217,7 +218,7 @@ func TestCA483Cancellation(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, err := s.Get(o.ID)
-		if err != nil || got.Progress != winner.Progress {
+		if err != nil || !reflect.DeepEqual(got.Progress, winner.Progress) {
 			t.Fatal(got, err)
 		}
 		loser.Version = got.Version

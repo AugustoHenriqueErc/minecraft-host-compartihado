@@ -50,4 +50,20 @@ go test -count=1 -v ./internal/adapters/ziparchive
 
 **Regras para a integração.** Passar em `Required` o caminho de `level.dat` conforme a estrutura da captura, ainda a definir em M3B. Trocar a pasta extraída com o mundo ativo somente com registro no diário (CA14). Após uma queda, pastas `.extract-*` podem ser descartadas quando nenhuma extração estiver em curso. A extração aceita arquivos extras, sem permissão de execução. A lista de conteúdo permitido da RNF01 e a identidade do mundo da RF06 continuam pendentes.
 
+## M2B — Identidade do objeto e reenvio
+
+O chamador escolhe o `objectId` e o registra no diário antes do envio. `Upload` recebe esse ID e recusa sobrescrever um objeto existente. A publicação consulta se o objeto está ausente, incompleto ou verificado antes de reenviar.
+
+```sh
+go test -count=1 -v ./internal/adapters/filesystem ./tests/integration
+```
+
+| Critério | Evidência local | Limite da prova |
+|---|---|---|
+| CA23.2 | Envio interrompido no meio, troca do objeto, reabertura do banco e resposta perdida. Uma única revisão aponta para o objeto verificado | Coordenador em memória e arquivos locais. Migração entre titulares pendente |
+| CA04 | Falha durante o envio preserva a revisão anterior e bloqueia o outro host até a publicação | Corte de rede real no L08 |
+| RF73 | ZIP de dados já comprimidos, maior que o conteúdo original, aceito | Tamanho extraído ainda não consta da intenção de publicação |
+
+**Regras para a integração.** Informar ausência somente com confirmação do Drive. Falha de rede ou de acesso deve voltar como erro, sem trocar o objeto. Reservar bytes para o objeto substituto e manter a reserva do descartado até confirmar que ele não ocupa espaço.
+
 Pendentes na M2B: medição real de disco e Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, rclone, cofre do rclone, integração com M2A e L08.

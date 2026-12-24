@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,26 +12,28 @@ import (
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/testkit/coordinator"
+	"github.com/google/uuid"
 )
 
 type files struct {
 	local, remote string
 	failure       error
+	partial       bool
 	uploads       int
 }
 
-func (f *files) Verified(i session.Intent) (bool, error) {
+func (f *files) Inspect(i session.Intent) (session.ObjectState, error) {
 	b, err := os.ReadFile(filepath.Join(f.remote, i.Revision.ObjectID))
 	if os.IsNotExist(err) {
-		return false, nil
+		return session.ObjectMissing, nil
 	}
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	if int64(len(b)) != i.Size || fmt.Sprintf("%x", sha256.Sum256(b)) != i.Digest {
-		return false, session.ErrInvalid
+		return session.ObjectIncomplete, nil
 	}
-	return true, nil
+	return session.ObjectVerified, nil
 }
 func (f *files) Upload(i session.Intent) error {
 	if f.failure != nil {
@@ -41,7 +44,14 @@ func (f *files) Upload(i session.Intent) error {
 		return err
 	}
 	f.uploads++
-	return os.WriteFile(filepath.Join(f.remote, i.Revision.ObjectID), b, 0600)
+	target := filepath.Join(f.remote, i.Revision.ObjectID)
+	if _, err = os.Stat(target); err == nil {
+		return session.ErrExists
+	}
+	if f.partial {
+		return errors.Join(os.WriteFile(target, b[:len(b)/2], 0600), session.ErrOffline)
+	}
+	return os.WriteFile(target, b, 0600)
 }
 func (f *files) Isolate(i session.Intent) error {
 	src := filepath.Join(f.local, i.ID)
@@ -73,6 +83,8 @@ func (c *remote) Lookup(k session.Key, w, r string) (session.Revision, bool, err
 	return c.Memory.Lookup(k, w, r)
 }
 
+const firstObject = "cb473024-54ec-4912-a117-a31ae9a1c709"
+
 type scenario struct {
 	a, b   *sqlite.Store
 	server minecraft
@@ -80,6 +92,7 @@ type scenario struct {
 	f      *files
 	now    time.Time
 	pub    session.Intent
+	ids    []string
 }
 
 func db(t *testing.T, dir string) *sqlite.Store {
@@ -124,7 +137,7 @@ func scenarioA(t *testing.T) *scenario {
 	stop = save(t, x.a, stop)
 	l = advance(t, x.c, l, session.Countdown, session.Stopping, session.Uploading)
 	data := []byte("mundo descartável")
-	x.pub = session.Intent{ID: "pub", Kind: "PUBLISH", Lease: l, Size: int64(len(data)), Digest: fmt.Sprintf("%x", sha256.Sum256(data)), Revision: session.Revision{ID: "second", ObjectID: "zip2", Parent: l.Base, SessionID: l.SessionID}}
+	x.pub = session.Intent{ID: "pub", Kind: "PUBLISH", Lease: l, Size: int64(len(data)), Digest: fmt.Sprintf("%x", sha256.Sum256(data)), Revision: session.Revision{ID: "second", ObjectID: firstObject, Parent: l.Base, SessionID: l.SessionID}}
 	check(t, os.WriteFile(filepath.Join(dir, "pub"), data, 0600))
 	invalid := x.pub
 	invalid.ID = "checkpoint1"
@@ -148,8 +161,14 @@ func (x *scenario) restart(t *testing.T) {
 }
 
 func (x *scenario) resume(manual bool) error {
-	p := session.Publisher{Journal: x.a, Remote: x.c, Storage: x.f, Now: func() time.Time { return x.now }}
+	p := session.Publisher{Journal: x.a, Remote: x.c, Storage: x.f, Now: func() time.Time { return x.now }, NewObjectID: x.newID}
 	return p.Resume("pub", manual)
+}
+
+func (x *scenario) newID() string {
+	id := uuid.Must(uuid.NewV7()).String()
+	x.ids = append(x.ids, id)
+	return id
 }
 
 func (x *scenario) startB(t *testing.T, expect error) session.Lease {

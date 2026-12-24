@@ -2,6 +2,7 @@ package session
 
 import (
 	"errors"
+	"slices"
 	"time"
 )
 
@@ -52,6 +53,35 @@ type Progress struct {
 	Step, Result, Reason string
 	Retries              int
 	Next                 time.Time
+	// ObjectID substitui o objeto da intenção após um envio incompleto.
+	ObjectID string `json:",omitempty"`
+	// Discarded preserva os objetos abandonados, que ainda podem ocupar cota.
+	Discarded []string `json:",omitempty"`
+}
+
+// Publication devolve a intenção com o objeto em uso. A intenção gravada, a
+// revisão e a sessão permanecem as mesmas depois de uma substituição.
+func (o Operation) Publication() Intent {
+	i := o.Intent
+	if o.ObjectID != "" {
+		i.Revision.ObjectID = o.ObjectID
+	}
+	return i
+}
+
+// ReplaceObject troca um objeto comprovadamente incompleto antes do reenvio.
+// Depois da etapa de publicação, o Firebase pode já referenciar o objeto atual.
+func (o *Operation) ReplaceObject(id string) error {
+	current := o.Publication().Revision.ObjectID
+	if o.Step == "PUBLISH" || o.Status.Terminal() {
+		return ErrTransition
+	}
+	if id == "" || id == current || slices.Contains(o.Discarded, id) {
+		return ErrInvalid
+	}
+	o.Discarded = append(slices.Clone(o.Discarded), current)
+	o.ObjectID = id
+	return nil
 }
 
 // Journal salva alterações somente na versão lida pelo chamador.

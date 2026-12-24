@@ -1,18 +1,24 @@
 package filesystem
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
+	"github.com/google/uuid"
 )
+
+func newID() string { return uuid.Must(uuid.NewV7()).String() }
 
 func TestUploadCompleteAndRead(t *testing.T) {
 	root := t.TempDir()
@@ -21,7 +27,7 @@ func TestUploadCompleteAndRead(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := bytes.Repeat([]byte("minehost-world-"), 4096)
-	ref, err := s.Upload(context.Background(), bytes.NewReader(data), int64(len(data)*2))
+	ref, err := s.Upload(context.Background(), newID(), bytes.NewReader(data), int64(len(data)*2))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +66,7 @@ func TestUploadInterruptedAndCancelled(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err = s.Upload(ctx, bytes.NewReader(bytes.Repeat([]byte("x"), 1<<20)), 2<<20)
+	_, err = s.Upload(ctx, newID(), bytes.NewReader(bytes.Repeat([]byte("x"), 1<<20)), 2<<20)
 	if err == nil {
 		t.Fatal("upload cancelado aceito")
 	}
@@ -77,7 +83,7 @@ func TestCompleteDetectsTamperAndDeleteRechecks(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := []byte("verified world bytes")
-	ref, err := s.Upload(context.Background(), bytes.NewReader(data), int64(len(data)))
+	ref, err := s.Upload(context.Background(), newID(), bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +103,7 @@ func TestObjectReferenceCannotEscapeRoot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ref, err := s.Upload(context.Background(), strings.NewReader("data"), 8)
+	ref, err := s.Upload(context.Background(), newID(), strings.NewReader("data"), 8)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,11 +124,11 @@ func TestReferencesUseIndependentUUIDv7(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, err := s.Upload(context.Background(), bytes.NewReader([]byte("first")), 5)
+	first, err := s.Upload(context.Background(), newID(), bytes.NewReader([]byte("first")), 5)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := s.Upload(context.Background(), bytes.NewReader([]byte("second")), 6)
+	second, err := s.Upload(context.Background(), newID(), bytes.NewReader([]byte("second")), 6)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,5 +181,60 @@ func TestRetentionAuthorization(t *testing.T) {
 	cp.Protected = false
 	if err := cp.Deletable(true); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestUploadKeepsChosenID(t *testing.T) {
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// O segundo é o exemplo de objectId da especificação.
+	for _, id := range []string{newID(), "cb473024-54ec-4912-a117-a31ae9a1c709"} {
+		ref, err := s.Upload(context.Background(), id, strings.NewReader("primeiro"), 8)
+		if err != nil || ref.ObjectID != id {
+			t.Fatal(ref, err)
+		}
+		if _, err = s.Upload(context.Background(), id, strings.NewReader("segundo"), 7); err != storage.ErrObjectExists {
+			t.Fatal(err)
+		}
+		if _, err = s.Complete(context.Background(), ref); err != nil {
+			t.Fatal("objeto original alterado", err)
+		}
+	}
+	for _, id := range []string{"", "../escape", strings.ToUpper(newID()), uuid.NewSHA1(uuid.Nil, nil).String()} {
+		if _, err = s.Upload(context.Background(), id, strings.NewReader("x"), 1); err != storage.ErrChanged {
+			t.Fatal(id, err)
+		}
+	}
+}
+
+// Dados já comprimidos geram um ZIP maior que o original.
+func TestUploadAcceptsIncompressibleZIP(t *testing.T) {
+	data := make([]byte, 1<<20)
+	rand.NewChaCha8([32]byte{}).Read(data)
+	var b bytes.Buffer
+	z := zip.NewWriter(&b)
+	w, err := z.Create("region/r.0.0.mca")
+	if err == nil {
+		_, err = w.Write(data)
+	}
+	if err = errors.Join(err, z.Close()); err != nil {
+		t.Fatal(err)
+	}
+	if b.Len() <= len(data) {
+		t.Fatal("o cenário exige um ZIP maior que o conteúdo")
+	}
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref, err := s.Upload(context.Background(), newID(), &b, int64(len(data)))
+	if err != nil || ref.Size <= ref.UncompressedSize {
+		t.Fatal(ref, err)
+	}
+	ref.UncompressedSize = 0
+	if ref.Valid() {
+		t.Fatal("tamanho extraído ausente aceito")
 	}
 }
