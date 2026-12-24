@@ -123,6 +123,11 @@ Executar `go test -race -run '^TestSupervisorMatch$' ./tests/integration`. O [en
 1. Antes de `RUNNING`, esperar `NOT_READY`. Simular uma disputa pela reserva. Conferir `FAILED` com `RESERVATION_REJECTED` e iniciar com novo pedido.
 2. Repetir o início, alterar a base com o mesmo pedido e revogar o acesso à consulta. Esperar a operação original, conflito e recusa, respectivamente.
 3. Parar pelo `session_id`. Perder a resposta do coordenador depois de publicar. O cliente consulta pelo pedido. A parada fica concluída e o `publication_id` identifica outra operação em `WAITING_RETRY`.
-4. Repetir a parada e reabrir o diário. No instante da próxima tentativa, chamar o publicador e conferir a conclusão pelo histórico. Exigir um início, uma parada, um envio e uma publicação.
+4. Repetir a parada e reabrir o diário. Antes da reconciliação, recusar novo início na instalação. Revogar o acesso e conferir que a versão da publicação permanece intacta.
+5. Restaurar o acesso e abrir outra instância com controlador. Ajustar o relógio do teste para perto do prazo persistido. Consultar a operação pelo novo canal e conferir a conclusão pelo histórico após o prazo. Exigir um início, uma parada, um envio e uma publicação.
 
-O teste aciona a retomada diretamente. O executável ainda não agenda essa recuperação. Se o contexto do cliente expirar, guardar o identificador devolvido por `Submit` e usar `Lookup` com um novo contexto.
+Com controlador injetado, o servidor verifica as publicações na abertura e após interrupção do publicador. Exige parada concluída da mesma sessão e revalida a autorização. Falha na verificação interrompe a rotina e sinaliza `DEGRADED`. Operações bloqueadas exigem intervenção. O executável de desenvolvimento ainda usa o canal de consulta sem controlador. Se o contexto do cliente expirar, guardar o identificador devolvido por `Submit` e usar `Lookup` com um novo contexto.
+
+## Autorização do mundo no Firebase
+
+Executar `go test -race -run '^TestAuthority$' ./internal/adapters/firebase`. O [teste](../../internal/adapters/firebase/authority_test.go) substitui o transporte HTTP. O adaptador usa a conta local, consulta o mundo e lê o papel do próprio membro. Se o papel estiver ausente, exige confirmação do proprietário pelo campo `ownerUid`. Recusar papel desconhecido ou `OWNER` no registro do membro, projeto divergente e mundo ausente. O ensaio não valida as regras no servidor, o login nem a elegibilidade da instalação.
