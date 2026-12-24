@@ -53,7 +53,7 @@ func (h *HostWorlds) Reserve(ctx context.Context, id string, r Request) (Lease, 
 		if state.Lease.Phase != Free && state.OperationID != id {
 			return state, nil
 		}
-		if world.Head != r.Base || world.Name != r.Name || !world.Object.Valid() || world.Object.FileID == "" || !hashPattern.MatchString(world.ProfileHash) {
+		if !world.matches(r) {
 			return state, ErrBase
 		}
 		if state.Lease.Phase == Free {
@@ -67,4 +67,10 @@ func (h *HostWorlds) Reserve(ctx context.Context, id string, r Request) (Lease, 
 		return state, nil
 	}
 	return reserve(ctx, h.journal, intent, "RESERVE_HOST", inspect, h.remote.ClaimHost)
+}
+
+func (w PublishedWorld) matches(r Request) bool {
+	ref := w.Object
+	return w.Head == r.Base && w.Name == r.Name && ref.Valid() && ref.FileID != "" && hashPattern.MatchString(w.ProfileHash) &&
+		storage.ValidObjectID(ref.ObjectID) && ref.Path == "worlds/"+r.WorldID+"/snapshots/"+ref.ObjectID+".zip"
 }

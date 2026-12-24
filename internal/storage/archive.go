@@ -19,12 +19,18 @@ type ArchiveCheck struct {
 	// MaxBytes limita o conteúdo extraído conforme o espaço disponível.
 	MaxBytes int64
 	MaxFiles int
+	// AllowedFiles contém caminhos exatos do perfil local, nunca do ZIP recebido.
+	AllowedFiles map[string]bool
 	// Required lista arquivos que precisam existir com conteúdo, como level.dat.
 	Required []string
+	// VerifyOnly confere uma extração anterior sem criar nem alterar arquivos.
+	VerifyOnly bool
+	// BeforeRename registra a intenção depois de validar a pasta temporária.
+	BeforeRename func() error
 }
 
 // Valid recusa verificações incompletas, que deixariam a extração sem limite.
 func (c ArchiveCheck) Valid() bool {
 	return c.Size > 0 && c.UncompressedSize > 0 && digestPattern.MatchString(c.SHA256) &&
-		c.MaxBytes > 0 && c.MaxFiles > 0 && len(c.Required) > 0
+		c.MaxBytes > 0 && c.MaxFiles > 0 && len(c.Required) > 0 && len(c.AllowedFiles) > 0
 }

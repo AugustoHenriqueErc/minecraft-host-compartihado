@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"regexp"
 
 	"github.com/google/uuid"
@@ -50,13 +51,20 @@ func (r ObjectReference) Valid() bool {
 	return r.ObjectID != "" && r.Path != "" && r.Size > 0 && r.UncompressedSize > 0 && digestPattern.MatchString(r.SHA256)
 }
 
+// Download permite conferir e extrair o mesmo arquivo sem reabrir o caminho.
+type Download interface {
+	io.ReadCloser
+	io.ReaderAt
+	Stat() (fs.FileInfo, error)
+}
+
 // ObjectStore exige que Complete só retorne depois de reler tamanho e hash.
 // Upload recebe o objectID já registrado no diário, para que uma queda durante
 // o envio não deixe um objeto sem vínculo. Nunca sobrescreve um objeto existente.
 type ObjectStore interface {
 	Upload(ctx context.Context, objectID string, src io.Reader, uncompressed int64) (ObjectReference, error)
 	Complete(context.Context, ObjectReference) (ObjectReference, error)
-	Read(context.Context, ObjectReference) (io.ReadCloser, error)
+	Read(context.Context, ObjectReference) (Download, error)
 	Delete(context.Context, ObjectReference) error
 }
 

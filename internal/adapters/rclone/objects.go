@@ -138,7 +138,7 @@ func (o *Objects) Complete(ctx context.Context, ref storage.ObjectReference) (st
 
 // Read baixa para um arquivo temporário e só o entrega depois de conferido.
 // Fechar o leitor remove o arquivo.
-func (o *Objects) Read(ctx context.Context, ref storage.ObjectReference) (io.ReadCloser, error) {
+func (o *Objects) Read(ctx context.Context, ref storage.ObjectReference) (storage.Download, error) {
 	f, err := os.CreateTemp(o.temp, ".download-*.zip")
 	if err != nil {
 		return nil, err
