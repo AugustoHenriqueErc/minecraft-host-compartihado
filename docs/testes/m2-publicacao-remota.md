@@ -18,4 +18,20 @@ go test -count=1 -v ./internal/storage
 
 Os pisos de criação da CA78 estão definidos como constantes. A verificação antes da reserva e após a geração do mundo depende da integração.
 
-Pendentes na M2B: medição real de disco e Drive, reservas de bytes no SQLite, rclone, cofre, integração com M2A e L08.
+## M2B — Reservas de bytes
+
+O [diário](../diario-local.md) guarda as cotas e os objetos em `internal/adapters/sqlite/reservation.go`. O saldo é conferido e reservado na mesma transação, antes do envio. A operação correspondente já precisa existir no diário.
+
+```sh
+go test -count=1 -v ./internal/adapters/sqlite
+```
+
+| Critério | Evidência local | Limite da prova |
+|---|---|---|
+| CA31 | Vinte reservas simultâneas por duas conexões ao mesmo banco. Só quatro cabem, com o orçamento final preservado. Cotas isoladas por grupo e limite global comum | Uma instalação. A mesma conta usada em outro PC não compartilha as reservas |
+| CA32 | Reserva mantida após reabrir o banco, repetição sem novo desconto, confirmação e liberação idempotentes | Interrupção de envio real e `retry` pendentes |
+| CA27 | Migração da versão 1 para a 2 preserva a operação. Versão futura recusada | Execução nativa no Windows pendente |
+
+**Regras para a integração.** Manter `RESERVED` enquanto o resultado for incerto, inclusive com objeto incompleto no Drive. Chamar `ReleaseBytes` somente após confirmar que o arquivo não ocupa espaço. Registrar em `ObservedAt` o instante anterior à consulta do Drive. Uma confirmação posterior a ele continua descontada, para não contar com espaço já usado. O Drive pode atualizar a cota com atraso, a verificar no L08.
+
+Pendentes na M2B: medição real de disco e Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, rclone, cofre do rclone, integração com M2A e L08.

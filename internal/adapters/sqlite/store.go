@@ -76,23 +76,33 @@ func (s *Store) prepare() error {
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	switch version {
-	case 1:
-		return nil
-	case 0:
-		tx, err := s.db.Begin()
-		if err != nil {
-			return err
-		}
-		defer tx.Rollback()
-		if _, err = tx.Exec(schemaV1); err != nil {
-			return err
-		}
-		return tx.Commit()
-	default:
+	if version < 0 || version > len(migrations) {
 		return errors.New("versão do diário não suportada")
 	}
+	// Cada versão é confirmada separadamente. Uma falha preserva a anterior.
+	for _, migration := range migrations[version:] {
+		if err := s.migrate(migration); err != nil {
+			return err
+		}
+	}
+	return nil
 }
+
+func (s *Store) migrate(schema string) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec(schema); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// migrations aplica o índice N para passar da versão N para N+1.
+// Não alterar uma migração já publicada.
+var migrations = []string{schemaV1, schemaV2}
 
 const schemaV1 = `
 CREATE TABLE operations(id TEXT PRIMARY KEY, intent BLOB NOT NULL, progress BLOB NOT NULL, version INTEGER NOT NULL);
@@ -101,3 +111,9 @@ CREATE TABLE session_events(id INTEGER PRIMARY KEY, operation_id TEXT NOT NULL R
 CREATE TABLE network_events(id INTEGER PRIMARY KEY, project TEXT, uid TEXT, group_id TEXT, source TEXT DEFAULT 'network', state TEXT NOT NULL, at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE catalog(project TEXT, uid TEXT, group_id TEXT, world TEXT, observed INTEGER NOT NULL, partial INTEGER NOT NULL, revisions BLOB NOT NULL, PRIMARY KEY(project,uid,group_id,world));
 PRAGMA user_version=1;`
+
+const schemaV2 = `
+CREATE TABLE account_quotas(account TEXT PRIMARY KEY, quota INTEGER NOT NULL CHECK(quota>=0), personal_reserve INTEGER NOT NULL CHECK(personal_reserve>=0));
+CREATE TABLE group_quotas(account TEXT NOT NULL REFERENCES account_quotas(account), project TEXT NOT NULL, group_id TEXT NOT NULL, quota INTEGER NOT NULL CHECK(quota>=0), PRIMARY KEY(account,project,group_id));
+CREATE TABLE storage_objects(account TEXT NOT NULL REFERENCES account_quotas(account), object_id TEXT NOT NULL, project TEXT NOT NULL, group_id TEXT NOT NULL, world TEXT NOT NULL, operation_id TEXT NOT NULL REFERENCES operations(id), bytes INTEGER NOT NULL CHECK(bytes>0), status TEXT NOT NULL CHECK(status IN ('RESERVED','STORED','RELEASED')), stored_at INTEGER, PRIMARY KEY(account,object_id));
+PRAGMA user_version=2;`
