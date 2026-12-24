@@ -63,11 +63,12 @@ type initialRevision struct {
 }
 
 func verifiedEntry(op session.Operation) (initialRevision, error) {
-	if !op.ValidInitialPublication() || op.Step != "PUBLISH" || op.Result != "VERIFIED" || op.FileID == "" || op.PublishedAt == "" {
+	current := op.Publication()
+	if !op.ValidInitialPublication() || !current.ValidInitialPublication() || op.Step != "PUBLISH" || op.Result != "VERIFIED" || op.FileID == "" || op.PublishedAt == "" {
 		return initialRevision{}, session.ErrInvalid
 	}
 	return initialRevision{SessionID: op.Lease.SessionID, Author: op.Lease.UID,
-		Object: initialObject{ID: op.Revision.ObjectID, FileID: op.FileID, Path: op.InitialPath()},
+		Object: initialObject{ID: current.Revision.ObjectID, FileID: op.FileID, Path: current.InitialPath()},
 		Digest: op.Digest, Size: op.Size, Uncompressed: op.UncompressedSize, Profile: op.ProfileHash, Published: op.PublishedAt}, nil
 }
 

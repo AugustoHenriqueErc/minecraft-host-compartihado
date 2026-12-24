@@ -44,6 +44,11 @@ func (s *initialFiles) Complete(ctx context.Context, ref storage.ObjectReference
 }
 
 func TestInitialPublication(t *testing.T) {
+	t.Run("reaproveitar", func(t *testing.T) { testInitialPublication(t, false) })
+	t.Run("substituir incompleto", func(t *testing.T) { testInitialPublication(t, true) })
+}
+
+func testInitialPublication(t *testing.T, partial bool) {
 	ctx := t.Context()
 	dir := t.TempDir()
 	db, err := sqlite.Open(dir)
@@ -152,17 +157,37 @@ func TestInitialPublication(t *testing.T) {
 		t.Fatal("envio sem saldo", err)
 	}
 	objects.free++
-	if err = pub.Resume(ctx, intent.ID, strings.NewReader(content)); err != storage.ErrChanged || version != 2 {
+	firstContent := content
+	if partial {
+		firstContent = content[:4]
+	}
+	if err = pub.Resume(ctx, intent.ID, strings.NewReader(firstContent)); err != storage.ErrChanged || version != 2 {
 		t.Fatal("objeto divergente aceito", err)
 	}
 	if pending, err := db.PendingReservations("drive"); err != nil || len(pending) != 1 || pending[0].Bytes != intent.Size {
 		t.Fatal(pending, err)
 	}
 	objects.corrupt = false
-	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrUncertain || version != 3 {
+	var source io.Reader
+	wantPending, wantUploads := 0, 1
+	if partial {
+		wantPending, wantUploads = 1, 2
+		if err = pub.Resume(ctx, intent.ID, strings.NewReader(content)); !errors.Is(err, storage.ErrInsufficientSpace) || objects.uploads != 1 {
+			t.Fatal("ignorou a cota do objeto incompleto", err)
+		}
+		if err = db.SetQuota("drive", 2*intent.Size, 0); err != nil {
+			t.Fatal(err)
+		}
+		if err = db.SetGroupQuota("drive", lease.Key, 2*intent.Size); err != nil {
+			t.Fatal(err)
+		}
+		objects.free = 2 * intent.Size
+		source = strings.NewReader(content)
+	}
+	if err = pub.Resume(ctx, intent.ID, source); err != session.ErrUncertain || version != 3 {
 		t.Fatal("resposta incerta não preservada", err)
 	}
-	if pending, err := db.PendingReservations("drive"); err != nil || len(pending) != 0 {
+	if pending, err := db.PendingReservations("drive"); err != nil || len(pending) != wantPending {
 		t.Fatal(pending, err)
 	}
 	if err = db.Close(); err != nil {
@@ -174,6 +199,15 @@ func TestInitialPublication(t *testing.T) {
 	}
 	defer db.Close()
 	pub = session.NewInitialPublisher(db, r, objects, "drive", time.Now)
+	if partial {
+		op, err := db.Get(intent.ID)
+		if err != nil || len(op.Discarded) != 1 || op.Discarded[0] != intent.Revision.ObjectID || op.Revision != intent.Revision || op.ObjectID == "" || !strings.Contains(history, op.Publication().InitialPath()) || strings.Contains(history, intent.Revision.ObjectID) {
+			t.Fatal("substituição divergente", op, history, err)
+		}
+		if _, err = files.Complete(ctx, storage.ObjectReference{ObjectID: intent.Revision.ObjectID, Path: intent.InitialPath(), Size: int64(len(firstContent)), SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(firstContent)))}); err != nil {
+			t.Fatal("objeto anterior alterado", err)
+		}
+	}
 	original := history
 	history = strings.Replace(history, "fixture", "different", 1)
 	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrStale {
@@ -186,7 +220,7 @@ func TestInitialPublication(t *testing.T) {
 		}
 	}
 	ids, err := db.PendingIDs()
-	if err != nil || len(ids) != 0 || version != 3 || objects.uploads != 1 {
+	if err != nil || len(ids) != 0 || version != 3 || objects.uploads != wantUploads {
 		t.Fatal("efeito duplicado ou diário pendente", ids, err)
 	}
 }

@@ -178,7 +178,7 @@ func TestCA04InterruptedUploadIsNotAbsence(t *testing.T) {
 	p, _ := o.path(objectID)
 	ref := storage.ObjectReference{ObjectID: objectID, Path: p, Size: int64(len(data)), UncompressedSize: 100, SHA256: digest(data)}
 	_, err = o.Complete(t.Context(), ref)
-	isErr(t, err, storage.ErrChanged)
+	isErr(t, err, storage.ErrContentMismatch)
 
 	// O comando falhou, mas o objeto ficou completo. A consulta o aproveita.
 	f.files[p] = data

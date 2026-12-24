@@ -4,6 +4,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"regexp"
 
@@ -15,6 +16,7 @@ var (
 	ErrObjectExists      = errors.New("objeto já existe e não pode ser sobrescrito")
 	ErrIncomplete        = errors.New("envio incompleto")
 	ErrChanged           = errors.New("objeto não corresponde ao digest esperado")
+	ErrContentMismatch   = fmt.Errorf("%w: tamanho ou SHA-256 divergente", ErrChanged)
 	ErrProtected         = errors.New("objeto ainda está protegido")
 	ErrInsufficientSpace = errors.New("espaço insuficiente")
 	ErrUnknownCapacity   = errors.New("capacidade desconhecida")

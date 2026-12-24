@@ -143,7 +143,7 @@ func (s *Store) Complete(ctx context.Context, ref storage.ObjectReference) (stor
 		return ref, err
 	}
 	if n != ref.Size || fmt.Sprintf("%x", h.Sum(nil)) != ref.SHA256 {
-		return ref, storage.ErrChanged
+		return ref, storage.ErrContentMismatch
 	}
 	return ref, nil
 }
