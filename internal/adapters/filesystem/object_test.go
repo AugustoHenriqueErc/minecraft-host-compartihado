@@ -1,0 +1,179 @@
+package filesystem
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
+)
+
+func TestUploadCompleteAndRead(t *testing.T) {
+	root := t.TempDir()
+	s, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := bytes.Repeat([]byte("minehost-world-"), 4096)
+	ref, err := s.Upload(context.Background(), bytes.NewReader(data), int64(len(data)*2))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ref.Valid() || ref.Size != int64(len(data)) || ref.UncompressedSize != int64(len(data)*2) {
+		t.Fatal(ref)
+	}
+	got, err := s.Complete(context.Background(), ref)
+	if err != nil || got != ref {
+		t.Fatal(got, err)
+	}
+	reader, err := s.Read(context.Background(), ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	content, err := io.ReadAll(reader)
+	reader.Close()
+	if err != nil || !bytes.Equal(content, data) {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(filepath.Join(root, ref.ObjectID+".zip")); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || entries[0].Name() != ref.ObjectID+".zip" {
+		t.Fatal(entries)
+	}
+}
+
+func TestUploadInterruptedAndCancelled(t *testing.T) {
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err = s.Upload(ctx, bytes.NewReader(bytes.Repeat([]byte("x"), 1<<20)), 2<<20)
+	if err == nil {
+		t.Fatal("upload cancelado aceito")
+	}
+	entries, err := os.ReadDir(s.root)
+	if err != nil || len(entries) != 0 {
+		t.Fatal(entries, err)
+	}
+}
+
+func TestCompleteDetectsTamperAndDeleteRechecks(t *testing.T) {
+	root := t.TempDir()
+	s, err := New(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := []byte("verified world bytes")
+	ref, err := s.Upload(context.Background(), bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(root, ref.ObjectID+".zip"), []byte("tampered"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Complete(context.Background(), ref); err != storage.ErrChanged {
+		t.Fatal(err)
+	}
+	if err = s.Delete(context.Background(), ref); err != storage.ErrChanged {
+		t.Fatal(err)
+	}
+}
+
+func TestObjectReferenceCannotEscapeRoot(t *testing.T) {
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref, err := s.Upload(context.Background(), strings.NewReader("data"), 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []storage.ObjectReference{ref}
+	tests[0].ObjectID = "../escape"
+	for _, bad := range tests {
+		if _, err = s.Complete(context.Background(), bad); err != storage.ErrChanged {
+			t.Fatal(err)
+		}
+	}
+	if _, err = os.Stat(filepath.Join(filepath.Dir(s.root), "escape.zip")); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+}
+
+func TestReferencesUseIndependentUUIDv7(t *testing.T) {
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := s.Upload(context.Background(), bytes.NewReader([]byte("first")), 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := s.Upload(context.Background(), bytes.NewReader([]byte("second")), 6)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.ObjectID == second.ObjectID || first.SHA256 == second.SHA256 {
+		t.Fatal(first, second)
+	}
+	h := sha256.Sum256([]byte("first"))
+	if first.SHA256 != fmt.Sprintf("%x", h) {
+		t.Fatal(first)
+	}
+}
+
+func TestCapacityBoundaries(t *testing.T) {
+	cases := []struct {
+		name     string
+		capacity storage.Capacity
+		ok       bool
+	}{
+		{"unknown", storage.Capacity{}, false},
+		{"exact", storage.Capacity{Known: true, Available: 100, Reserved: 25, Required: 50, FinalReserve: 25}, true},
+		{"deficit-one-byte", storage.Capacity{Known: true, Available: 99, Reserved: 25, Required: 50, FinalReserve: 25}, false},
+		{"negative", storage.Capacity{Known: true, Available: -1}, false},
+		{"pending", storage.Capacity{Known: true, Available: 150, Reserved: 100, Required: 25, FinalReserve: 25}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.capacity.Eligible()
+			if (err == nil) != tc.ok {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestRetentionAuthorization(t *testing.T) {
+	if (storage.Retention{Checkpoints: 0, Revisions: 2}).Validate() == nil {
+		t.Fatal("retenção sem checkpoint aceita")
+	}
+	if err := (storage.Retention{Checkpoints: 1, Revisions: 2}).Validate(); err != nil {
+		t.Fatal(err)
+	}
+	cp := storage.Checkpoint{ID: "checkpoint", ObjectID: "object", OwnerUID: "owner", Eligible: true}
+	if err := cp.Deletable(false); err != storage.ErrPermission {
+		t.Fatal(err)
+	}
+	cp.Protected = true
+	if err := cp.Deletable(true); err != storage.ErrProtected {
+		t.Fatal(err)
+	}
+	cp.Protected = false
+	if err := cp.Deletable(true); err != nil {
+		t.Fatal(err)
+	}
+}

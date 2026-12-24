@@ -2,54 +2,62 @@
 package storage
 
 import (
- "context"
- "errors"
- "io"
- "regexp"
+	"context"
+	"errors"
+	"io"
+	"regexp"
 )
 
-var(
- ErrMissing=errors.New("objeto remoto inexistente")
- ErrIncomplete=errors.New("envio incompleto")
- ErrChanged=errors.New("objeto não corresponde ao digest esperado")
- ErrProtected=errors.New("objeto ainda está protegido")
- ErrInsufficientSpace=errors.New("espaço insuficiente")
- ErrUnknownCapacity=errors.New("capacidade desconhecida")
- ErrPermission=errors.New("acesso insuficiente ao objeto")
+var (
+	ErrMissing           = errors.New("objeto remoto inexistente")
+	ErrIncomplete        = errors.New("envio incompleto")
+	ErrChanged           = errors.New("objeto não corresponde ao digest esperado")
+	ErrProtected         = errors.New("objeto ainda está protegido")
+	ErrInsufficientSpace = errors.New("espaço insuficiente")
+	ErrUnknownCapacity   = errors.New("capacidade desconhecida")
+	ErrPermission        = errors.New("acesso insuficiente ao objeto")
 )
 
-var digestPattern=regexp.MustCompile(`^[a-f0-9]{64}$`)
+var digestPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 // ObjectReference separa UUID lógico, ID físico e digest verificado.
-type ObjectReference struct{
- ObjectID string `json:"object_id"`
- FileID string `json:"file_id,omitempty"`
- Path string `json:"path"`
- Size int64 `json:"bytes"`
- UncompressedSize int64 `json:"uncompressed_bytes"`
- SHA256 string `json:"sha256"`
+type ObjectReference struct {
+	ObjectID         string `json:"object_id"`
+	FileID           string `json:"file_id,omitempty"`
+	Path             string `json:"path"`
+	Size             int64  `json:"bytes"`
+	UncompressedSize int64  `json:"uncompressed_bytes"`
+	SHA256           string `json:"sha256"`
 }
 
 // Valid comprova a integridade do identificador e tamanho do conteúdo.
-func(r ObjectReference)Valid()bool{return r.ObjectID!=""&&r.Path!=""&&r.Size>0&&r.UncompressedSize>=r.Size&&digestPattern.MatchString(r.SHA256)}
+func (r ObjectReference) Valid() bool {
+	return r.ObjectID != "" && r.Path != "" && r.Size > 0 && r.UncompressedSize >= r.Size && digestPattern.MatchString(r.SHA256)
+}
 
 // ObjectStore exige que Complete só retorne depois de reler tamanho e hash.
-type ObjectStore interface{
- Upload(context.Context,io.Reader,string)(ObjectReference,error)
- Complete(context.Context,ObjectReference)(ObjectReference,error)
- Read(context.Context,ObjectReference)(io.ReadCloser,error)
- Delete(context.Context,ObjectReference)error
+type ObjectStore interface {
+	Upload(context.Context, io.Reader, string) (ObjectReference, error)
+	Complete(context.Context, ObjectReference) (ObjectReference, error)
+	Read(context.Context, ObjectReference) (io.ReadCloser, error)
+	Delete(context.Context, ObjectReference) error
 }
 
 // Capacity evita iniciar trabalho remoto com disponibilidade desconhecida.
-type Capacity struct{
- Known bool
- Available,Reserved,Required,FinalReserve int64
+type Capacity struct {
+	Known                                       bool
+	Available, Reserved, Required, FinalReserve int64
 }
 
-func(c Capacity)Eligible()error{
- if !c.Known{return ErrUnknownCapacity}
- if c.Available<0||c.Reserved<0||c.Required<0||c.FinalReserve<0{return ErrInsufficientSpace}
- if c.Available-c.Reserved<c.Required+c.FinalReserve{return ErrInsufficientSpace}
- return nil
+func (c Capacity) Eligible() error {
+	if !c.Known {
+		return ErrUnknownCapacity
+	}
+	if c.Available < 0 || c.Reserved < 0 || c.Required < 0 || c.FinalReserve < 0 {
+		return ErrInsufficientSpace
+	}
+	if c.Available-c.Reserved < c.Required+c.FinalReserve {
+		return ErrInsufficientSpace
+	}
+	return nil
 }
