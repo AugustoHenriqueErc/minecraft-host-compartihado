@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "bootstrap": {
+      "ownerUid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && (!data.exists() || data.val() == auth.uid)"
+      }
+    },
+    "groups": {
+      "$group": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && root.child('bootstrap/ownerUid').val() == auth.uid && (!data.exists() || data.child('ownerUid').val() == auth.uid)",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider == 'google.com' && auth.token.email_verified == true && root.child('bootstrap/ownerUid').val() == auth.uid && !data.exists() && newData.exists() && $group.matches(/^[a-zA-Z0-9_-]{1,128}$/)",
+        ".validate": "newData.hasChildren(['ownerUid','creationId','state'])",
+        "ownerUid": {".validate": "newData.val() == auth.uid"},
+        "creationId": {".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,128}$/)"},
+        "state": {
+          ".validate": "newData.hasChildren(['schema','generation','phase'])",
+          "schema": {".validate": "newData.val() == 1"},
+          "generation": {".validate": "newData.val() == 0"},
+          "phase": {".validate": "newData.val() == 'FREE'"},
+          "$other": {".validate": false}
+        },
+        "$other": {".validate": false}
+      }
+    }
+  }
+}

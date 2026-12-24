@@ -58,7 +58,15 @@ func (s *Store) Begin(i session.Intent) (session.Operation, error) {
 func begin(tx *sql.Tx, i session.Intent) (session.Operation, error) {
 	var empty session.Operation
 	l := i.Lease
-	if i.ID == "" || i.Kind == "" || l.Key.ProjectID == "" || l.Key.GroupID == "" || l.UID == "" || l.WorldID == "" || l.SessionID == "" || l.InstallationID == "" {
+	if i.ID == "" || i.Kind == "" || l.Key.ProjectID == "" || l.Key.GroupID == "" || l.UID == "" || l.InstallationID == "" {
+		return empty, session.ErrInvalid
+	}
+	// A criação do grupo precede qualquer mundo ou sessão.
+	if i.Kind == session.CreateGroup {
+		if l.WorldID != "" || l.SessionID != "" {
+			return empty, session.ErrInvalid
+		}
+	} else if l.WorldID == "" || l.SessionID == "" {
 		return empty, session.ErrInvalid
 	}
 	if i.RequestID != "" {
