@@ -23,7 +23,12 @@ const (
 // Terminal impede a reabertura de uma operação encerrada.
 func (s Status) Terminal() bool { return s == Completed || s == Cancelled || s == Failed }
 
-const CreateGroup = "CREATE_GROUP"
+const (
+	CreateGroup       = "CREATE_GROUP"
+	IssueInvitation   = "ISSUE_INVITATION"
+	AcceptInvitation  = "ACCEPT_INVITATION"
+	DeclineInvitation = "DECLINE_INVITATION"
+)
 
 // Intent contém somente parâmetros estáveis, sem tokens ou credenciais.
 type Intent struct {

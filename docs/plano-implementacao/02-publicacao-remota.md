@@ -8,7 +8,7 @@ Antes de M2A, Vitor define a referência do objeto verificado com tamanho e hash
 
 ## M2A — Firebase, identidade e reserva
 
-**Responsável inicial** Augusto · **Branch** `feat/firebase` · **Renovação** `feat/firebase-renovacao` integrada em `cd89235` · **Cofre** `feat/firebase-cofre` integrado em `ef341be` · **Login** `feat/firebase-login` integrado em `0c6ef1d` · **Atual** `feat/firebase-grupos` · **Depende de** M1B
+**Responsável inicial** Augusto · **Branch** `feat/firebase` · **Renovação** `feat/firebase-renovacao` integrada em `cd89235` · **Cofre** `feat/firebase-cofre` integrado em `ef341be` · **Login** `feat/firebase-login` integrado em `0c6ef1d` · **Grupos** `feat/firebase-grupos` integrado em `64c2830` · **Atual** `feat/firebase-convites` · **Depende de** M1B
 
 Autenticação com cofre, criação do grupo, emissão e aceite explícito de convite como OPERATOR, cadastro separado de jogadores por OWNER ou ADMIN e regras de reserva e publicação. Testar permissões e disputa no emulador com armazenamento simulado.
 
@@ -22,7 +22,8 @@ Autenticação com cofre, criação do grupo, emissão e aceite explícito de co
 - [x] Implementar o adaptador de login Google com PKCE, retorno local e renovação REST do Firebase. O supervisor fornecerá a abertura do navegador e a configuração do cliente OAuth de computador.
 - [ ] Validar login Google e cofre nos dois sistemas e integrar renovação periódica e isolamento por grupo.
 - [x] Validar [bootstrap protegido e criação atômica](../testes/m2a-bootstrap.md) com OWNER e estado inicial no emulador. Simular a retomada com SQLite após perda da confirmação.
-- [ ] Emitir e aceitar convite explícito como OPERATOR. Testar e-mail divergente, validade, reutilização e cadastro separado de jogadores por UUID.
+- [x] Implementar emissão, recusa e aceite explícito como OPERATOR. Testar [convites no emulador](../testes/m2a-bootstrap.md#convites) com e-mail divergente, expiração, concorrência e reutilização.
+- [ ] Verificar o instante exato do vencimento e provedor diferente. Implementar cadastro separado de jogadores por UUID.
 - [ ] Substituir o coordenador simulado. Testar criação do primeiro mundo, reserva, histórico e atualização condicional da revisão com armazenamento simulado. Exercitar escritas diretas proibidas.
 
 **Condição de conclusão** — Somente o vencedor autorizado publica. A confirmação perdida não duplica o histórico. Acesso de outro grupo e elevação indevida de papel são recusados.
@@ -63,4 +64,5 @@ Adicionar uma linha por execução e sistema. Atualizar o [acompanhamento geral]
 | M2A · Cofre | Base `cd89235` + alterações locais | Fedora 45 · Codex | RF56, RF65, CA69 e CA69.1 parciais | Isolamento por projeto e UID, falhas de gravação e reautenticação após revogação | Aprovado na simulação | [Testes do cofre](../../internal/adapters/keyring/firebase_test.go), `go fmt ./...`, `task check`, `go test -race ./...`, `go build ./...` e compilação cruzada de auth e keyring para Windows amd64. Pendentes login Google, cofres reais e execução no Windows |
 | M2A · Login | Base `ef341be` + alterações locais | Fedora 45 · Codex | RF60, RF62, RF65, RF66 e CA69 parciais | Retorno local, estado inválido, repetição, cancelamento, identidade divergente, retomada e rotação | Aprovado na simulação | [Testes](../../internal/adapters/firebase/auth_test.go), `go fmt ./...`, `task check`, `go test -race ./...`, `go build ./...` e compilação cruzada do adaptador para Windows amd64. Pendentes provedores e cofres reais, supervisor, bootstrap e execução no Windows |
 | M2A · Grupos | Base `0c6ef1d` + alterações locais | Fedora 45 · Codex | RF25, RF62, RF63, CA65 parciais | Um vencedor entre duas criações, escritas indevidas recusadas e retomada simulada sem repetir o envio | Aprovado no emulador e em simulação local | [Roteiro](../testes/m2a-bootstrap.md), `task test:bootstrap`, `go fmt ./...`, `task check`, `go test -race ./...` e `go build ./...`. Assistente, contas reais e Windows pendentes |
+| M2A · Convites | Base `64c2830` + alterações locais | Fedora 45 · Codex | RF60, RF64, CA59, CA67, CA68 parciais | Um aceite vencedor, papéis e prazos protegidos, recuperação após resposta perdida | Aprovado nos cenários executados | [Limites do ensaio](../testes/m2a-bootstrap.md#convites), `task test:bootstrap`, `task test:firebase` (L07 aprovado), `go fmt ./...`, `task check`, `go test -race ./...`, `go build ./...` e compilação cruzada dos pacotes alterados para Windows amd64. Execução no Windows pendente |
 | M2B · Base local | `21b4a16` e `2cf1f92` integrados em `a45e4fb` e `6e17277` | Fedora 45 · Codex sobre `6e17277` com alterações locais da M2A | CA31 parcial | Leitura, corrupção, cancelamento, isolamento de caminhos, limites de capacidade e autorização de exclusão | Aprovado localmente | [Testes do adaptador](../../internal/adapters/filesystem/object_test.go) em `task check` e `go test -race ./...`. Drive, L08, publicação remota e execução no Windows pendentes |

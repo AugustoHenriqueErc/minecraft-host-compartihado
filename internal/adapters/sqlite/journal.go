@@ -61,13 +61,16 @@ func begin(tx *sql.Tx, i session.Intent) (session.Operation, error) {
 	if i.ID == "" || i.Kind == "" || l.Key.ProjectID == "" || l.Key.GroupID == "" || l.UID == "" || l.InstallationID == "" {
 		return empty, session.ErrInvalid
 	}
-	// A criação do grupo precede qualquer mundo ou sessão.
-	if i.Kind == session.CreateGroup {
+	// Operações administrativas independem de mundo e sessão.
+	switch i.Kind {
+	case session.CreateGroup, session.IssueInvitation, session.AcceptInvitation, session.DeclineInvitation:
 		if l.WorldID != "" || l.SessionID != "" {
 			return empty, session.ErrInvalid
 		}
-	} else if l.WorldID == "" || l.SessionID == "" {
-		return empty, session.ErrInvalid
+	default:
+		if l.WorldID == "" || l.SessionID == "" {
+			return empty, session.ErrInvalid
+		}
 	}
 	if i.RequestID != "" {
 		var existing string

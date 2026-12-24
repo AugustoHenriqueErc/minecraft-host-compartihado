@@ -12,12 +12,16 @@ import (
 var ErrBootstrap = errors.New("confira o UID do proprietário e as regras no console Firebase")
 var identifier = regexp.MustCompile("^[a-zA-Z0-9_-]{1,128}$")
 
-type Creation struct {
+func ValidID(id string) bool { return identifier.MatchString(id) }
+
+type Creation = Command
+
+type Command struct {
 	Key                              session.Key
 	UID, InstallationID, OperationID string
 }
 
-func (c Creation) Valid() bool {
+func (c Command) Valid() bool {
 	return c.Key.ProjectID != "" && c.UID != "" && c.InstallationID != "" && identifier.MatchString(c.Key.GroupID) && identifier.MatchString(c.OperationID)
 }
 

@@ -34,7 +34,7 @@ func NewRegistry(project, host string, tokens TokenSource) (*Registry, error) {
 	return &Registry{project: project, base: "https://" + host, tokens: tokens, http: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
-func (r *Registry) request(ctx context.Context, c group.Creation, path string, body []byte, out any) error {
+func (r *Registry) request(ctx context.Context, c group.Command, method, path string, query url.Values, body []byte, out any) error {
 	if !c.Valid() || c.Key.ProjectID != r.project {
 		return session.ErrInvalid
 	}
@@ -45,16 +45,18 @@ func (r *Registry) request(ctx context.Context, c group.Creation, path string, b
 	if token == "" {
 		return auth.ErrSignedOut
 	}
-	method := http.MethodGet
-	if body != nil {
-		method = http.MethodPut
+	if query == nil {
+		query = url.Values{}
 	}
-	req, err := http.NewRequestWithContext(ctx, method, r.base+"/"+path+".json?auth="+url.QueryEscape(token), bytes.NewReader(body))
+	query.Set("auth", token)
+	req, err := http.NewRequestWithContext(ctx, method, r.base+"/"+path+".json?"+query.Encode(), bytes.NewReader(body))
 	if err != nil {
 		return session.ErrInvalid
 	}
 	if body != nil {
-		req.Header.Set("If-Match", "null_etag")
+		if method == http.MethodPut {
+			req.Header.Set("If-Match", "null_etag")
+		}
 		req.Header.Set("Content-Type", "application/json")
 	}
 	res, err := r.http.Do(req)
@@ -82,7 +84,7 @@ func (r *Registry) request(ctx context.Context, c group.Creation, path string, b
 
 func (r *Registry) CheckOwner(ctx context.Context, c group.Creation) error {
 	var owner string
-	err := r.request(ctx, c, "bootstrap/ownerUid", nil, &owner)
+	err := r.request(ctx, c, http.MethodGet, "bootstrap/ownerUid", nil, nil, &owner)
 	if err == session.ErrDenied || (err == nil && owner != c.UID) {
 		return group.ErrBootstrap
 	}
@@ -91,7 +93,7 @@ func (r *Registry) CheckOwner(ctx context.Context, c group.Creation) error {
 
 func (r *Registry) Lookup(ctx context.Context, c group.Creation) (string, error) {
 	var record *struct{ OwnerUID, CreationID string }
-	if err := r.request(ctx, c, "groups/"+c.Key.GroupID, nil, &record); err != nil {
+	if err := r.request(ctx, c, http.MethodGet, "groups/"+c.Key.GroupID, nil, nil, &record); err != nil {
 		return "", err
 	}
 	if record == nil {
@@ -108,5 +110,5 @@ func (r *Registry) Insert(ctx context.Context, c group.Creation) error {
 	if err != nil {
 		return session.ErrInvalid
 	}
-	return r.request(ctx, c, "groups/"+c.Key.GroupID, body, nil)
+	return r.request(ctx, c, http.MethodPut, "groups/"+c.Key.GroupID, nil, body, nil)
 }

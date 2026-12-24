@@ -48,6 +48,6 @@ tasks:
     cmds:
       - npx --yes firebase-tools@14.27.0 emulators:exec --config firebase/l07/firebase.json --project demo-minehost --only auth,database "go test -count=1 -tags=firebase -v ./tests/firebase"
   test:bootstrap:
-    desc: Valida o cadastro protegido e a criação de grupos no emulador local
+    desc: Valida o cadastro protegido, a criação de grupos e os convites no emulador local
     cmds:
       - npx --yes firebase-tools@14.27.0 emulators:exec --config firebase/m2a/firebase.json --project demo-minehost --only auth,database "go test -count=1 -tags=firebase,bootstrap -run ^TestBootstrap -v ./tests/firebase"

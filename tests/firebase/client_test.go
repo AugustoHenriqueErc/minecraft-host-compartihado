@@ -44,9 +44,12 @@ func requireEmulators(t *testing.T) {
 }
 
 func login(t *testing.T, name string) account {
+	return loginWithVerification(t, name, true)
+}
+func loginWithVerification(t *testing.T, name string, verified bool) account {
 	t.Helper()
 	requireEmulators(t)
-	identity, err := json.Marshal(fields{"sub": name, "email": name + "@example.test", "email_verified": true})
+	identity, err := json.Marshal(fields{"sub": name, "email": name + "@example.test", "email_verified": verified})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,11 +74,18 @@ func login(t *testing.T, name string) account {
 }
 
 func (a account) call(method, path string, body any, etag string) response {
+	return a.callQuery(method, path, body, etag, nil)
+}
+
+func (a account) callQuery(method, path string, body any, etag string, query url.Values) response {
 	data, err := json.Marshal(body)
 	if err != nil {
 		return response{err: err}
 	}
 	endpoint := "http://" + database + "/" + path + ".json?ns=" + namespace
+	if query != nil {
+		endpoint += "&" + query.Encode()
+	}
 	if a.token != "" && a.token != "owner" {
 		endpoint += "&auth=" + url.QueryEscape(a.token)
 	}
@@ -87,7 +97,7 @@ func (a account) call(method, path string, body any, etag string) response {
 		req.Header.Set("Authorization", "Bearer owner")
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if method == "GET" {
+	if method == "GET" && query == nil {
 		req.Header.Set("X-Firebase-ETag", "true")
 	}
 	if etag != "" {
