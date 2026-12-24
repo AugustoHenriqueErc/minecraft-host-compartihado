@@ -117,4 +117,23 @@ go test -count=1 -v ./internal/adapters/disk ./internal/storage
 
 **Volumes.** No Fedora, `/` e `/home` em btrfs contam como o mesmo volume, conferido com um exemplo de montagem. No Windows, a identidade é o GUID do volume. Pastas de rede e unidades criadas com `subst` podem ficar sem medição, o que bloqueia o início. Somar as pastas do mesmo volume antes de calcular o pico.
 
+## M2B — Objetos pelo rclone
+
+O adaptador em `internal/adapters/rclone/objects.go` implementa o contrato de armazenamento com comandos sobre arquivos individuais. Os testes locais usam um simulador. `task test:rclone` repete o ciclo com o rclone oficial e uma pasta local como destino, sem conta Google.
+
+```sh
+go test -count=1 -v ./internal/adapters/rclone
+task test:rclone
+```
+
+| Critério | Evidência local | Limite da prova |
+|---|---|---|
+| CA04 | Processo interrompido durante o envio, objeto parcial identificado e cópia anterior preservada | Rede real, cota e autorização do Drive no L08 |
+| CA03 | Releitura completa com tamanho e SHA-256. Download adulterado recusado sem deixar temporário | Inicialização com a cópia baixada pendente |
+| RNF03 | Objeto existente nunca sobrescrito e nenhum uso de `sync` | Envios simultâneos do mesmo ID dependem do diário |
+
+**Ausência confirmada.** O rclone devolve o mesmo código para pasta inexistente e raiz inacessível. O adaptador consulta a raiz antes de informar ausência. As demais falhas voltam como resultado não confirmado e exigem nova consulta.
+
+**Diferenças do Drive a verificar no L08.** Nomes repetidos na mesma pasta, tratados como divergência. ID físico preenchido e mantido. Exclusão sem passar pela lixeira. Arquivo parcial invisível ou ausente após interrupção. Classificação de falta de cota, acesso negado e falha de rede, hoje reunidas em resultado não confirmado.
+
 Pendentes na M2B: medição real do Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, autorização do Google no rclone, integração com M2A e L08.

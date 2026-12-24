@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
-	"github.com/google/uuid"
 )
 
 var _ storage.ObjectStore = (*Store)(nil)
@@ -33,12 +32,10 @@ func New(root string) (*Store, error) {
 }
 
 func (s *Store) path(objectID string) (string, error) {
-	id, err := uuid.Parse(objectID)
-	// Exigir a forma canônica impede dois nomes para o mesmo objeto.
-	if err != nil || id.String() != objectID || (id.Version() != 4 && id.Version() != 7) {
+	if !storage.ValidObjectID(objectID) {
 		return "", storage.ErrChanged
 	}
-	p := filepath.Join(s.root, id.String()+".zip")
+	p := filepath.Join(s.root, objectID+".zip")
 	rel, err := filepath.Rel(s.root, p)
 	if err != nil || strings.HasPrefix(rel, "..") {
 		return "", storage.ErrChanged

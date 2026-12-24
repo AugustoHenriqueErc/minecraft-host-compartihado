@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 // CommandError informa a falha sem repetir a saída do rclone, que pode conter
@@ -28,37 +29,48 @@ type Client struct {
 // NewClient recebe as dependências já resolvidas para a instalação.
 func NewClient(i *Installer, c *Config) *Client { return &Client{installer: i, config: c} }
 
-// Run exige executável íntegro e configuração criptografada a cada comando.
-// args não pode conter segredos, pois outros processos podem consultá-los.
+// Run devolve a saída de comandos curtos. Usar stream para conteúdo de objetos.
 func (c *Client) Run(ctx context.Context, stdin io.Reader, args ...string) ([]byte, error) {
-	if err := c.installer.Verify(ctx); err != nil {
+	var out bytes.Buffer
+	if err := c.stream(ctx, stdin, &out, args...); err != nil {
 		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// stream exige executável íntegro e configuração criptografada a cada comando.
+// args não pode conter segredos, pois outros processos podem consultá-los.
+func (c *Client) stream(ctx context.Context, stdin io.Reader, stdout io.Writer, args ...string) error {
+	if err := c.installer.Verify(ctx); err != nil {
+		return err
 	}
 	// Liberar a trava antes do comando, pois um envio pode durar muitos minutos.
 	c.config.mu.Lock()
 	secret, err := c.config.password(ctx)
 	c.config.mu.Unlock()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	base := []string{"--config", c.config.path, "--ask-password=false"}
+	// O diário controla as novas tentativas. O rclone repete só chamadas internas.
+	base := []string{"--config", c.config.path, "--ask-password=false", "--retries=1"}
 	cmd := exec.CommandContext(ctx, c.installer.Path(), append(base, args...)...)
 	// O ambiente do processo filho só é legível pela mesma conta do sistema.
 	cmd.Env = append(cleanEnv(os.Environ()), "RCLONE_CONFIG_PASS="+secret)
 	cmd.Stdin = stdin
-	var out bytes.Buffer
-	cmd.Stdout = &out
+	cmd.Stdout = stdout
+	// Encerrar a espera se a origem continuar bloqueada após o cancelamento.
+	cmd.WaitDelay = 5 * time.Second
 	if err = cmd.Run(); err != nil {
 		if ctx.Err() != nil {
-			return nil, ctx.Err()
+			return ctx.Err()
 		}
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
-			return nil, &CommandError{exit.ExitCode()}
+			return &CommandError{exit.ExitCode()}
 		}
-		return nil, err
+		return err
 	}
-	return out.Bytes(), nil
+	return nil
 }
 
 // cleanEnv remove opções herdadas que mudariam o destino, a configuração ou o
