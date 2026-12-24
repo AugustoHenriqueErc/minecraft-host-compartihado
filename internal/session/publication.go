@@ -12,9 +12,21 @@ type History interface {
 	Publish(Lease, Revision) error
 }
 
+// ObjectState distingue o que a leitura remota comprovou sobre um objeto.
+type ObjectState string
+
+const (
+	// ObjectMissing exige ausência confirmada. Falha de rede ou de acesso é erro.
+	ObjectMissing ObjectState = "MISSING"
+	// ObjectIncomplete indica objeto legível com tamanho ou hash divergente.
+	ObjectIncomplete ObjectState = "INCOMPLETE"
+	ObjectVerified   ObjectState = "VERIFIED"
+)
+
 // Objects verifica tamanho e hash antes de reaproveitar uma captura.
+// Upload nunca sobrescreve o objeto indicado na intenção.
 type Objects interface {
-	Verified(Intent) (bool, error)
+	Inspect(Intent) (ObjectState, error)
 	Upload(Intent) error
 	Isolate(Intent) error
 }
@@ -25,6 +37,8 @@ type Publisher struct {
 	Remote  History
 	Storage Objects
 	Now     func() time.Time
+	// NewObjectID gera o identificador que substitui um objeto incompleto.
+	NewObjectID func() string
 }
 
 // Resume consulta os efeitos confirmados antes de qualquer repetição.
@@ -34,7 +48,7 @@ func (p Publisher) Resume(id string, manual bool) error {
 	if err != nil {
 		return err
 	}
-	if !o.Intent.ValidPublication() {
+	if !o.Intent.ValidPublication() || p.NewObjectID == nil {
 		return ErrInvalid
 	}
 	if o.Status == Completed {
@@ -76,27 +90,34 @@ func (p Publisher) Resume(id string, manual bool) error {
 		}
 		return p.isolate(o)
 	}
-	ok, err := p.Storage.Verified(o.Intent)
+	r = o.Publication().Revision
+	state, err := p.Storage.Inspect(o.Publication())
 	if err != nil {
 		return p.interrupt(o, err)
 	}
-	if !ok {
+	if state != ObjectVerified {
 		if o.Step == "PUBLISH" {
 			return p.interrupt(o, ErrInvalid)
+		}
+		if state == ObjectIncomplete {
+			if err = o.ReplaceObject(p.NewObjectID()); err != nil {
+				return p.interrupt(o, err)
+			}
+			r = o.Publication().Revision
 		}
 		o.Status = Executing
 		o.Step = "UPLOAD"
 		if o, err = p.Journal.Save(o); err != nil {
 			return err
 		}
-		if err = p.Storage.Upload(o.Intent); err != nil {
+		if err = p.Storage.Upload(o.Publication()); err != nil {
 			return p.interrupt(o, err)
 		}
-		ok, err = p.Storage.Verified(o.Intent)
+		state, err = p.Storage.Inspect(o.Publication())
 		if err != nil {
 			return p.interrupt(o, err)
 		}
-		if !ok {
+		if state != ObjectVerified {
 			return p.interrupt(o, ErrInvalid)
 		}
 	}
@@ -128,7 +149,7 @@ func (p Publisher) isolate(o Operation) error {
 	if err != nil {
 		return err
 	}
-	if err = p.Storage.Isolate(o.Intent); err != nil {
+	if err = p.Storage.Isolate(o.Publication()); err != nil {
 		return p.interrupt(updated, err)
 	}
 	updated.Status = Blocked
