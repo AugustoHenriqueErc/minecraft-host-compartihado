@@ -143,3 +143,28 @@ func TestOfficialObjects(t *testing.T) {
 		t.Fatal("raiz inacessível confundida com ausência", err)
 	}
 }
+
+func TestOfficialDesktop(t *testing.T) {
+	i, err := NewInstaller(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = i.Ensure(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	_, ini, err := desktop(fakeDesktop(t), "demo", "pasta")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, _ := newConfig(t)
+	if err = c.prepare(t.Context(), ini); err != nil {
+		t.Fatal(err)
+	}
+	client := NewClient(i, c)
+	for _, name := range []string{"m2ba:", "m2bb:"} {
+		out, err := client.Run(t.Context(), nil, "config", "show", name)
+		if err != nil || !strings.Contains(string(out), "client_secret = segredo-ficticio") || !strings.Contains(string(out), "root_folder_id = pasta") {
+			t.Fatal("remoto não recuperado", err)
+		}
+	}
+}

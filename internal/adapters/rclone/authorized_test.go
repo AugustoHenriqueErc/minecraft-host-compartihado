@@ -3,6 +3,7 @@
 package rclone
 
 import (
+	"net/http"
 	"os"
 	"strings"
 	"testing"
@@ -50,6 +51,9 @@ func TestAuthorizedDrive(t *testing.T) {
 		return o
 	}
 	first, second := open(a), open(b)
+	if err = distinctAccounts(t.Context(), client, a, b, http.DefaultTransport); err != nil {
+		t.Fatal(err)
+	}
 	t.Log("mundo descartável", world)
 	transferBetweenHosts(t, first, second)
 	transferBetweenHosts(t, second, first)

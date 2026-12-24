@@ -144,7 +144,33 @@ Ainda faltam a medição real do Drive, a reconciliação com objetos enviados p
 
 A hipótese de CA30 é que duas contas editoras da mesma pasta privada do Meu Drive conseguem alternar o envio e a leitura da mesma amostra. Usar somente uma pasta descartável autorizada. O teste cria objetos de teste e o remetente exclui definitivamente cada amostra verificada. Diretórios vazios e arquivos de operações inconclusivas podem permanecer.
 
-1. Preparar o rclone privado já verificado, a configuração criptografada de teste e a senha no cofre da instalação. Autorizar duas contas distintas em dois remotos dessa configuração. Conferir manualmente as identidades e as permissões. Nomes de remotos diferentes não comprovam identidades diferentes.
+### Preparação sem transferência
+
+Usar uma sessão gráfica com navegador padrão e cofre nativo desbloqueado. Confirmar no Meu Drive que a pasta é privada, descartável e compartilhada individualmente com as duas contas editoras. Usar apenas o ID após `/folders/`, sem URL ou parâmetros. Nunca usar a raiz, um Drive institucional ou uma pasta de mundos reais.
+
+O comando [tests/drive](../../tests/drive/main.go) espera o JSON original de aplicativo para computador do projeto `minehost-augusto` em `minehost/credentials/google-oauth.json` no diretório de configuração do usuário. No Fedora, usar `~/.config` ou `$XDG_CONFIG_HOME` e permissão 0600, sem link simbólico. No Windows, usar `%AppData%` e restringir a ACL ao perfil. Excluir credenciais e configurações dos backups e da sincronização. O escopo [drive](https://rclone.org/drive/#drive-scope) permite acesso amplo à conta. O `root_folder_id` configura a raiz do remoto sem restringir a concessão OAuth.
+
+No Fedora, em Bash, substituir o marcador e executar
+
+```bash
+export MINEHOST_TEST_FOLDER_ID='ID_DA_PASTA_DESCARTAVEL'
+task setup:drive
+```
+
+No Windows, em PowerShell, substituir o marcador e executar
+
+```powershell
+$env:MINEHOST_TEST_FOLDER_ID = 'ID_DA_PASTA_DESCARTAVEL'
+task setup:drive
+```
+
+A tarefa inclui a instalação privada, também disponível separadamente em `task setup:rclone`. O instalador reutiliza a versão verificada em `minehost/m2b/minehost-augusto/bin`. O diretório pai mantém o UUID da instalação de ensaio e um arquivo cifrado novo por tentativa. A senha fica no cofre. Executar uma preparação por vez. O rclone abre o navegador primeiro para `m2ba` e depois para `m2bb`. Selecionar contas diferentes, conferindo cada identidade no consentimento. Se necessário, trocar a conta no navegador. O prazo conjunto é de dez minutos. Em caso de falha, conferir navegador, cofre e permissões antes de repetir. Arquivos de tentativas anteriores podem conter autorizações válidas e permanecem cifrados. Uma nova tentativa não revoga as anteriores.
+
+Após consultar a cota pelo rclone, o adaptador lê em memória o token de cada remoto para consultar [about.get](https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get) apenas com `fields=user(permissionId)`. IDs iguais ou ausentes bloqueiam o ensaio. O rclone gerencia consentimento e renovação. A preparação não confirma permissão de escrita nem vínculo com o Firebase.
+
+### Execução somente com autorização explícita
+
+1. Copiar as sete atribuições impressas pela preparação para a sessão local. Conferir as permissões da pasta e o destino antes de autorizar o ensaio. A preparação não define a confirmação.
 2. No ambiente local, definir `MINEHOST_TEST_RCLONE_ROOT` com a pasta que contém o diretório da versão instalada, `MINEHOST_TEST_RCLONE_CONFIG` com o caminho da configuração e `MINEHOST_TEST_INSTALLATION_ID` com o identificador usado no cofre. Informar em `MINEHOST_TEST_CLIENT_ID` o identificador público do cliente OAuth do proprietário, comum aos dois remotos. Definir `MINEHOST_TEST_REMOTE_A` e `MINEHOST_TEST_REMOTE_B` com os nomes dos remotos sem dois-pontos e `MINEHOST_TEST_FOLDER_ID` com o ID esperado da pasta. Nunca exportar senhas ou tokens.
 3. Apenas para a execução autorizada, definir `MINEHOST_TEST_DRIVE=CONFIRMO_PASTA_DESCARTAVEL` e executar `task test:drive`. Remover a confirmação do ambiente ao terminar. Conferir o UUID do mundo descartável antes de investigar qualquer resíduo.
 4. Exigir leitura idêntica nos dois sentidos. O teste descarta a resposta de envio e recupera a referência por UUID, tamanho e SHA-256. Registrar sistema, versão, commit e resultado sem dados das contas. Em falha, inspecionar a pasta antes de repetir. Cada execução cria outro UUID.

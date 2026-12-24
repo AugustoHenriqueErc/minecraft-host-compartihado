@@ -59,6 +59,12 @@ tasks:
     desc: Grava, lê e remove uma senha fictícia no cofre da conta do sistema
     cmds:
       - go test -count=1 -tags=vault -run ^TestNativeVault$ -v ./internal/adapters/keyring
+  setup:rclone:
+    cmds:
+      - go run ./tests/drive install
+  setup:drive:
+    cmds:
+      - go run ./tests/drive
   test:drive:
     desc: Testa leitura e escrita entre duas contas em uma pasta descartável autorizada
     cmds:

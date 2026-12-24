@@ -68,10 +68,17 @@ func NewConfig(path, installationID string, store PasswordStore) (*Config, error
 // Prepare cria a senha e o arquivo criptografado na primeira configuração.
 // Nunca substitui um arquivo existente nem troca uma senha já guardada.
 func (c *Config) Prepare(ctx context.Context) error {
+	return c.prepare(ctx, nil)
+}
+
+func (c *Config) prepare(ctx context.Context, initial []byte) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	_, err := c.password(ctx)
 	if !errors.Is(err, ErrConfigMissing) {
+		if err == nil && initial != nil {
+			return fs.ErrExist
+		}
 		return err
 	}
 	secret, found, err := c.store.Load(ctx, c.installationID)
@@ -94,7 +101,7 @@ func (c *Config) Prepare(ctx context.Context) error {
 			return ErrPasswordMissing
 		}
 	}
-	return c.create(secret)
+	return c.create(secret, initial)
 }
 
 // password devolve a senha somente se ela abrir o arquivo atual.
@@ -142,13 +149,13 @@ func (c *Config) read() ([]byte, error) {
 	return data, nil
 }
 
-func (c *Config) create(secret string) (err error) {
+func (c *Config) create(secret string, initial []byte) (err error) {
 	var nonce [nonceSize]byte
 	if _, err = rand.Read(nonce[:]); err != nil {
 		return err
 	}
 	key := configKey(secret)
-	box := secretbox.Seal(nonce[:], nil, &nonce, &key)
+	box := secretbox.Seal(nonce[:], initial, &nonce, &key)
 	content := "# Encrypted rclone configuration File\n\n" + encryptedHeader + "\n" + base64.StdEncoding.EncodeToString(box)
 
 	dir := filepath.Dir(c.path)
