@@ -9,3 +9,8 @@ type Folder struct {
 type Probe struct {
 	ObjectID, Marker string
 }
+
+type ProbeJournal interface {
+	BeginProbe(Folder) (Probe, bool, error)
+	FinishProbe(Folder, Probe) error
+}

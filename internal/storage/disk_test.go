@@ -38,3 +38,28 @@ func TestDiskReading(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckHostingDisk(t *testing.T) {
+	ref := ObjectReference{Size: 3 * gigabyte, UncompressedSize: 5 * gigabyte}
+	world := DiskReading{Volume: "world", Free: 18_250_000_000, ObservedAt: time.Unix(1, 0)}
+	zips := world
+	if err := CheckHostingDisk(world, zips, ref); err != nil {
+		t.Fatal(err)
+	}
+	zips.Free--
+	if err := CheckHostingDisk(world, zips, ref); !errors.Is(err, ErrInsufficientSpace) {
+		t.Fatal(err)
+	}
+	world.Free = 14_500_000_000
+	zips.Volume, zips.Free = "temp", 5_750_000_000
+	if err := CheckHostingDisk(world, zips, ref); err != nil {
+		t.Fatal(err)
+	}
+	zips.Free--
+	if err := CheckHostingDisk(world, zips, ref); !errors.Is(err, ErrInsufficientSpace) {
+		t.Fatal(err)
+	}
+	if err := CheckHostingDisk(world, DiskReading{}, ref); !errors.Is(err, ErrUnknownCapacity) {
+		t.Fatal(err)
+	}
+}
