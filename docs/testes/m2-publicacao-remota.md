@@ -34,4 +34,20 @@ go test -count=1 -v ./internal/adapters/sqlite
 
 **Regras para a integração.** Manter `RESERVED` enquanto o resultado for incerto, inclusive com objeto incompleto no Drive. Chamar `ReleaseBytes` somente após confirmar que o arquivo não ocupa espaço. Registrar em `ObservedAt` o instante anterior à consulta do Drive. Uma confirmação posterior a ele continua descontada, para não contar com espaço já usado. O Drive pode atualizar a cota com atraso, a verificar no L08.
 
+## M2B — Extração segura
+
+O pacote `internal/adapters/ziparchive` confere tamanho e SHA-256, valida todas as entradas e só depois extrai em uma pasta temporária ao lado do destino. O destino precisa estar ausente e só aparece ao final. As restrições de nomes do Windows valem também no Fedora.
+
+```sh
+go test -count=1 -v ./internal/adapters/ziparchive
+```
+
+| Critério | Evidência local | Limite da prova |
+|---|---|---|
+| CA03 | Alteração de cada byte e cópia truncada recusadas. Destino existente preservado e nenhuma sobra após falha | Download real e bloqueio da inicialização dependem da integração |
+| CA11 | Travessia, caminhos absolutos, links, nomes reservados e colisões de maiúsculas recusados antes de gravar | Recusa do coordenador para UID sem permissão pertence à M2A |
+| RNF02 | Limites de bytes e entradas, CRC, tamanhos falsos e ZIP64 com mais de 65.535 entradas | Arquivo individual acima de 4 GB pendente |
+
+**Regras para a integração.** Passar em `Required` o caminho de `level.dat` conforme a estrutura da captura, ainda a definir em M3B. Trocar a pasta extraída com o mundo ativo somente com registro no diário (CA14). Após uma queda, pastas `.extract-*` podem ser descartadas quando nenhuma extração estiver em curso. A extração aceita arquivos extras, sem permissão de execução. A lista de conteúdo permitido da RNF01 e a identidade do mundo da RF06 continuam pendentes.
+
 Pendentes na M2B: medição real de disco e Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, rclone, cofre do rclone, integração com M2A e L08.
