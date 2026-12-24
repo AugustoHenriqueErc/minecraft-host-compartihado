@@ -13,14 +13,9 @@ import (
 
 var ErrDriveFolder = errors.New("configure a pasta do grupo no Meu Drive, sem Drive compartilhado institucional")
 
-type ProbeJournal interface {
-	BeginProbe(storage.Folder) (storage.Probe, bool, error)
-	FinishProbe(storage.Folder, storage.Probe) error
-}
-
 // ProbeFolder exige uma execução por vez na instalação. Recuperar uma prova
 // anterior só confirma a limpeza, nunca a permissão atual de escrita.
-func (o *Objects) ProbeFolder(ctx context.Context, f storage.Folder, journal ProbeJournal) error {
+func (o *Objects) ProbeFolder(ctx context.Context, f storage.Folder, journal storage.ProbeJournal) error {
 	if f.FolderID == "" || f.FolderID == "root" || f.FolderID == "appDataFolder" {
 		return ErrDriveFolder
 	}

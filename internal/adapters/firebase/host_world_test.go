@@ -7,16 +7,26 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 )
 
-type eligibilityCheck func(session.PublishedWorld) error
+type hostingDrive struct {
+	reading storage.DriveReading
+	failure error
+	probes  int
+}
 
-func (e eligibilityCheck) CheckHosting(_ context.Context, _ session.Request, w session.PublishedWorld) error {
-	return e(w)
+func (d *hostingDrive) ProbeFolder(_ context.Context, _ storage.Folder, _ storage.ProbeJournal) error {
+	d.probes++
+	return d.failure
+}
+
+func (d *hostingDrive) DriveSpace(context.Context) (storage.DriveReading, error) {
+	return d.reading, nil
 }
 
 func publishedFixture() (session.Request, hostState) {
@@ -75,17 +85,21 @@ func TestHostReservation(t *testing.T) {
 		offline = true
 		return nil, errors.New("resposta perdida")
 	})
-	check := eligibilityCheck(func(w session.PublishedWorld) error {
+	const need = 1_000_000_084 // Dois ZIPs de 42 bytes com a margem mínima da D09.
+	if err = db.SetQuota("drive", need, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.SetGroupQuota("drive", req.Key, need); err != nil {
+		t.Fatal(err)
+	}
+	folder := storage.Folder{ProjectID: req.Key.ProjectID, GroupID: req.Key.GroupID, AccountID: "drive", FolderID: "folder"}
+	drive := &hostingDrive{}
+	disk := storage.DiskReading{Volume: "local", Free: 3_500_000_151, ObservedAt: time.Unix(1, 0)}
+	disks := func() (storage.DiskReading, storage.DiskReading, error) {
 		checks++
-		if w.Object.Size != 42 || w.Head != req.Base {
-			t.Fatal("revisão incorreta")
-		}
-		if checks == 1 {
-			return storage.ErrInsufficientSpace
-		}
-		return nil
-	})
-	h := session.NewHostWorlds(db, reg, check)
+		return disk, disk, nil
+	}
+	h := session.NewHostWorlds(db, reg, session.NewHostingCapacity(folder, drive, db, disks))
 	stale := req
 	stale.Generation = 4
 	if _, err = h.Reserve(ctx, "wrong", stale); err != session.ErrStale {
@@ -96,12 +110,26 @@ func TestHostReservation(t *testing.T) {
 	if _, err = h.Reserve(ctx, "old", stale); err != session.ErrBase {
 		t.Fatal(err)
 	}
-	if _, err = h.Reserve(ctx, "host", req); err != storage.ErrInsufficientSpace {
+	if _, err = h.Reserve(ctx, "host", req); !errors.Is(err, storage.ErrInsufficientSpace) || drive.probes != 0 {
+		t.Fatal("disco insuficiente", err)
+	}
+	disk.Free++
+	drive.failure = storage.ErrPermission
+	if _, err = h.Reserve(ctx, "host", req); !errors.Is(err, storage.ErrPermission) {
+		t.Fatal("pasta inacessível", err)
+	}
+	drive.failure = nil
+	if _, err = h.Reserve(ctx, "host", req); !errors.Is(err, storage.ErrUnknownCapacity) {
+		t.Fatal("saldo desconhecido", err)
+	}
+	drive.reading = storage.DriveReading{Known: true, Free: need - 1, ObservedAt: time.Unix(1, 0)}
+	if _, err = h.Reserve(ctx, "host", req); !errors.Is(err, storage.ErrInsufficientSpace) {
 		t.Fatal(err)
 	}
 	if pending, err := db.PendingIDs(); err != nil || len(pending) != 0 || writes != 0 {
 		t.Fatal("reserva antes da elegibilidade")
 	}
+	drive.reading.Free++
 	if _, err = h.Reserve(ctx, "host", req); err != session.ErrUncertain {
 		t.Fatal(err)
 	}
@@ -113,7 +141,7 @@ func TestHostReservation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	h = session.NewHostWorlds(db, reg, check)
+	h = session.NewHostWorlds(db, reg, session.NewHostingCapacity(folder, drive, db, disks))
 	offline = false
 	other := creationRequest()
 	other.Key.GroupID = "second"
@@ -126,7 +154,7 @@ func TestHostReservation(t *testing.T) {
 		t.Fatal("sessão divergente aceita", err)
 	}
 	lease, err := h.Reserve(ctx, "host", req)
-	if err != nil || lease.Generation != 4 || lease.Base != req.Base || lease.StartedAt.UnixMilli() != 12345 || writes != 1 || checks != 2 {
+	if err != nil || lease.Generation != 4 || lease.Base != req.Base || lease.StartedAt.UnixMilli() != 12345 || writes != 1 || checks != 5 || drive.probes != 4 {
 		t.Fatal("retomada incorreta", err)
 	}
 }

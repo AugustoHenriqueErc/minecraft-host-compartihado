@@ -56,3 +56,27 @@ func (d DiskReading) Level(next, protected int64) Level {
 
 // ErrMeasure indica que o sistema não informou o espaço do volume.
 var ErrMeasure = errors.New("não foi possível medir o espaço do disco")
+
+// CheckHostingDisk considera o pico da compactação com o mundo ativo, a
+// captura isolada e um ZIP. A cópia anterior já ocupa o espaço medido.
+func CheckHostingDisk(world, zips DiskReading, ref ObjectReference) error {
+	if !world.Known() || !zips.Known() {
+		return ErrUnknownCapacity
+	}
+	expanded, err := Estimate(ref.UncompressedSize)
+	if err != nil {
+		return err
+	}
+	compressed, err := Estimate(ref.Size)
+	if err != nil {
+		return err
+	}
+	peak := Stage{Name: "compactação", Additional: []int64{expanded, expanded}}
+	if world.Volume == zips.Volume {
+		world.Free = min(world.Free, zips.Free)
+		peak.Additional = append(peak.Additional, compressed)
+	} else if err = zips.Check(Stage{Name: "ZIP", Additional: []int64{compressed}}); err != nil {
+		return err
+	}
+	return world.Check(peak)
+}
