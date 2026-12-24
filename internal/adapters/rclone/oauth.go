@@ -18,8 +18,12 @@ import (
 var desktopID = regexp.MustCompile(`^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$`)
 var safeValue = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
+func validFolderID(folder string) bool {
+	return safeValue.MatchString(folder) && folder != "root" && folder != "appDataFolder"
+}
+
 func desktop(path, project, folder string) (string, []byte, error) {
-	if !safeValue.MatchString(folder) || folder == "root" || folder == "appDataFolder" {
+	if !validFolderID(folder) {
 		return "", nil, ErrDriveFolder
 	}
 	info, err := os.Lstat(path)
@@ -84,27 +88,81 @@ func authorizePair(ctx context.Context, c streamer, id, folder string, notify fu
 			return err
 		}
 	}
-	return distinctAccounts(ctx, c, "m2ba", "m2bb", transport)
+	return checkPair(ctx, c, "m2ba", "m2bb", folder, transport)
 }
 
-func distinctAccounts(ctx context.Context, c streamer, a, b string, transport http.RoundTripper) error {
-	first, err := permissionID(ctx, c, a, transport)
-	if err != nil {
-		return err
+type folderMetadata struct {
+	ID, MimeType, DriveID string
+	Trashed               *bool
+	Capabilities          struct{ CanListChildren, CanAddChildren bool }
+	Permissions           []struct{ ID, Type, Role string }
+}
+
+var errDriveQuery = errors.New("consulta ao Drive inconclusiva. Tente novamente")
+var errFolderAccess = errors.New("confira o acesso à pasta privada do Meu Drive e conceda edição individual às duas contas")
+
+func checkPair(ctx context.Context, c streamer, a, b, folder string, transport http.RoundTripper) error {
+	if !validFolderID(folder) {
+		return ErrDriveFolder
 	}
-	second, err := permissionID(ctx, c, b, transport)
-	if err != nil {
-		return err
+	var ids [2]string
+	var files [2]folderMetadata
+	for i, name := range []string{a, b} {
+		token, err := accessToken(ctx, c, name)
+		if err != nil {
+			return err
+		}
+		var about struct{ User struct{ PermissionID string } }
+		if err = driveGet(ctx, transport, token, "about?fields=user(permissionId)", &about); err != nil {
+			return fmt.Errorf("conta %d: %w", i+1, err)
+		}
+		ids[i] = strings.TrimSpace(about.User.PermissionID)
+		if ids[i] == "" {
+			return ErrDriveAuthorization
+		}
+		file := &files[i]
+		path := "files/" + folder + "?fields=id,mimeType,driveId,trashed,capabilities(canListChildren,canAddChildren),permissions(id,type,role)&supportsAllDrives=true"
+		if err = driveGet(ctx, transport, token, path, file); err != nil {
+			return fmt.Errorf("pasta da conta %d: %w", i+1, err)
+		}
+		if file.ID != folder || file.MimeType != "application/vnd.google-apps.folder" || file.DriveID != "" || file.Trashed == nil || *file.Trashed {
+			return ErrDriveFolder
+		}
+		if !file.Capabilities.CanListChildren || !file.Capabilities.CanAddChildren {
+			return fmt.Errorf("conta %d: %w", i+1, errFolderAccess)
+		}
 	}
-	if first == second {
+	if ids[0] == ids[1] {
 		return errors.New("autorize duas contas Google distintas")
+	}
+	// Apenas quem pode compartilhar recebe a lista completa de permissões.
+	verified := false
+	for _, file := range files {
+		if file.Permissions == nil {
+			continue
+		}
+		editors := map[string]bool{}
+		for _, p := range file.Permissions {
+			if p.Type != "user" {
+				return errFolderAccess
+			}
+			if p.Role == "owner" || p.Role == "writer" {
+				editors[p.ID] = true
+			}
+		}
+		if !editors[ids[0]] || !editors[ids[1]] {
+			return errFolderAccess
+		}
+		verified = true
+	}
+	if !verified {
+		return errors.New("não foi possível conferir o compartilhamento. Inclua o proprietário entre as duas contas")
 	}
 	return nil
 }
 
-// O Drive do rclone v1.76.1 não oferece userinfo. Após about renovar o
-// token, consultar apenas o ID do usuário, sem seguir redirecionamentos.
-func permissionID(ctx context.Context, c streamer, name string, transport http.RoundTripper) (string, error) {
+// O Drive do rclone v1.76.1 não oferece userinfo. Ler o token após about renová-lo.
+func accessToken(ctx context.Context, c streamer, name string) (string, error) {
 	var out bytes.Buffer
 	defer func() { clear(out.Bytes()) }()
 	if err := c.stream(ctx, nil, &out, "config", "show", name+":"); err != nil {
@@ -125,21 +183,38 @@ func permissionID(ctx context.Context, c streamer, name string, transport http.R
 	if token.Access == "" {
 		return "", ErrDriveAuthorization
 	}
+	return token.Access, nil
+}
+
+func driveGet(ctx context.Context, transport http.RoundTripper, token, path string, dest any) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://www.googleapis.com/drive/v3/about?fields=user(permissionId)", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://www.googleapis.com/drive/v3/"+path, nil)
 	if err != nil {
-		return "", ErrDriveAuthorization
+		return ErrDriveAuthorization
 	}
-	req.Header.Set("Authorization", "Bearer "+token.Access)
+	req.Header.Set("Authorization", "Bearer "+token)
+	// RoundTrip não segue redirecionamentos nem encaminha o token para outro destino.
 	res, err := transport.RoundTrip(req)
 	if err != nil {
-		return "", ErrDriveAuthorization
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return errDriveQuery
 	}
 	defer res.Body.Close()
-	var about struct{ User struct{ PermissionID string } }
-	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 16384)).Decode(&about) != nil || strings.TrimSpace(about.User.PermissionID) == "" {
-		return "", ErrDriveAuthorization
+	switch res.StatusCode {
+	case http.StatusUnauthorized:
+		return ErrDriveAuthorization
+	case http.StatusForbidden, http.StatusNotFound:
+		if strings.HasPrefix(path, "files/") {
+			return errFolderAccess
+		}
+	case http.StatusOK:
+		data, err := io.ReadAll(io.LimitReader(res.Body, maxConfigSize+1))
+		if err == nil && len(data) <= maxConfigSize && json.Unmarshal(data, dest) == nil {
+			return nil
+		}
 	}
-	return about.User.PermissionID, nil
+	return errDriveQuery
 }

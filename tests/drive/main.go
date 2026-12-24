@@ -66,7 +66,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	fmt.Println("Contas distintas. Copie as variáveis para a sessão do terminal:")
+	fmt.Println("Contas distintas e permissões da pasta conferidas. Copie as variáveis para a sessão do terminal:")
 	for _, v := range [][2]string{{"RCLONE_ROOT", root}, {"RCLONE_CONFIG", path}, {"INSTALLATION_ID", id}, {"CLIENT_ID", clientID}, {"REMOTE_A", "m2ba"}, {"REMOTE_B", "m2bb"}, {"FOLDER_ID", folder}} {
 		if runtime.GOOS == "windows" {
 			fmt.Printf("$env:MINEHOST_TEST_%s = '%s'\n", v[0], strings.ReplaceAll(v[1], "'", "''"))

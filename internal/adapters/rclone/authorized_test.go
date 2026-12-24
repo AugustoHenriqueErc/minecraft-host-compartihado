@@ -51,7 +51,7 @@ func TestAuthorizedDrive(t *testing.T) {
 		return o
 	}
 	first, second := open(a), open(b)
-	if err = distinctAccounts(t.Context(), client, a, b, http.DefaultTransport); err != nil {
+	if err = checkPair(t.Context(), client, a, b, folderID, http.DefaultTransport); err != nil {
 		t.Fatal(err)
 	}
 	t.Log("mundo descartável", world)

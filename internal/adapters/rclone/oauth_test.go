@@ -56,7 +56,13 @@ func TestDesktop(t *testing.T) {
 	}
 }
 
-type accounts struct{ same, redirect bool }
+const folderJSON = `{"id":"pasta","mimeType":"application/vnd.google-apps.folder","trashed":false,"capabilities":{"canListChildren":true,"canAddChildren":true},"permissions":[{"type":"user","role":"owner","id":"1"},{"type":"user","role":"writer","id":"2"}]}`
+
+type accounts struct {
+	same, redirect bool
+	first, second  string
+	status         int
+}
 
 func (a accounts) stream(_ context.Context, in io.Reader, w io.Writer, args ...string) error {
 	if len(args) == 3 && args[0] == "config" && args[1] == "reconnect" && (args[2] == "m2ba:" || args[2] == "m2bb:") {
@@ -77,7 +83,7 @@ func (a accounts) stream(_ context.Context, in io.Reader, w io.Writer, args ...s
 	return err
 }
 func (a accounts) RoundTrip(r *http.Request) (*http.Response, error) {
-	if r.Method != "GET" || r.URL.Host != "www.googleapis.com" || r.URL.Query().Get("fields") != "user(permissionId)" {
+	if r.Method != "GET" || r.URL.Host != "www.googleapis.com" || r.URL.Scheme != "https" {
 		return nil, errors.New("consulta inesperada")
 	}
 	id := "1"
@@ -94,7 +100,31 @@ func (a accounts) RoundTrip(r *http.Request) (*http.Response, error) {
 	if a.redirect {
 		status = 302
 	}
-	return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(`{"user":{"permissionId":"` + id + `"}}`))}, nil
+	var body string
+	switch r.URL.Path {
+	case "/drive/v3/about":
+		if r.URL.Query().Get("fields") != "user(permissionId)" {
+			return nil, errors.New("campos inesperados")
+		}
+		body = `{"user":{"permissionId":"` + id + `"}}`
+	case "/drive/v3/files/pasta":
+		if r.URL.Query().Get("fields") != "id,mimeType,driveId,trashed,capabilities(canListChildren,canAddChildren),permissions(id,type,role)" || r.URL.Query().Get("supportsAllDrives") != "true" {
+			return nil, errors.New("campos da pasta inesperados")
+		}
+		body = a.first
+		if id == "2" {
+			body = a.second
+			if a.status != 0 {
+				status = a.status
+			}
+		}
+		if body == "" {
+			body = folderJSON
+		}
+	default:
+		return nil, errors.New("destino inesperado")
+	}
+	return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body))}, nil
 }
 
 func TestDistinctAccounts(t *testing.T) {
@@ -106,6 +136,42 @@ func TestDistinctAccounts(t *testing.T) {
 		}
 		if (err != nil) != (a.same || a.redirect) {
 			t.Fatal("identidade incorreta")
+		}
+	}
+}
+
+func TestPairFolder(t *testing.T) {
+	hidden, _, _ := strings.Cut(folderJSON, `,"permissions"`)
+	hidden += "}"
+	for _, a := range []accounts{{first: hidden}, {second: hidden}} {
+		if err := checkPair(t.Context(), a, "m2ba", "m2bb", "pasta", a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, tc := range []struct {
+		from, to string
+		want     error
+	}{
+		{`"pasta"`, `"outra"`, ErrDriveFolder},
+		{`"trashed":false`, `"trashed":true`, ErrDriveFolder},
+		{`"trashed":false`, `"driveId":"institucional","trashed":false`, ErrDriveFolder},
+		{"application/vnd.google-apps.folder", "text/plain", ErrDriveFolder},
+		{`"canListChildren":true`, `"canListChildren":false`, errFolderAccess},
+		{`"canAddChildren":true`, `"canAddChildren":false`, errFolderAccess},
+		{`"writer"`, `"reader"`, errFolderAccess},
+		{`"2"`, `"3"`, errFolderAccess},
+		{`"permissions":[`, `"permissions":[{"type":"anyone"},`, errFolderAccess},
+		{`"user"`, `"group"`, errFolderAccess},
+	} {
+		a := accounts{second: strings.Replace(folderJSON, tc.from, tc.to, 1)}
+		if err := checkPair(t.Context(), a, "m2ba", "m2bb", "pasta", a); !errors.Is(err, tc.want) {
+			t.Errorf("%s: %v", tc.to, err)
+		}
+	}
+	for _, a := range []accounts{{first: hidden, second: hidden}, {status: 401}, {status: 403}, {status: 404}, {status: 503}, {second: "conteúdo privado"}} {
+		err := checkPair(t.Context(), a, "m2ba", "m2bb", "pasta", a)
+		if err == nil || strings.Contains(err.Error(), "privado") || strings.Contains(err.Error(), "teste-m2b") {
+			t.Fatal("falha não tratada ou dados expostos")
 		}
 	}
 }
