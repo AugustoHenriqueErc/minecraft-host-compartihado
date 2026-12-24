@@ -67,6 +67,7 @@ type Progress struct {
 	ReservedAtMS int64           `json:",omitempty"`
 	FileID       string          `json:",omitempty"`
 	PublishedAt  string          `json:",omitempty"`
+	LevelPath    string          `json:",omitempty"`
 	Download     *PublishedWorld `json:",omitempty"`
 }
 

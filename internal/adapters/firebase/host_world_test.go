@@ -287,6 +287,65 @@ func TestHostReservation(t *testing.T) {
 		t.Fatal(op, err)
 	}
 
+	t.Run("ativação local", func(t *testing.T) {
+		previous := filepath.Join(filepath.Dir(target), "anterior")
+		if err := os.Mkdir(previous, 0700); err != nil {
+			t.Fatal(err)
+		}
+		old := filepath.Join(previous, "level.dat")
+		if err := os.WriteFile(old, []byte("anterior"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		identity := func(_ context.Context, r session.Request, dir string) error {
+			if r != req || dir != target {
+				return session.ErrBase
+			}
+			return nil
+		}
+		reject := func(context.Context, session.Request, string) error { return session.ErrBase }
+		if selected, err := h.Activate(ctx, "host", d, reject); !errors.Is(err, session.ErrBase) || selected != "" {
+			t.Fatal(selected, err)
+		}
+		lost := func(context.Context, session.Request, string) error {
+			current.Session.StartedAt = json.RawMessage("12346")
+			return nil
+		}
+		if selected, err := h.Activate(ctx, "host", d, lost); !errors.Is(err, session.ErrStale) || selected != "" {
+			t.Fatal(selected, err)
+		}
+		current.Session.StartedAt = json.RawMessage("12345")
+		if saved, err := db.Get("host"); err != nil || saved.Step != "STAGED" {
+			t.Fatal(saved, err)
+		}
+		if selected, err := h.Activate(ctx, "host", d, identity); err != nil || selected != target {
+			t.Fatal(selected, err)
+		}
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+		reopened, err := sqlite.Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer reopened.Close()
+		resumed := session.NewHostWorlds(reopened, reg, session.NewHostingCapacity(folder, drive, reopened, disks))
+		if selected, err := resumed.Activate(ctx, "host", d, identity); err != nil || selected != target {
+			t.Fatal(selected, err)
+		}
+		if saved, err := reopened.Get("host"); err != nil || saved.Step != "LOCAL_ACTIVE" || saved.Version != op.Version+1 {
+			t.Fatal(saved, err)
+		}
+		if err = os.WriteFile(filepath.Join(target, d.LevelPath), []byte("progresso local"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if selected, err := resumed.Activate(ctx, "host", d, identity); !errors.Is(err, storage.ErrChanged) || selected != "" {
+			t.Fatal(selected, err)
+		}
+		if data, err := os.ReadFile(old); err != nil || string(data) != "anterior" {
+			t.Fatal(string(data), err)
+		}
+	})
+
 }
 
 func TestHostPreservesUnsupportedCatalog(t *testing.T) {
