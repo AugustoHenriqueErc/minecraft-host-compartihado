@@ -2,13 +2,14 @@ package rclone
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 )
 
-const driveConfig = "[drive]\ntype = drive\nroot_folder_id = pasta\ntoken = segredo\n"
+const driveConfig = "[drive]\ntype = drive\nroot_folder_id = pasta\nclient_id = cliente\nclient_secret = ficticio\ntoken = segredo\n"
 
 var folder = storage.Folder{ProjectID: "project", GroupID: "group", AccountID: "account", FolderID: "pasta"}
 
@@ -24,6 +25,7 @@ func probeDB(t *testing.T, dir string) *sqlite.Store {
 
 func TestProbeFolder(t *testing.T) {
 	o, f := newFake(t)
+	o.drive = &DriveRemote{"drive", "pasta", "cliente"}
 	f.config = driveConfig
 	db := probeDB(t, t.TempDir())
 	f.files["outro.zip"] = []byte("preservar")
@@ -47,6 +49,7 @@ func TestProbeFolder(t *testing.T) {
 func TestResumeProbe(t *testing.T) {
 	for _, command := range []string{"lsjson", "rcat", "cat", "deletefile"} {
 		o, f := newFake(t)
+		o.drive = &DriveRemote{"drive", "pasta", "cliente"}
 		f.config = driveConfig
 		dir := t.TempDir()
 		db := probeDB(t, dir)
@@ -72,6 +75,7 @@ func TestResumeProbe(t *testing.T) {
 func TestProbeFolderRejectsWrongDestination(t *testing.T) {
 	for _, config := range []string{"", "type = drive\nroot_folder_id = outra", "type = local\nroot_folder_id = pasta", driveConfig + "team_drive = empresa", driveConfig + "service_account_file = conta"} {
 		o, f := newFake(t)
+		o.drive = &DriveRemote{"drive", "pasta", "cliente"}
 		f.config = config
 		isErr(t, o.ProbeFolder(t.Context(), folder, probeDB(t, t.TempDir())), ErrDriveFolder)
 		if len(f.calls) != 1 {
@@ -83,6 +87,7 @@ func TestProbeFolderRejectsWrongDestination(t *testing.T) {
 func TestProbeFolderUncertain(t *testing.T) {
 	for _, command := range []string{"config", "lsjson", "rcat", "cat", "deletefile"} {
 		o, f := newFake(t)
+		o.drive = &DriveRemote{"drive", "pasta", "cliente"}
 		f.config = driveConfig
 		f.offlineAll = command == "config"
 		f.fail[command] = &CommandError{1}
@@ -112,4 +117,37 @@ func TestProbeIsolation(t *testing.T) {
 	if got, fresh, err := db.BeginProbe(other); err != nil || fresh || got != q {
 		t.Fatal(got, err)
 	}
+}
+
+func TestCA15OwnClient(t *testing.T) {
+	remote := DriveRemote{"drive", "pasta", "cliente"}
+	o, err := Snapshots(&Client{}, remote, testWorld, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, f := newFake(t)
+	o.client = f
+	for _, config := range []string{
+		strings.Replace(driveConfig, "client_id = cliente", "", 1),
+		strings.Replace(driveConfig, "cliente", "outro", 1),
+		strings.Replace(driveConfig, "ficticio", "  ", 1),
+	} {
+		f.config = config
+		_, err = o.DriveSpace(t.Context())
+		isErr(t, err, ErrOAuthClient)
+		_, err = o.Upload(t.Context(), id(), strings.NewReader("a"), 1)
+		isErr(t, err, ErrOAuthClient)
+		isErr(t, o.ProbeFolder(t.Context(), folder, probeDB(t, t.TempDir())), ErrOAuthClient)
+	}
+	f.config = strings.Replace(driveConfig, "token = segredo", "", 1)
+	_, err = o.DriveSpace(t.Context())
+	isErr(t, err, ErrDriveAuthorization)
+	for _, call := range f.calls {
+		if call != "config" {
+			t.Fatal("acesso sem cliente próprio", call)
+		}
+	}
+	remote.ClientID = ""
+	_, err = Snapshots(&Client{}, remote, testWorld, t.TempDir())
+	isErr(t, err, ErrOAuthClient)
 }

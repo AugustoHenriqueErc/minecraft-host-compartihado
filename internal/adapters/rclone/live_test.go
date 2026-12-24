@@ -106,7 +106,7 @@ func TestOfficialObjects(t *testing.T) {
 	if _, err = client.Run(t.Context(), nil, "config", "create", "grupo", "alias", "remote", target); err != nil {
 		t.Fatal(err)
 	}
-	o, err := Snapshots(client, "grupo", testWorld, t.TempDir())
+	o, err := newObjects(client, "grupo", t.TempDir(), testWorld, "snapshots")
 	if err != nil {
 		t.Fatal(err)
 	}

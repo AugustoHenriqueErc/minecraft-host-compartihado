@@ -23,6 +23,7 @@ func TestAuthorizedDrive(t *testing.T) {
 		return v
 	}
 	folderID := required("FOLDER_ID")
+	clientID := required("CLIENT_ID")
 	a, b := required("REMOTE_A"), required("REMOTE_B")
 	if strings.EqualFold(a, b) || folderID == "root" || folderID == "appDataFolder" {
 		t.Fatal("use dois remotos diferentes e uma pasta descartável do Meu Drive")
@@ -39,11 +40,8 @@ func TestAuthorizedDrive(t *testing.T) {
 	world := id()
 	open := func(remote string) *Objects {
 		t.Helper()
-		o, err := Snapshots(client, remote, world, t.TempDir())
+		o, err := Snapshots(client, DriveRemote{Name: remote, FolderID: folderID, ClientID: clientID}, world, t.TempDir())
 		if err != nil {
-			t.Fatal(err)
-		}
-		if err = o.checkFolder(t.Context(), folderID); err != nil {
 			t.Fatal(err)
 		}
 		if _, err = o.DriveSpace(t.Context()); err != nil {
