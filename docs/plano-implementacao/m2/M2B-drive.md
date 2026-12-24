@@ -4,12 +4,12 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Vitor
 
-**Branch** `feat/drive` · **Depende de** [M2A](M2A-firebase.md)
+**Branch** `feat/drive` · **Tarefa atual** `feat/espaco-disco` · **Depende de** [M2A](M2A-firebase.md)
 
 | Ambiente | Validação |
 |---|---|
-| Fedora · Augusto | Testes locais aprovados. [Capacidade, reservas, extração, reenvio, rclone privado e configuração criptografada](../../testes/m2-publicacao-remota.md) testados em Linux. Drive e L08 pendentes |
-| Windows · Vitor | Testes locais e rclone oficial aprovados em `63b470e`. Cofre pendente |
+| Fedora · Augusto | Testes locais aprovados. [Capacidade, reservas, extração, reenvio, rclone privado, configuração criptografada e espaço do disco](../../testes/m2-publicacao-remota.md) testados em Linux. Drive e L08 pendentes |
+| Windows · Vitor | Testes locais, rclone oficial e cofre nativo aprovados em `7668342`. Espaço do disco pendente |
 
 ## Escopo e tarefas
 
@@ -40,4 +40,5 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 | M2B · Base, capacidade, reservas e extração | `a463653` | Windows · dupla, versões a registrar | CA03, CA11, CA27, CA31, CA32 e CA77 (parciais) | `go test ./...` aprovado, conforme informado pela dupla | Aprovado nos testes locais | Saída e versões a anexar. Drive e L08 pendentes |
 | M2B · Identidade e reenvio | Base `a463653` + alterações em `vitorB` | Linux amd64 em nuvem · Claude Code | CA04 e CA23.2 (parciais), RF20.2 | Objeto incompleto substituído sem mudar a revisão, ID preservado após queda e ZIP maior que o conteúdo aceito | Aprovado na simulação | [Evidências e limites](../../testes/m2-publicacao-remota.md#m2b--identidade-do-objeto-e-reenvio). Windows aprovado em `0a18cd5`, conforme informado pela dupla. Fedora, Drive e L08 pendentes |
 | M2B · rclone privado | Base `72d4b66` + alterações em `feat/rclone-privado` | Linux amd64 em nuvem · Claude Code | CA37.1 (parcial), RF02.1 | Download oficial, retomada, recusa de pacote adulterado e uso sem rede | Aprovado, inclusive com o pacote oficial | [Evidências e limites](../../testes/m2-publicacao-remota.md#m2b--rclone-privado). Windows aprovado em `63b470e`, conforme informado pela dupla. Fedora e Drive pendentes |
-| M2B · Configuração do rclone | Base `6348e03` + alterações em `feat/rclone-cofre` | Linux amd64 em nuvem · Claude Code | CA54 e CA55 (parciais), RF56 | Configuração criptografada mantida pelo rclone oficial e preservada quando o cofre falha | Aprovado com cofre simulado e rclone oficial | [Evidências e limites](../../testes/m2-publicacao-remota.md#m2b--configuração-criptografada-do-rclone). Cofres nativos, Fedora, Windows e Drive pendentes |
+| M2B · Configuração do rclone | Base `6348e03` + alterações em `feat/rclone-cofre` | Linux amd64 em nuvem · Claude Code | CA54 e CA55 (parciais), RF56 | Configuração criptografada mantida pelo rclone oficial e preservada quando o cofre falha | Aprovado com cofre simulado e rclone oficial | [Evidências e limites](../../testes/m2-publicacao-remota.md#m2b--configuração-criptografada-do-rclone). Windows aprovado em `7668342`, inclusive o cofre nativo, conforme informado pela dupla. Fedora e Drive pendentes |
+| M2B · Espaço do disco | Base `8c70f33` + alterações em `feat/espaco-disco` | Linux amd64 em nuvem · Claude Code | CA77, CA78 e CA79 (parciais) | Medição igual à do sistema, pasta futura, link e volume compartilhado em btrfs | Aprovado em ext4 real e exemplo de btrfs | [Evidências e limites](../../testes/m2-publicacao-remota.md#m2b--espaço-livre-do-disco). Fedora, Windows e supervisor pendentes |

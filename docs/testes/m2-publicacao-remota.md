@@ -101,4 +101,20 @@ task test:vault
 
 **Senha perdida.** O arquivo não pode ser recuperado. Preservá-lo, orientar o desbloqueio do cofre e, se confirmada a perda, pedir nova autorização do Google. Os arquivos no Drive não dependem dessa senha.
 
-Pendentes na M2B: medição real de disco e Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, autorização do Google no rclone, integração com M2A e L08.
+## M2B — Espaço livre do disco
+
+O pacote `internal/adapters/disk` mede o volume de uma pasta, mesmo antes de ela existir, e alimenta as regras da D09 em `internal/storage/disk.go`. A saída do teste mostra o volume e o espaço livre, para comparar com o sistema.
+
+```sh
+go test -count=1 -v ./internal/adapters/disk ./internal/storage
+```
+
+| Critério | Evidência local | Limite da prova |
+|---|---|---|
+| CA77 | Exemplo de 18,25 GB aplicado a uma medição, com déficit de um byte recusado | Etapas reais dependem da captura em M3B |
+| CA78 | Piso de 5 GB conferido antes da criação | Bloqueio antes da reserva e revalidação após gerar o mundo pendentes |
+| CA79 | Medição ausente ou inválida tratada como desconhecida, sem liberar a hospedagem | Consulta a cada 30 segundos e avisos dependem do supervisor |
+
+**Volumes.** No Fedora, `/` e `/home` em btrfs contam como o mesmo volume, conferido com um exemplo de montagem. No Windows, a identidade é o GUID do volume. Pastas de rede e unidades criadas com `subst` podem ficar sem medição, o que bloqueia o início. Somar as pastas do mesmo volume antes de calcular o pico.
+
+Pendentes na M2B: medição real do Drive, reconciliação com objetos enviados por outros PCs, uso das reservas no envio, autorização do Google no rclone, integração com M2A e L08.
