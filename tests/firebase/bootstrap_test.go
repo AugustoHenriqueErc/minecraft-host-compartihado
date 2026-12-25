@@ -51,3 +51,45 @@ func TestBootstrap(t *testing.T) {
 		t.Fatal("grupo inicial incorreto")
 	}
 }
+
+func TestBootstrapIdentity(t *testing.T) {
+	requireEmulators(t)
+	fixture := account{token: "owner"}
+	owner := login(t, "identity-owner")
+	operator := login(t, "identity-operator")
+	unverified := loginWithProvider(t, "identity-unverified", "google.com", false)
+	foreign := loginWithProvider(t, "identity-foreign", "github.com", true)
+	fixture.call("PUT", "bootstrap/ownerUid", owner.uid, "").expect(t, 200)
+	const group = "groups/identity"
+	for _, path := range []string{group, group + "-other"} {
+		owner.call("PUT", path, fields{"ownerUid": owner.uid, "creationId": "create", "state": state{Schema: 1, Phase: "FREE"}}, "null_etag").expect(t, 200)
+	}
+	// Mesmo papel para isolar a verificação do provedor e do e-mail nas regras.
+	for _, a := range []account{operator, unverified, foreign} {
+		fixture.call("PUT", group+"/members/"+a.uid, fields{"role": "OPERATOR"}, "").expect(t, 200)
+	}
+	operator.call("GET", group+"/state", nil, "").expect(t, 200)
+	operator.call("GET", group+"/members/"+operator.uid, nil, "").expect(t, 200)
+	operator.call("GET", group+"/members/"+unverified.uid, nil, "").expect(t, 401, 403)
+	operator.call("GET", group+"-other/state", nil, "").expect(t, 401, 403)
+	for name, a := range map[string]account{
+		"sem_autenticacao":     {},
+		"sem_vinculo":          login(t, "identity-outsider"),
+		"email_nao_verificado": unverified,
+		"outro_provedor":       foreign,
+	} {
+		t.Run(name, func(t *testing.T) {
+			a.call("GET", group+"/state", nil, "").expect(t, 401, 403)
+			a.call("GET", group+"/members/"+operator.uid, nil, "").expect(t, 401, 403)
+		})
+	}
+	before := owner.call("GET", group, nil, "")
+	before.expect(t, 200)
+	operator.call("PUT", group+"/members/"+operator.uid+"/role", "ADMIN", "").expect(t, 401, 403)
+	operator.call("PATCH", group, fields{"ownerUid": operator.uid}, "").expect(t, 401, 403)
+	after := owner.call("GET", group, nil, "")
+	after.expect(t, 200)
+	if before.etag == "" || before.etag != after.etag {
+		t.Fatal("grupo alterado após tentativas de promoção")
+	}
+}

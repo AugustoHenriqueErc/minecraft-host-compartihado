@@ -46,10 +46,16 @@ func TestBootstrapPlayers(t *testing.T) {
 	if before.etag == "" {
 		t.Fatal("ETag ausente")
 	}
-	admin.call("PUT", path, record("Renamed", "two"), before.etag).expect(t, 200)
+	editors := [2]account{owner, admin}
+	edits := [2]fields{record("Renamed", "two"), record("Updated", "update")}
+	winner := compete(t, func(n int) response { return editors[n].call("PUT", path, edits[n], before.etag) })
 	owner.call("PUT", path, nil, before.etag).expect(t, 412)
 	current := owner.call("GET", path, nil, "")
 	current.expect(t, 200)
+	var saved fields
+	if json.Unmarshal(current.body, &saved) != nil || saved["name"] != edits[winner]["name"] || saved["operationId"] != edits[winner]["operationId"] || current.etag == "" || current.etag == before.etag {
+		t.Fatal("cadastro divergente da edição vencedora")
+	}
 	owner.call("PUT", path, nil, current.etag).expect(t, 200)
 	membership := host.call("GET", base+"/members/"+host.uid+"/role", nil, "")
 	membership.expect(t, 200)
@@ -67,6 +73,17 @@ func TestBootstrapPlayers(t *testing.T) {
 	}
 	admin.call("PUT", path, record("Third", "three"), "").expect(t, 200)
 	admin.call("DELETE", path, nil, "").expect(t, 200)
+	owner.call("PUT", path, first, "null_etag").expect(t, 200)
+	version := admin.call("GET", path, nil, "")
+	version.expect(t, 200)
+	fixture.call("DELETE", base+"/members/"+admin.uid, nil, "").expect(t, 200)
+	admin.call("PUT", path, record("Denied", "four"), version.etag).expect(t, 401, 403)
+	admin.call("PUT", path, nil, version.etag).expect(t, 401, 403)
+	unchanged := owner.call("GET", path, nil, "")
+	unchanged.expect(t, 200)
+	if version.etag == "" || unchanged.etag != version.etag {
+		t.Fatal("administrador revogado alterou o jogador")
+	}
 	preserved := owner.call("GET", sibling, nil, "")
 	preserved.expect(t, 200)
 	var got fields

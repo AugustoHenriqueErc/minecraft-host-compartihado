@@ -139,6 +139,12 @@ Com controlador injetado, o servidor verifica as publicações na abertura e ap�
 
 Executar `go test -race -run '^TestAuthority$' ./internal/adapters/firebase`. O [teste](../../internal/adapters/firebase/authority_test.go) substitui o transporte HTTP. O adaptador usa a conta local, consulta o mundo e lê o papel do próprio membro. Se o papel estiver ausente, exige confirmação do proprietário pelo campo `ownerUid`. Recusar papel desconhecido ou `OWNER` no registro do membro, projeto divergente e mundo ausente. O ensaio não valida as regras no servidor, o login nem a elegibilidade da instalação.
 
+## Seleção com Firebase emulado
+
+Execute `task test:bootstrap` e confira `TestBootstrapCLI`. O teste compila a CLI e inicia o catálogo do supervisor em processo de teste com gRPC e SQLite temporários. Auth fornece a identidade fictícia de operador. O proprietário do grupo deve coincidir com o cadastro em `bootstrap/ownerUid` para permitir a leitura do estado.
+
+Confira a seleção e a listagem do grupo e do mundo. Após reabrir o diário e o canal, `status` deve recuperar a revisão sem receber IDs. Após remover o operador, o mesmo comando deve sair com código 1 e `OPERATION_DENIED`. O login no navegador e o cofre exigem o ensaio separado abaixo.
+
 ## Login opcional no supervisor de desenvolvimento
 
 Sem opções de autenticação o executável continua local. Para um ensaio externo autorizado, usar dois arquivos privados fora do repositório. O JSON de configuração Web do Firebase deve ter os campos de primeiro nível `projectId` e `apiKey`. O JSON OAuth Desktop deve conter `installed` do mesmo projeto. No Fedora, usar modo 0600 e ter `xdg-open` disponível. No Windows, restringir a pasta de credenciais ao usuário pelas permissões do sistema. O leitor dos JSONs externos não valida a ACL no Windows.
