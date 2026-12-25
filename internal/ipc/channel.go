@@ -174,7 +174,10 @@ func Dial(dir string) (*grpc.ClientConn, error) {
 			if _, err := os.Lstat(name); errors.Is(err, os.ErrNotExist) {
 				return nil, os.ErrNotExist
 			}
-			return nil, ErrUnsafe
+			// A instância pode ter publicado a credencial entre as duas leituras.
+			if !private(name, name == dir) {
+				return nil, ErrUnsafe
+			}
 		}
 	}
 	f, err := os.Open(path)
