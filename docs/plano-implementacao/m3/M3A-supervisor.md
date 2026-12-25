@@ -24,6 +24,8 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [ ] Conferir visualmente a identidade no console Firebase e testar renovação durante sessão prolongada.
 - [ ] Validar grupos, mundos, convites e hospedagem com acesso autorizado em ambiente real.
 - [x] Revisar as regras M2A e elaborar a [proposta da Etapa C para L12 e L13](../../testes/m3a-etapa-c.md).
+- [x] Formalizar a [matriz de transições do grupo](../../testes/m3a-etapa-c.md#transicoes) e os resultados esperados para dois ciclos.
+- [ ] Revisar com a dupla as decisões abertas da matriz e ensaiar os dois ciclos no emulador.
 - [ ] Completar e validar o contrato de hospedagem além de PREPARING antes de usar as regras fora do emulador.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.

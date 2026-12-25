@@ -48,3 +48,52 @@ Usar `task test:firebase` para a referência L07, `task test:bootstrap` para as 
 | 7 · L13 | Duas CLIs acompanham operação durante rotação e limpeza, com correlação após reinício | Corrida entre início, parada e reconexão não duplica efeito. Simular queda durante escrita e verificar ausência de segredos, preservação do diário e da auditoria |
 
 A dupla deve revisar a matriz de transições, os exemplos de L12 e a serialização de L13 antes da integração. Separar evidências por sistema. Renovação prolongada com Google real e inspeção no console continuam ensaios externos independentes. Aprovação no emulador não autoriza publicação.
+
+<a id="transicoes"></a>
+
+## Matriz de transições do grupo
+
+Proposta para C3–C5 baseada em [L03.3](../especificacao-minecraft-host-compartilhado.md#l033), [L04.5](../especificacao-minecraft-host-compartilhado.md#l045) e nos ADRs [007](../adr/007-exclusividade-e-recuperacao.md) e [008](../adr/008-identidade-e-permissoes.md). A matriz descreve o comportamento a testar. O esquema M2A atual só cobre a criação inicial e a primeira reserva de hospedagem.
+
+### Como validar cada linha
+
+- A criação inicializa `generation = 0`. Para **cada alteração de estado** abaixo, exigir a geração atual `g` e gravar exatamente `g + 1`, inclusive ao cancelar ou retomar. Sem alteração confirmada, não avançar o contador local por suposição.
+- Antes do efeito, persistir a intenção no diário. Ler o estado com ETag e aplicar PUT com `If-Match` no mesmo caminho. Em HTTP 412, reler e identificar o vencedor. Em resposta incerta, reconciliar a operação antes de repetir. Escritas que também atingem associação ou auditoria precisam de uma unidade condicional comum ainda a definir.
+- Exigir projeto, grupo, autenticação Google verificada e papel vigente antes da gravação. **Titular** significa o supervisor da instalação original com UID autorizado para a finalidade, sessão, operação, mundo, finalidade e base correspondentes à reserva. O banco confere dados e identidade autenticada. O supervisor confere processo, instalação local, elegibilidade, salvamento e objetos. O Worker não escreve no banco.
+- A remoção emergencial em RECOVERY mantém a fase e também incrementa a geração. A coluna de efeitos lista as demais mudanças permitidas. Preservar por padrão a identidade da reserva, os outros mundos, o histórico e o head. Recusar transições ausentes da matriz neste escopo.
+
+| Origem → destino | Autor e condição | Efeito adicional permitido | Caso que deve falhar |
+|---|---|---|---|
+| Ausente → FREE | OWNER cadastrado, grupo inexistente | Criar grupo, proprietário único, identificação da criação e estado vazio | Recriar grupo ou incluir membros iniciais |
+| FREE → PREPARING | OWNER ou ADMIN para criar, nome e ID disponíveis. Para hospedar, OWNER, ADMIN ou OPERATOR elegível com mundo ativo e base atual | Reservar o grupo com UID, instalação, sessão nova, operação, mundo, finalidade, horário e base quando existente | Segunda reserva para outro mundo do grupo ou revisão antiga |
+| PREPARING → FREE | Titular confirma que Java não iniciou, não houve possibilidade de escrita nem publicação pendente | Remover somente a reserva | Desfazer após possível escrita ou antes de identificar o vencedor |
+| PREPARING → RUNNING | Titular em hospedagem, com processo, logs, consulta administrativa e ping confirmados conforme RF07 | Associar o endereço confirmado à sessão | Considerar apenas o processo ativo como prova de prontidão |
+| PREPARING → UPLOADING | Titular em criação, com servidor parado e cópia segura. Restauração segue RF12 com reserva própria | Iniciar publicação da mesma operação | Hospedagem comum pular a partida e a parada |
+| RUNNING → COUNTDOWN | Titular inicia parada local ou executa pedido remoto autorizado de OWNER ou ADMIN para a sessão atual, sem exigir aceite adicional | Registrar contagem e indicação de troca de host | Pedido remoto antigo alcançar outra sessão |
+| COUNTDOWN → RUNNING | Somente o host, se o cancelamento vencer antes da gravação final | Encerrar contagem e descartar preferência de troca | Solicitante remoto cancelar em nome do host |
+| COUNTDOWN → STOPPING | Titular serializa o início da gravação final com o cancelamento | Encerrar janela de cancelamento | Cancelar depois de iniciada a gravação |
+| STOPPING → UPLOADING | Titular confirma parada e salvamento final seguros | Iniciar envio e verificação | Prosseguir com integridade incerta |
+| STOPPING → PUBLISH_PENDING | Titular confirma cópia final segura e impedimento imediato ao envio | Sinalizar necessidade de intervenção sem expor cota pessoal | Tratar queda do Java como simples falta de cota |
+| UPLOADING → PUBLISH_PENDING | Titular esgotou tentativas ou identificou impedimento que exige intervenção | Manter objeto e operação para retomada | Liberar grupo ao esgotar tentativas |
+| PUBLISH_PENDING → UPLOADING | Titular reconciliou histórico, corrigiu a causa e recebeu solicitação explícita no PC original | Retomar a mesma operação | Criar outro envio se a revisão já foi publicada |
+| UPLOADING → FREE | Titular verificou identidade, leitura, tamanhos e hash do objeto e revalidou a base | Acrescentar uma revisão, avançar head e remover reserva no mesmo PUT. Na criação, inserir o mundo junto | Publicar parcialmente, substituir histórico ou alterar outro mundo |
+| Fase reservada distinta de RECOVERY → RECOVERY | Titular confirma queda, controle divergente ou dúvida sobre gravação após possíveis escritas | Preservar bloqueio e evidências para recuperação assistida | Inferir queda apenas pela perda do canal |
+| RECOVERY → UPLOADING | Titular original ainda autorizado valida processo encerrado, diário, arquivos, cópia final segura e mesma reserva | Retomar publicação assistida sem substituir a sessão | Retomar sessão invalidada mesmo após readmissão |
+| Fase reservada → RECOVERY por RF68.3 | Somente OWNER, alvo ADMIN ou OPERATOR hospedando, sessão atual e risco confirmado | Revogar membro, invalidar vínculo e pedidos, bloquear sessão e auditar atomicamente, inclusive se já em RECOVERY | Alterar apenas a associação ou liberar o grupo |
+| Reserva irrecuperável → FREE por D19.1 | OWNER ou ADMIN ativo confirma inviabilidade da retomada, parada anterior, cópia verificada e aceite da perda potencial | Invalidar sessão e auditar autor, motivo, confirmação, horário e sessão anterior atomicamente. Preservar associação vigente e head | Liberar sem prova de parada ou restaurar sem nova reserva |
+
+### Eventos que não autorizam uma transição por si só
+
+A perda de rede, o fechamento da CLI, a expiração do token, a ausência de ping e a queda do supervisor com Java saudável mantêm a reserva. Sem acesso ao Firebase, registrar a situação localmente e permitir parada local segura. Ao voltar, verificar o histórico antes de comunicar uma pendência. Se a revisão e a sessão já constarem no histórico, concluir apenas o diário, mesmo com head posterior. Checkpoints seguem RF23.1 fora de `state` e não liberam o grupo.
+
+### Exemplo reproduzível para o emulador
+
+Partir de FREE na geração 3 com revisão A. Os números abaixo são resultados esperados deste exemplo, sem fixar gerações nas regras.
+
+| Ensaio | Sequência esperada | Verificação final |
+|---|---|---|
+| Primeira hospedagem | PREPARING 4 → RUNNING 5 → COUNTDOWN 6 → RUNNING 7 → COUNTDOWN 8 → STOPPING 9 → UPLOADING 10 → FREE 11 | Cancelar uma vez, publicar B uma vez e preservar A |
+| Segunda hospedagem | PREPARING 12 → RUNNING 13 → COUNTDOWN 14 → STOPPING 15 → PUBLISH_PENDING 16 → UPLOADING 17 → FREE 18 | Corrigir impedimento, retomar, perder a resposta final e reconhecer C sem repetir a escrita. Histórico A, B, C |
+| Escrita atrasada | Reapresentar a publicação da primeira sessão após C | Recusa, FREE 18 e head C. A reconciliação local de B encontra a publicação no histórico |
+
+Antes de implementar, acordar o formato do pedido remoto, os campos da contagem, a unidade atômica das duas intervenções administrativas e a prova de invalidação após readmissão. A restauração está indicada como dependência de RF12 e RF78. O ensaio acima usa apenas hospedagem simulada.
