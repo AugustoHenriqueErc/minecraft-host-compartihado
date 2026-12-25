@@ -13,6 +13,8 @@ O contrato `minehost.v1` separa o estado da instância local das operações por
 | `GetWorld` | Consultar por projeto, grupo e mundo. Devolver a revisão atual e o papel confirmado para a conta do supervisor. |
 | `ListGroups` | Revalidar o papel nos grupos conhecidos localmente para a conta autenticada. |
 | `ListWorlds` | Revalidar o grupo selecionado e consultar os mundos publicados sem alterar a seleção. |
+| `PreviewInvitation` | Conferir o convite da conta autenticada após confirmação do destino. Devolver referência e vencimento. |
+| `DecideInvitation` | Revalidar a emissão e registrar a decisão explícita. O Firebase decide a validade. |
 | `Select` | Gravar o grupo ou mundo da conta autenticada com pedido único e confirmação local. |
 | `GetSelection` | Consultar o grupo ou a seleção completa após revalidar acesso. |
 | `Start` | Solicitar hospedagem de mundo existente com projeto, grupo, mundo, revisão base e `request_id`. Validar a revisão, elegibilidade e autorização antes de reservar. |
@@ -225,3 +227,16 @@ A política M2A restringe as leituras por grupo. O supervisor usa como candidato
 Sem grupo selecionado, esperar `NO_SELECTION` em `world list`. Com o grupo selecionado, conferir o nome, o UUID e a revisão publicada. O catálogo M2A não fornece modo e versão. A lista usa a ordem dos IDs, mantém nomes iguais e não seleciona automaticamente um mundo. A leitura do nó de mundos está sujeita ao limite de 1 MiB do adaptador REST.
 
 Para validar sem Firebase externo, executar `go test -race -run 'TestSelection|TestSelectContext|TestLoginRestart|TestWorlds' ./cmd/... ./internal/adapters/sqlite ./internal/adapters/firebase`. Conferir isolamento entre contas, revogação, lista vazia, nomes repetidos, caracteres de controle e rejeição de argumentos extras.
+
+## Colagem manual de convite
+
+O formato inicial da CLI é `minehost://group/PROJETO/GRUPO`. Usar apenas os dois IDs. Não incluir e-mail, papel, token ou parâmetros de consulta. O link identifica o destino. Cada emissão individual tem prazo próprio e só permite ingresso como OPERATOR.
+
+1. Em uma instalação de teste, executar `./bin/minehost setup --dir "$HOME/.minehost-dev"` e colar o link quando solicitado. No Windows usar `.\bin\minehost.exe setup --dir "$env:LOCALAPPDATA\MinehostDev"`. Nenhum argumento recebe o link.
+2. Conferir o projeto e o grupo antes de digitar `consultar`. Até essa confirmação a CLI não abre o canal. Nesta etapa o login continua separado no supervisor. Para consulta externa autorizada, o supervisor deve estar autenticado no projeto e com o banco configurado.
+3. Conferir o papel e a data UTC da emissão mais recente sem decisão. O Firebase verifica o prazo no envio. Enter cancela. Digitar `aceitar` ou `recusar` apenas para confirmar a respectiva decisão. Recusar consome o convite. O aceite não seleciona o grupo automaticamente e não concede acesso ao Drive.
+4. Após uma resposta incerta, consultar novamente pelo mesmo link para reconciliar o diário e executar `group list`. Um convite já consumido pode aparecer como indisponível. Somente a associação atual confirmada permite selecionar o grupo.
+
+O identificador persistente da instalação fica em `installation.id` no diretório privado. A CLI recebe uma referência da emissão e o vencimento. A consulta por e-mail verificado fica no supervisor. O link permanente pode ser reutilizado em nova emissão. O pedido anterior não autoriza decidir sobre ela.
+
+Sem recursos externos, executar `go test -race -run 'TestSetup|TestLoginRestart|TestInvites|TestLink|TestInvitationJournal' ./cmd/... ./internal/group ./internal/supervisor ./internal/adapters/firebase`. Os testes usam respostas simuladas inclusive para o vencimento. A abertura pelo sistema operacional e o login integrado ao assistente ainda não fazem parte do ensaio.
