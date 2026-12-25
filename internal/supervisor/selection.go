@@ -24,6 +24,7 @@ type CatalogRemote interface {
 }
 
 type Catalog struct {
+	Invites *Invites
 	account auth.Account
 	store   SelectionStore
 	remote  CatalogRemote

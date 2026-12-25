@@ -19,16 +19,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SupervisorService_GetStatus_FullMethodName    = "/minehost.v1.SupervisorService/GetStatus"
-	SupervisorService_GetWorld_FullMethodName     = "/minehost.v1.SupervisorService/GetWorld"
-	SupervisorService_ListGroups_FullMethodName   = "/minehost.v1.SupervisorService/ListGroups"
-	SupervisorService_ListWorlds_FullMethodName   = "/minehost.v1.SupervisorService/ListWorlds"
-	SupervisorService_Select_FullMethodName       = "/minehost.v1.SupervisorService/Select"
-	SupervisorService_GetSelection_FullMethodName = "/minehost.v1.SupervisorService/GetSelection"
-	SupervisorService_WatchStatus_FullMethodName  = "/minehost.v1.SupervisorService/WatchStatus"
-	SupervisorService_Start_FullMethodName        = "/minehost.v1.SupervisorService/Start"
-	SupervisorService_Stop_FullMethodName         = "/minehost.v1.SupervisorService/Stop"
-	SupervisorService_GetOperation_FullMethodName = "/minehost.v1.SupervisorService/GetOperation"
+	SupervisorService_GetStatus_FullMethodName         = "/minehost.v1.SupervisorService/GetStatus"
+	SupervisorService_GetWorld_FullMethodName          = "/minehost.v1.SupervisorService/GetWorld"
+	SupervisorService_ListGroups_FullMethodName        = "/minehost.v1.SupervisorService/ListGroups"
+	SupervisorService_ListWorlds_FullMethodName        = "/minehost.v1.SupervisorService/ListWorlds"
+	SupervisorService_PreviewInvitation_FullMethodName = "/minehost.v1.SupervisorService/PreviewInvitation"
+	SupervisorService_DecideInvitation_FullMethodName  = "/minehost.v1.SupervisorService/DecideInvitation"
+	SupervisorService_Select_FullMethodName            = "/minehost.v1.SupervisorService/Select"
+	SupervisorService_GetSelection_FullMethodName      = "/minehost.v1.SupervisorService/GetSelection"
+	SupervisorService_WatchStatus_FullMethodName       = "/minehost.v1.SupervisorService/WatchStatus"
+	SupervisorService_Start_FullMethodName             = "/minehost.v1.SupervisorService/Start"
+	SupervisorService_Stop_FullMethodName              = "/minehost.v1.SupervisorService/Stop"
+	SupervisorService_GetOperation_FullMethodName      = "/minehost.v1.SupervisorService/GetOperation"
 )
 
 // SupervisorServiceClient is the client API for SupervisorService service.
@@ -41,6 +43,8 @@ type SupervisorServiceClient interface {
 	GetWorld(ctx context.Context, in *GetWorldRequest, opts ...grpc.CallOption) (*GetWorldResponse, error)
 	ListGroups(ctx context.Context, in *ListGroupsRequest, opts ...grpc.CallOption) (*ListGroupsResponse, error)
 	ListWorlds(ctx context.Context, in *ListWorldsRequest, opts ...grpc.CallOption) (*ListWorldsResponse, error)
+	PreviewInvitation(ctx context.Context, in *PreviewInvitationRequest, opts ...grpc.CallOption) (*PreviewInvitationResponse, error)
+	DecideInvitation(ctx context.Context, in *DecideInvitationRequest, opts ...grpc.CallOption) (*DecideInvitationResponse, error)
 	Select(ctx context.Context, in *SelectRequest, opts ...grpc.CallOption) (*SelectResponse, error)
 	GetSelection(ctx context.Context, in *GetSelectionRequest, opts ...grpc.CallOption) (*GetSelectionResponse, error)
 	WatchStatus(ctx context.Context, in *WatchStatusRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchStatusResponse], error)
@@ -91,6 +95,26 @@ func (c *supervisorServiceClient) ListWorlds(ctx context.Context, in *ListWorlds
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListWorldsResponse)
 	err := c.cc.Invoke(ctx, SupervisorService_ListWorlds_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supervisorServiceClient) PreviewInvitation(ctx context.Context, in *PreviewInvitationRequest, opts ...grpc.CallOption) (*PreviewInvitationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PreviewInvitationResponse)
+	err := c.cc.Invoke(ctx, SupervisorService_PreviewInvitation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supervisorServiceClient) DecideInvitation(ctx context.Context, in *DecideInvitationRequest, opts ...grpc.CallOption) (*DecideInvitationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DecideInvitationResponse)
+	err := c.cc.Invoke(ctx, SupervisorService_DecideInvitation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -176,6 +200,8 @@ type SupervisorServiceServer interface {
 	GetWorld(context.Context, *GetWorldRequest) (*GetWorldResponse, error)
 	ListGroups(context.Context, *ListGroupsRequest) (*ListGroupsResponse, error)
 	ListWorlds(context.Context, *ListWorldsRequest) (*ListWorldsResponse, error)
+	PreviewInvitation(context.Context, *PreviewInvitationRequest) (*PreviewInvitationResponse, error)
+	DecideInvitation(context.Context, *DecideInvitationRequest) (*DecideInvitationResponse, error)
 	Select(context.Context, *SelectRequest) (*SelectResponse, error)
 	GetSelection(context.Context, *GetSelectionRequest) (*GetSelectionResponse, error)
 	WatchStatus(*WatchStatusRequest, grpc.ServerStreamingServer[WatchStatusResponse]) error
@@ -203,6 +229,12 @@ func (UnimplementedSupervisorServiceServer) ListGroups(context.Context, *ListGro
 }
 func (UnimplementedSupervisorServiceServer) ListWorlds(context.Context, *ListWorldsRequest) (*ListWorldsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListWorlds not implemented")
+}
+func (UnimplementedSupervisorServiceServer) PreviewInvitation(context.Context, *PreviewInvitationRequest) (*PreviewInvitationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PreviewInvitation not implemented")
+}
+func (UnimplementedSupervisorServiceServer) DecideInvitation(context.Context, *DecideInvitationRequest) (*DecideInvitationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DecideInvitation not implemented")
 }
 func (UnimplementedSupervisorServiceServer) Select(context.Context, *SelectRequest) (*SelectResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Select not implemented")
@@ -311,6 +343,42 @@ func _SupervisorService_ListWorlds_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SupervisorServiceServer).ListWorlds(ctx, req.(*ListWorldsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupervisorService_PreviewInvitation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PreviewInvitationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupervisorServiceServer).PreviewInvitation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupervisorService_PreviewInvitation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupervisorServiceServer).PreviewInvitation(ctx, req.(*PreviewInvitationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupervisorService_DecideInvitation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DecideInvitationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupervisorServiceServer).DecideInvitation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupervisorService_DecideInvitation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupervisorServiceServer).DecideInvitation(ctx, req.(*DecideInvitationRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -438,6 +506,14 @@ var SupervisorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListWorlds",
 			Handler:    _SupervisorService_ListWorlds_Handler,
+		},
+		{
+			MethodName: "PreviewInvitation",
+			Handler:    _SupervisorService_PreviewInvitation_Handler,
+		},
+		{
+			MethodName: "DecideInvitation",
+			Handler:    _SupervisorService_DecideInvitation_Handler,
 		},
 		{
 			MethodName: "Select",

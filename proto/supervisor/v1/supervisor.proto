@@ -10,6 +10,8 @@ service SupervisorService {
   rpc GetWorld(GetWorldRequest) returns (GetWorldResponse);
   rpc ListGroups(ListGroupsRequest) returns (ListGroupsResponse);
   rpc ListWorlds(ListWorldsRequest) returns (ListWorldsResponse);
+  rpc PreviewInvitation(PreviewInvitationRequest) returns (PreviewInvitationResponse);
+  rpc DecideInvitation(DecideInvitationRequest) returns (DecideInvitationResponse);
   rpc Select(SelectRequest) returns (SelectResponse);
   rpc GetSelection(GetSelectionRequest) returns (GetSelectionResponse);
   rpc WatchStatus(WatchStatusRequest) returns (stream WatchStatusResponse);
@@ -166,3 +168,24 @@ message ListWorldsResponse {
   string group_id = 2;
   repeated WorldSummary worlds = 3;
 }
+
+message PreviewInvitationRequest {
+  string project_id = 1;
+  string group_id = 2;
+}
+
+message PreviewInvitationResponse {
+  string reference = 1;
+  int64 expires_ms = 2;
+}
+
+message DecideInvitationRequest {
+  string project_id = 1;
+  string group_id = 2;
+  string reference = 3;
+  int64 expires_ms = 4;
+  string action = 5;
+  string request_id = 6;
+}
+
+message DecideInvitationResponse {}

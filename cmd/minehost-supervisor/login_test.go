@@ -45,6 +45,11 @@ func (l *loginTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 			return nil, auth.ErrAccount
 		}
 		switch r.URL.Path {
+		case "/groups/test/invitations.json":
+			if r.URL.Query().Get("orderBy") != `"email"` || r.URL.Query().Get("equalTo") != `"a@example.invalid"` {
+				return nil, auth.ErrAccount
+			}
+			body = `{"invite":{"issuerUid":"owner","email":"a@example.invalid","issuedAt":1000}}`
 		case "/groups/test/state/worlds.json":
 			body = `{"` + worldID + `":{"name":"Casa","head":"` + revisionID + `"}}`
 		case "/groups/test/state/worlds/" + worldID + "/head.json":
@@ -158,6 +163,13 @@ func TestLoginRestart(t *testing.T) {
 	}
 	expect("NOT_READY")
 	server.SetCatalog(read)
+	preview, err := c.PreviewInvitation(ctx, w.Key)
+	if err != nil || preview.ExpiresMS != 604801000 {
+		t.Fatal("consulta do convite", err)
+	}
+	if _, err = c.PreviewInvitation(ctx, session.Key{ProjectID: "other", GroupID: "test"}); err == nil {
+		t.Fatal("projeto divergente aceito")
+	}
 	info, err := c.GetWorld(ctx, w)
 	if err != nil || info.Head != revisionID || info.Role != session.Operator {
 		t.Fatal("consulta", err)

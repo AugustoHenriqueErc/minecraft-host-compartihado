@@ -12,6 +12,7 @@ import (
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/firebase"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/googleoauth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/config"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 )
 
@@ -19,7 +20,10 @@ type loginOptions struct {
 	web, desktop string
 	interactive  bool
 	required     auth.Account
-	selections   supervisor.SelectionStore
+	selections   interface {
+		supervisor.SelectionStore
+		supervisor.InvitationJournal
+	}
 }
 
 var errPendingAccount = errors.New("a pendência exige a conta original do projeto")
@@ -104,5 +108,11 @@ func (o loginOptions) connect(ctx context.Context, dir string, store auth.Secret
 	if registry == nil {
 		return nil, nil
 	}
-	return supervisor.NewCatalog(account, o.selections, registry), nil
+	installation, err := config.InstallationID(filepath.Join(dir, "installation.id"))
+	if err != nil {
+		return nil, err
+	}
+	catalog := supervisor.NewCatalog(account, o.selections, registry)
+	catalog.Invites = supervisor.NewInvites(account, installation, func(ctx context.Context) (string, error) { return client.VerifiedEmail(ctx, m, account) }, registry, o.selections)
+	return catalog, nil
 }
