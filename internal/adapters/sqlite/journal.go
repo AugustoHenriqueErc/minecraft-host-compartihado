@@ -40,7 +40,7 @@ func event(tx *sql.Tx, o session.Operation) error {
 // Begin associa a solicitação à operação antes do primeiro efeito.
 // A autorização do solicitante deve ser renovada pelo chamador a cada acesso.
 func (s *Store) Begin(i session.Intent) (session.Operation, error) {
-	if i.Kind == "PUBLISH" || i.Kind == session.FirstPublishKind {
+	if i.Kind == "SELECT_GROUP" || i.Kind == "SELECT_WORLD" || i.Kind == "PUBLISH" || i.Kind == session.FirstPublishKind {
 		return session.Operation{}, session.ErrInvalid
 	}
 	tx, err := s.db.Begin()
@@ -95,11 +95,15 @@ func checkIdle(tx *sql.Tx, installation, first, second, third string) error {
 func begin(tx *sql.Tx, i session.Intent) (session.Operation, error) {
 	var empty session.Operation
 	l := i.Lease
-	if i.ID == "" || i.Kind == "" || l.Key.ProjectID == "" || l.Key.GroupID == "" || l.UID == "" || l.InstallationID == "" {
+	if i.ID == "" || i.Kind == "" || l.Key.ProjectID == "" || l.Key.GroupID == "" || l.UID == "" || (l.InstallationID == "" && i.Kind != "SELECT_GROUP" && i.Kind != "SELECT_WORLD") {
 		return empty, session.ErrInvalid
 	}
 	// Operações administrativas independem de mundo e sessão.
 	switch i.Kind {
+	case "SELECT_GROUP", "SELECT_WORLD":
+		if i.RequestID == "" || l.SessionID != "" || (l.WorldID == "") != (i.Kind == "SELECT_GROUP") {
+			return empty, session.ErrInvalid
+		}
 	case session.CreateGroup, session.IssueInvitation, session.AcceptInvitation, session.DeclineInvitation,
 		session.RegisterPlayer, session.RenamePlayer, session.RemovePlayer:
 		if l.WorldID != "" || l.SessionID != "" {

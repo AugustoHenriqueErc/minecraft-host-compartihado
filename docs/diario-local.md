@@ -4,7 +4,7 @@
 
 ## Dados e migrações
 
-O adaptador recebe o diretório de dados de uma instalação e abre `minehost.db` pelo GORM com o driver Go puro da D14. A versão 1 usa SQL transacional pela conexão do GORM e registra `PRAGMA user_version`. A versão 2 acrescenta cotas e reservas de bytes da M2B e preserva os registros da versão 1. Depois de migrado, o banco não abre em um Minehost anterior. Versões desconhecidas bloqueiam a abertura. Adicionar migrações incrementais para novos esquemas. Preservar o banco, WAL e demais arquivos auxiliares na recuperação.
+O adaptador recebe o diretório de dados de uma instalação e abre `minehost.db` pelo GORM com o driver Go puro da D14. A versão 1 usa SQL transacional pela conexão do GORM e registra `PRAGMA user_version`. A versão 2 acrescenta cotas e reservas de bytes da M2B e preserva os registros da versão 1. A versão 3 registra sondagens de pasta e a versão 4 guarda a seleção local por projeto e UID. Depois de migrado, o banco não abre em um Minehost anterior. Versões desconhecidas bloqueiam a abertura. Adicionar migrações incrementais para novos esquemas. Preservar o banco, WAL e demais arquivos auxiliares na recuperação.
 
 | Tabela | Conteúdo |
 |---|---|
@@ -13,6 +13,7 @@ O adaptador recebe o diretório de dados de uma instalação e abre `minehost.db
 | `session_events` | Histórico de estado e etapa por operação com origem e hora UTC |
 | `network_events` | Eventos de disponibilidade por projeto, conta e grupo, mesmo sem partida |
 | `catalog` | Última leitura por projeto, conta, grupo e mundo com hora, cobertura parcial e revisões. A ausência de consulta difere de uma lista vazia |
+| `selections` | Grupo e mundo selecionados no perfil da instalação. O pedido e a escolha são gravados na mesma transação. Trocar de grupo limpa o mundo. A seleção não concede acesso. |
 | `account_quotas` | Limite global e reserva pessoal por conta do Drive |
 | `group_quotas` | Contribuição da conta por projeto e grupo |
 | `storage_objects` | Bytes, mundo, operação e situação de cada objeto da conta. `RESERVED` antes do envio, `STORED` após a verificação remota e `RELEASED` após confirmar que não ocupa espaço |
