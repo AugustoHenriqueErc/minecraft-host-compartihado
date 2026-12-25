@@ -165,3 +165,27 @@ Para habilitar `Client.GetWorld`, incluir no JSON Web o campo opcional `database
 Cada chamada usa os IDs explícitos de projeto, grupo e mundo. O supervisor obtém a revisão atual e confere novamente o papel da conta local. A resposta não muda a seleção de outros clientes nem reserva o mundo. Uma consulta bem-sucedida não substitui a autorização no início da partida.
 
 Executar `go test -race -count=3 -run 'TestLoginRestart|TestAuthority$' ./cmd/minehost-supervisor ./internal/adapters/firebase`. O teste usa o canal local autenticado e HTTP simulado. Confere a recusa de banco de outro projeto, consulta antes da configuração, acesso como operador e revogação na chamada seguinte. Um projeto divergente retorna `INVALID_WORLD` e um ID de mundo malformado é rejeitado pelo cliente antes do envio.
+
+## CLI de consulta
+
+Executar `task build:cli` para compilar apenas a CLI ou `task build` para incluir o supervisor. Nenhum dos dois exige Wails ou npm. Conferir `./bin/minehost --help` e `./bin/minehost help status`. Os dois comandos de consulta usam `--dir` com a pasta absoluta da instalação, sem acrescentar `run`.
+
+No Fedora, iniciar o supervisor local em um terminal. No segundo terminal executar a consulta com a mesma pasta.
+
+```sh
+task dev DIR="$HOME/.minehost-dev"
+```
+
+```sh
+./bin/minehost supervisor status --dir "$HOME/.minehost-dev"
+```
+
+No Windows PowerShell, usar `task dev DIR="$env:LOCALAPPDATA\MinehostDev"` e `.\bin\minehost.exe supervisor status --dir "$env:LOCALAPPDATA\MinehostDev"`. Esperar `DEGRADED` com diário vazio. Encerrar o supervisor com Ctrl+C e repetir a consulta. Esperar `UNKNOWN` e código 1.
+
+O modo local de `task dev` dispensa Firebase. Para uma consulta remota autorizada, iniciar o supervisor com as opções de login e banco descritas acima. Com os IDs do ambiente de teste, executar
+
+```sh
+./bin/minehost status --dir "$HOME/.minehost-dev" --project "$PROJECT_ID" --group "$GROUP_ID" --world "$WORLD_ID"
+```
+
+A CLI mostra revisão e papel. O estado da partida permanece `UNKNOWN` porque a consulta ainda não traz reserva, host ou endereço. A consulta tem prazo de 15 segundos. Sucesso retorna 0, falha na consulta retorna 1 e argumentos inválidos retornam 2. Conferir com `go test -race -count=3 ./cmd/minehost` sem Firebase externo.
