@@ -2,6 +2,7 @@ package firebase
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"testing"
 
@@ -10,10 +11,17 @@ import (
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 )
 
-type unusedPreparation struct{}
+type capacityCheck struct {
+	calls int
+	err   error
+}
 
-func (unusedPreparation) Prepare(context.Context, supervisor.Principal, supervisor.Command) (session.Lease, error) {
-	panic("consulta não prepara partida")
+func (c *capacityCheck) CheckHosting(_ context.Context, r session.Request, w session.PublishedWorld) error {
+	if !w.Matches(r) {
+		return session.ErrBase
+	}
+	c.calls++
+	return c.err
 }
 
 func TestAuthority(t *testing.T) {
@@ -21,7 +29,7 @@ func TestAuthority(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := NewAuthority(r, auth.Account{ProjectID: "demo", UID: "owner"}, "pc", unusedPreparation{})
+	a, err := NewAuthority(r, auth.Account{ProjectID: "demo", UID: "owner"}, "pc", &capacityCheck{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,4 +72,49 @@ func TestAuthority(t *testing.T) {
 	verify("", session.ErrMissing)
 	w.Key.ProjectID = "other"
 	verify("", session.ErrInvalid)
+}
+
+func TestPrepareHosting(t *testing.T) {
+	req, data := publishedFixture()
+	r, err := NewRegistry("demo", "demo.firebaseio.com", fakeTokens{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	gate := &capacityCheck{}
+	a, err := NewAuthority(r, auth.Account{ProjectID: "demo", UID: req.UID}, req.InstallationID, gate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.http.Transport = transport(func(q *http.Request) (*http.Response, error) {
+		if q.Method != "GET" || q.URL.Path != "/groups/first/state.json" {
+			t.Fatal("acesso inesperado")
+		}
+		b, err := json.Marshal(data)
+		res := reply(200, string(b))
+		res.Header.Set("ETag", "v1")
+		return res, err
+	})
+	p := supervisor.Principal{UID: req.UID, InstallationID: req.InstallationID, Role: session.Operator}
+	cmd := supervisor.Command{World: supervisor.World{Key: req.Key, WorldID: req.WorldID}, RequestID: "start", BaseRevisionID: req.Base}
+	lease, err := a.Prepare(t.Context(), p, cmd)
+	if err != nil || lease.SessionID == "" || lease.Name != req.Name || lease.Generation != 3 || gate.calls != 1 {
+		t.Fatal(err)
+	}
+	verify := func(want error) {
+		t.Helper()
+		if l, err := a.Prepare(t.Context(), p, cmd); err != want || l != (session.Lease{}) {
+			t.Fatal(err)
+		}
+	}
+	gate.err = session.ErrOffline
+	verify(session.ErrOffline)
+	cmd.BaseRevisionID = req.WorldID
+	verify(session.ErrBase)
+	data.Phase = session.Preparing
+	verify(session.ErrBusy)
+	p.UID = "other"
+	verify(session.ErrDenied)
+	if gate.calls != 2 {
+		t.Fatal("verificação de espaço indevida")
+	}
 }

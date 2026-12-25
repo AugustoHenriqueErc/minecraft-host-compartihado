@@ -129,7 +129,7 @@ func (h *HostWorlds) preparing(ctx context.Context, op Operation, d WorldDownloa
 	if state.OperationID != op.ID || state.Lease.Request != expected || state.Lease.Phase != Preparing || op.ReservedAtMS <= 0 || state.Lease.StartedAt.UnixMilli() != op.ReservedAtMS {
 		return PublishedWorld{}, ErrStale
 	}
-	if !w.matches(r) || w.ProfileHash != d.ProfileHash {
+	if !w.Matches(r) || w.ProfileHash != d.ProfileHash {
 		return PublishedWorld{}, ErrBase
 	}
 	if op.Step != "RESERVED" && (op.Download == nil || *op.Download != w || op.Result != d.Target || op.LevelPath != d.LevelPath) {
