@@ -19,12 +19,12 @@ import (
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	code := execute(ctx, os.Args[1:], os.Stdout, os.Stderr)
+	code := execute(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)
 }
 
-func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int {
+func execute(ctx context.Context, args []string, in io.Reader, out, diagnostic io.Writer) int {
 	var dir string
 	var w supervisor.World
 	root := &cobra.Command{Use: "minehost", Short: "Consulte o supervisor local e o mundo publicado.", SilenceErrors: true, SilenceUsage: true}
@@ -51,7 +51,8 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 	local.Args = cobra.NoArgs
 	local.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 	local.AddCommand(state)
-	root.AddCommand(local, world)
+	setup := &cobra.Command{Use: "setup", Short: "Cole um link de grupo e confirme a decisão sobre o convite.", Args: cobra.NoArgs}
+	root.AddCommand(local, world, setup)
 	addSelection := func(name, description, listHelp string) (*cobra.Command, *cobra.Command) {
 		parent := &cobra.Command{Use: name, Short: listHelp + " " + description, Args: cobra.NoArgs, RunE: local.RunE}
 		choose := &cobra.Command{Use: "select ID", Short: description, Args: cobra.ExactArgs(1)}
@@ -69,6 +70,9 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 			return errors.New("argumentos inválidos")
 		}
 		attempted = true
+		if cmd == setup {
+			return setupInvite(cmd.Context(), dir, in, out)
+		}
 		ctx, cancel := context.WithTimeout(cmd.Context(), 15*time.Second)
 		defer cancel()
 		c, err := client.Open(filepath.Join(dir, "run"))
@@ -126,6 +130,7 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 		fmt.Fprintf(out, "Projeto %s · Grupo %s\nMundo %s\nRevisão publicada %s\nPapel %s\nPartida UNKNOWN (estado indisponível)\n", w.Key.ProjectID, w.Key.GroupID, w.WorldID, info.Head, info.Role)
 		return nil
 	}
+	setup.RunE = query
 	state.RunE = query
 	world.RunE = query
 	selectGroup.RunE = query
@@ -147,6 +152,9 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 	switch {
 	case errors.As(err, &failure):
 		fmt.Fprintln(diagnostic, failure.Code, failure.Message, failure.Action)
+	case errors.Is(err, errLink):
+		fmt.Fprintln(diagnostic, err)
+		return 2
 	case errors.Is(err, context.Canceled):
 		fmt.Fprintln(diagnostic, "Consulta cancelada.")
 	case errors.Is(err, context.DeadlineExceeded):

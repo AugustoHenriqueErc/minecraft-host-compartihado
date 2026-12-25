@@ -17,7 +17,7 @@ import (
 func invoke(t *testing.T, want int, args ...string) (string, string) {
 	t.Helper()
 	var out, diag bytes.Buffer
-	if code := execute(t.Context(), args, &out, &diag); code != want {
+	if code := execute(t.Context(), args, strings.NewReader(""), &out, &diag); code != want {
 		t.Fatalf("saída %d em vez de %d: %s %s", code, want, out.String(), diag.String())
 	}
 	return out.String(), diag.String()
