@@ -11,6 +11,8 @@ O contrato `minehost.v1` separa o estado da instância local das operações por
 | `GetStatus` | Ler estado e cursor da mesma instância. A consulta não inicia uma partida. |
 | `WatchStatus` | Entregar a sincronização inicial e as mudanças na mesma assinatura. Cancelar a assinatura encerra apenas o acompanhamento. |
 | `GetWorld` | Consultar por projeto, grupo e mundo. Devolver a revisão atual e o papel confirmado para a conta do supervisor. |
+| `Select` | Gravar o grupo ou mundo da conta autenticada com pedido único e confirmação local. |
+| `GetSelection` | Consultar o grupo ou a seleção completa após revalidar acesso. |
 | `Start` | Solicitar hospedagem de mundo existente com projeto, grupo, mundo, revisão base e `request_id`. Validar a revisão, elegibilidade e autorização antes de reservar. |
 | `Stop` | Exigir o mesmo contexto de mundo e a sessão alvo. Uma solicitação antiga não pode parar uma nova sessão. |
 | `GetOperation` | Consultar por um único identificador de solicitação ou operação, após conferir solicitante e contexto. |
@@ -189,3 +191,19 @@ O modo local de `task dev` dispensa Firebase. Para uma consulta remota autorizad
 ```
 
 A CLI mostra revisão e papel. O estado da partida permanece `UNKNOWN` porque a consulta ainda não traz reserva, host ou endereço. A consulta tem prazo de 15 segundos. Sucesso retorna 0, falha na consulta retorna 1 e argumentos inválidos retornam 2. Conferir com `go test -race -count=3 ./cmd/minehost` sem Firebase externo.
+
+## Seleção persistente por conta
+
+A abertura do diário migra o SQLite para a versão 4. Usar uma pasta de desenvolvimento separada. Binários anteriores à migração recusam o banco atualizado.
+
+Com o supervisor autenticado e o banco configurado, selecionar pelo ID do grupo no projeto atual e depois pelo UUIDv7 do mundo. Para o ensaio externo, usar apenas recursos de teste autorizados.
+
+```sh
+./bin/minehost --dir "$HOME/.minehost-dev" group select "$GROUP_ID"
+./bin/minehost --dir "$HOME/.minehost-dev" world select "$WORLD_ID"
+./bin/minehost --dir "$HOME/.minehost-dev" status
+```
+
+Fechar e reabrir o supervisor na mesma pasta e com a mesma conta. Conferir a seleção com `status`. A consulta com os três IDs explícitos continua disponível sem mudar a escolha. IDs parciais são recusados. Ao trocar de grupo, esperar `NO_WORLD` até selecionar outro mundo. Repetir a seleção do mesmo grupo preserva o mundo atual. A seleção não inicia hospedagem nem altera dados no Firebase.
+
+Testar localmente com `go test -race -run 'TestSelection|TestSelectContext|TestLoginRestart' ./internal/adapters/sqlite ./cmd/...`. Os testes verificam a persistência após reabrir o banco, isolamento entre contas, reautorização, recusa de grupo divergente, repetição de pedido antigo e bloqueio desde o início até a publicação. Os testes executam comandos independentes no mesmo processo, com canal local real e acesso remoto simulado.
