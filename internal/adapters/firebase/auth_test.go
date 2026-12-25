@@ -76,7 +76,7 @@ func TestBrowserLoginAndRestart(t *testing.T) {
 			return nil, nil
 		}
 	})
-	identity, err := c.Login(t.Context(), m, func(raw string) error {
+	identity, err := c.Login(t.Context(), m, auth.Account{}, func(raw string) error {
 		u, err := url.Parse(raw)
 		if err != nil {
 			t.Fatal("URL inválida")
@@ -119,7 +119,7 @@ func TestInvalidIdentity(t *testing.T) {
 		c.http.Transport = transport(func(*http.Request) (*http.Response, error) {
 			return reply(200, `{"idToken":"`+id+`","localId":"uid","refreshToken":"first"}`), nil
 		})
-		if _, err := c.signIn(t.Context(), m, "google"); err != ErrLogin || v.secret != "" {
+		if _, err := c.signIn(t.Context(), m, auth.Account{}, "google"); err != ErrLogin || v.secret != "" {
 			t.Fatalf("identidade aceita %q", change)
 		}
 	}
@@ -147,7 +147,7 @@ func TestRefreshFailures(t *testing.T) {
 func TestCancelledLogin(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := client(t).Login(ctx, nil, func(string) error { t.Fatal("navegador acionado"); return nil }); err != context.Canceled {
+	if _, err := client(t).Login(ctx, nil, auth.Account{}, func(string) error { t.Fatal("navegador acionado"); return nil }); err != context.Canceled {
 		t.Fatal(err)
 	}
 }

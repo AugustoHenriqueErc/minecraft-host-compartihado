@@ -63,12 +63,13 @@ type Progress struct {
 	// ObjectID substitui o objeto da intenção após um envio incompleto.
 	ObjectID string `json:",omitempty"`
 	// Discarded preserva os objetos abandonados, que ainda podem ocupar cota.
-	Discarded    []string        `json:",omitempty"`
-	ReservedAtMS int64           `json:",omitempty"`
-	FileID       string          `json:",omitempty"`
-	PublishedAt  string          `json:",omitempty"`
-	LevelPath    string          `json:",omitempty"`
-	Download     *PublishedWorld `json:",omitempty"`
+	Discarded     []string        `json:",omitempty"`
+	ReservedAtMS  int64           `json:",omitempty"`
+	PublicationID string          `json:",omitempty"`
+	FileID        string          `json:",omitempty"`
+	PublishedAt   string          `json:",omitempty"`
+	LevelPath     string          `json:",omitempty"`
+	Download      *PublishedWorld `json:",omitempty"`
 }
 
 // Publication devolve a intenção com o objeto em uso. A intenção gravada, a

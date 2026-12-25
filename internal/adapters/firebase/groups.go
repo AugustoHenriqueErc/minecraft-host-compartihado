@@ -43,7 +43,11 @@ func (r *Registry) exchange(ctx context.Context, c group.Command, method, path s
 	if !c.Valid() || c.Key.ProjectID != r.project {
 		return session.ErrInvalid
 	}
-	token, err := r.tokens.IDToken(ctx, auth.Account{ProjectID: r.project, UID: c.UID}, "")
+	return r.exchangeAccount(ctx, auth.Account{ProjectID: r.project, UID: c.UID}, method, path, query, body, out, tag)
+}
+
+func (r *Registry) exchangeAccount(ctx context.Context, account auth.Account, method, path string, query url.Values, body []byte, out any, tag *string) error {
+	token, err := r.tokens.IDToken(ctx, account, "")
 	if err != nil {
 		return err
 	}

@@ -18,3 +18,8 @@ node_modules/
 firebase-debug*.log
 database-debug*.log
 ui-debug*.log
+
+# Identidade local e arquivos de acesso do supervisor
+firebase-account.json
+firebase-web.json
+google-oauth.json

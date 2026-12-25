@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/group"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 	"github.com/google/uuid"
@@ -40,9 +41,14 @@ func (r *Registry) readHost(ctx context.Context, i session.Intent) (hostState, s
 	if !session.ValidHostWorld(i) {
 		return data, "", session.ErrInvalid
 	}
+	return r.readCatalog(ctx, firstCommand(i))
+}
+
+func (r *Registry) readCatalog(ctx context.Context, c group.Command) (hostState, string, error) {
+	var data hostState
 	var raw json.RawMessage
 	var tag string
-	if err := r.exchange(ctx, firstCommand(i), http.MethodGet, "groups/"+i.Lease.Key.GroupID+"/state", nil, nil, &raw, &tag); err != nil {
+	if err := r.exchange(ctx, c, http.MethodGet, "groups/"+c.Key.GroupID+"/state", nil, nil, &raw, &tag); err != nil {
 		return data, "", err
 	}
 	if string(raw) == "null" {

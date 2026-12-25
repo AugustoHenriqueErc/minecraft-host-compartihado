@@ -1,0 +1,191 @@
+syntax = "proto3";
+
+package minehost.v1;
+
+option go_package = "github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/grpc/supervisor/v1;supervisorv1";
+
+// A credencial da instância acompanha cada chamada nos metadados locais.
+service SupervisorService {
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  rpc GetWorld(GetWorldRequest) returns (GetWorldResponse);
+  rpc ListGroups(ListGroupsRequest) returns (ListGroupsResponse);
+  rpc ListWorlds(ListWorldsRequest) returns (ListWorldsResponse);
+  rpc PreviewInvitation(PreviewInvitationRequest) returns (PreviewInvitationResponse);
+  rpc DecideInvitation(DecideInvitationRequest) returns (DecideInvitationResponse);
+  rpc Select(SelectRequest) returns (SelectResponse);
+  rpc GetSelection(GetSelectionRequest) returns (GetSelectionResponse);
+  rpc WatchStatus(WatchStatusRequest) returns (stream WatchStatusResponse);
+  rpc Start(StartRequest) returns (StartResponse);
+  rpc Stop(StopRequest) returns (StopResponse);
+  rpc GetOperation(GetOperationRequest) returns (GetOperationResponse);
+}
+
+enum SupervisorState {
+  SUPERVISOR_STATE_UNSPECIFIED = 0;
+  SUPERVISOR_STATE_STARTING = 1;
+  SUPERVISOR_STATE_RECOVERING = 2;
+  SUPERVISOR_STATE_RUNNING = 3;
+  SUPERVISOR_STATE_DEGRADED = 4;
+  SUPERVISOR_STATE_STOPPING = 5;
+  SUPERVISOR_STATE_STOPPED = 6;
+  SUPERVISOR_STATE_FAILED = 7;
+}
+
+message Cursor {
+  string supervisor_instance_id = 1;
+  uint64 sequence = 2;
+}
+
+message Status {
+  Cursor cursor = 1;
+  SupervisorState state = 2;
+}
+
+message GetStatusRequest {}
+message GetStatusResponse {
+  Status status = 1;
+}
+
+message WatchStatusRequest {
+  Cursor after = 1;
+}
+
+message WatchStatusResponse {
+  oneof update {
+    Status snapshot = 1;
+    Status event = 2;
+  }
+  // Última sequência conhecida ao selecionar a atualização.
+  uint64 latest_sequence = 3;
+}
+
+message World {
+  string project_id = 1;
+  string group_id = 2;
+  string world_id = 3;
+}
+
+message StartRequest {
+  string request_id = 1;
+  World world = 2;
+  string base_revision_id = 3;
+}
+
+message StopRequest {
+  string request_id = 1;
+  World world = 2;
+  string session_id = 3;
+}
+
+message Failure {
+  string category = 1;
+  string code = 2;
+  string message = 3;
+  string action = 4;
+  bool retryable = 5;
+}
+
+message Operation {
+  string request_id = 1;
+  string operation_id = 2;
+  string status = 3;
+  Failure failure = 4;
+  string session_id = 5;
+  // A parada e a publicação são operações distintas no diário.
+  string publication_id = 6;
+}
+
+message StartResponse {
+  Operation operation = 1;
+}
+
+message StopResponse {
+  Operation operation = 1;
+}
+
+message GetOperationRequest {
+  World world = 1;
+  oneof lookup {
+    string request_id = 2;
+    string operation_id = 3;
+  }
+}
+
+message GetOperationResponse {
+  Operation operation = 1;
+}
+
+message GetWorldRequest {
+  World world = 1;
+}
+
+message GetWorldResponse {
+  string head_revision_id = 1;
+  string role = 2;
+}
+
+message SelectRequest {
+  string request_id = 1;
+  // Sem world_id, seleciona o grupo no projeto autenticado.
+  World target = 2;
+}
+
+message SelectResponse {
+  World target = 1;
+}
+
+message GetSelectionRequest {
+  bool group_only = 1;
+}
+
+message GetSelectionResponse {
+  World target = 1;
+}
+
+message ListGroupsRequest {}
+
+message GroupSummary {
+  string project_id = 1;
+  string group_id = 2;
+  string role = 3;
+}
+
+// Somente grupos conhecidos pela instalação e reautorizados nesta consulta.
+message ListGroupsResponse {
+  repeated GroupSummary groups = 1;
+}
+
+message ListWorldsRequest {}
+
+message WorldSummary {
+  string world_id = 1;
+  string name = 2;
+  string head_revision_id = 3;
+}
+
+message ListWorldsResponse {
+  string project_id = 1;
+  string group_id = 2;
+  repeated WorldSummary worlds = 3;
+}
+
+message PreviewInvitationRequest {
+  string project_id = 1;
+  string group_id = 2;
+}
+
+message PreviewInvitationResponse {
+  string reference = 1;
+  int64 expires_ms = 2;
+}
+
+message DecideInvitationRequest {
+  string project_id = 1;
+  string group_id = 2;
+  string reference = 3;
+  int64 expires_ms = 4;
+  string action = 5;
+  string request_id = 6;
+}
+
+message DecideInvitationResponse {}

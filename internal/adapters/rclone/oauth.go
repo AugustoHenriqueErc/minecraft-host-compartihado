@@ -8,14 +8,13 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"regexp"
-	"runtime"
 	"strings"
 	"time"
+
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/googleoauth"
 )
 
-var desktopID = regexp.MustCompile(`^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$`)
 var safeValue = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
 func validFolderID(folder string) bool {
@@ -26,37 +25,15 @@ func desktop(path, project, folder string) (string, []byte, error) {
 	if !validFolderID(folder) {
 		return "", nil, ErrDriveFolder
 	}
-	info, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() || runtime.GOOS != "windows" && info.Mode().Perm()&0077 != 0 {
-		return "", nil, ErrOAuthClient
-	}
-	f, err := os.Open(path)
+	id, secret, err := googleoauth.Desktop(path, project)
 	if err != nil {
-		return "", nil, ErrOAuthClient
-	}
-	defer f.Close()
-	const limit = 64 << 10
-	data, err := io.ReadAll(io.LimitReader(f, limit+1))
-	defer clear(data)
-	var doc struct {
-		Installed struct {
-			Project string `json:"project_id"`
-			ID      string `json:"client_id"`
-			Secret  string `json:"client_secret"`
-		} `json:"installed"`
-	}
-	if err != nil || len(data) > limit || json.Unmarshal(data, &doc) != nil {
-		return "", nil, ErrOAuthClient
-	}
-	d := doc.Installed
-	if project == "" || d.Project != project || !desktopID.MatchString(d.ID) || !safeValue.MatchString(d.Secret) {
 		return "", nil, ErrOAuthClient
 	}
 	var ini bytes.Buffer
 	for _, name := range []string{"m2ba", "m2bb"} {
-		fmt.Fprintf(&ini, "[%s]\ntype = drive\nclient_id = %s\nclient_secret = %s\nscope = drive\nroot_folder_id = %s\n\n", name, d.ID, d.Secret, folder)
+		fmt.Fprintf(&ini, "[%s]\ntype = drive\nclient_id = %s\nclient_secret = %s\nscope = drive\nroot_folder_id = %s\n\n", name, id, secret, folder)
 	}
-	return d.ID, ini.Bytes(), nil
+	return id, ini.Bytes(), nil
 }
 
 // AuthorizePair exige um arquivo novo e exclusivo para o ensaio entre contas.

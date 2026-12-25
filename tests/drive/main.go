@@ -14,6 +14,7 @@ import (
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/keyring"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/rclone"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/config"
 	"github.com/google/uuid"
 )
 
@@ -49,7 +50,7 @@ func run(ctx context.Context) error {
 	if folder == "" {
 		return errors.New("defina MINEHOST_TEST_FOLDER_ID com o ID da pasta descartável")
 	}
-	id, err := installation(filepath.Join(dir, "installation.id"))
+	id, err := config.InstallationID(filepath.Join(dir, "installation.id"))
 	if err != nil {
 		return err
 	}
@@ -75,25 +76,4 @@ func run(ctx context.Context) error {
 		}
 	}
 	return nil
-}
-
-func installation(path string) (string, error) {
-	data, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		id := uuid.NewString()
-		f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-		if err != nil {
-			return "", err
-		}
-		_, err = f.WriteString(id)
-		return id, errors.Join(err, f.Close())
-	}
-	if err != nil {
-		return "", err
-	}
-	id, err := uuid.ParseBytes(data)
-	if err != nil || id.String() != string(data) {
-		return "", errors.New("UUID da instalação M2B inválido")
-	}
-	return id.String(), nil
 }
