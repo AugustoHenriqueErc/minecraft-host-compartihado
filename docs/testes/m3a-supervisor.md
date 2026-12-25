@@ -131,3 +131,28 @@ Com controlador injetado, o servidor verifica as publicações na abertura e ap�
 ## Autorização do mundo no Firebase
 
 Executar `go test -race -run '^TestAuthority$' ./internal/adapters/firebase`. O [teste](../../internal/adapters/firebase/authority_test.go) substitui o transporte HTTP. O adaptador usa a conta local, consulta o mundo e lê o papel do próprio membro. Se o papel estiver ausente, exige confirmação do proprietário pelo campo `ownerUid`. Recusar papel desconhecido ou `OWNER` no registro do membro, projeto divergente e mundo ausente. O ensaio não valida as regras no servidor, o login nem a elegibilidade da instalação.
+
+## Login opcional no supervisor de desenvolvimento
+
+Sem opções de autenticação o executável continua local. Para um ensaio externo autorizado, usar dois arquivos privados fora do repositório. O JSON de configuração Web do Firebase deve ter os campos de primeiro nível `projectId` e `apiKey`. O JSON OAuth Desktop deve conter `installed` do mesmo projeto. No Fedora, usar modo 0600 e ter `xdg-open` disponível. No Windows, restringir a pasta de credenciais ao usuário pelas permissões do sistema. O leitor dos JSONs externos não valida a ACL no Windows.
+
+Após `task build:supervisor`, no Fedora com diretório de teste persistente e caminho curto, executar
+
+```sh
+cred="$HOME/.config/minehost/credentials"
+./bin/minehost-supervisor -dir "$HOME/.minehost-dev" -firebase "$cred/firebase-web.json" -oauth "$cred/google-oauth.json" -login
+```
+
+No Windows PowerShell, ajustar a pasta privada de credenciais da instalação.
+
+```powershell
+$cred = "$env:LOCALAPPDATA\Minehost\credentials"
+.\bin\minehost-supervisor.exe -dir "$env:LOCALAPPDATA\MinehostDev" -firebase "$cred\firebase-web.json" -oauth "$cred\google-oauth.json" -login
+```
+
+Conferir a confirmação no terminal. Encerrar com Ctrl+C e repetir sem `-login`, mantendo os caminhos. O supervisor lê o projeto e o UID em `firebase-account.json` no diretório privado e solicita renovação pelo cofre nativo. Uma pendência exige a conta original. Se houver pendências de contas diferentes, a seleção única fica bloqueada. A confirmação de login vale para a inicialização e não habilita comandos de partida. O processo ainda não mantém uma sessão ativa para os demais serviços.
+
+### Ensaios locais sem credenciais reais
+
+- `go test -race -run '^TestLoginRestart$' ./cmd/minehost-supervisor` usa retorno HTTP local, serviços simulados e cofre em memória. Verifica a recusa da conta divergente antes de salvar, os campos da seleção e a renovação com rotação.
+- `go test -race -run '^TestPrepareHosting$' ./internal/adapters/firebase` verifica a preparação pela leitura do catálogo M2A, com capacidade simulada. Exige revisão válida e grupo livre antes de conferir espaço. Falha de capacidade, base divergente, grupo ocupado e UID incorreto impedem o início. A preparação não reserva o mundo. O esquema M2A ainda não permite a parada de uma sessão em execução.
