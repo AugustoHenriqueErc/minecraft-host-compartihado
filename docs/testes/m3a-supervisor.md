@@ -11,6 +11,8 @@ O contrato `minehost.v1` separa o estado da instância local das operações por
 | `GetStatus` | Ler estado e cursor da mesma instância. A consulta não inicia uma partida. |
 | `WatchStatus` | Entregar a sincronização inicial e as mudanças na mesma assinatura. Cancelar a assinatura encerra apenas o acompanhamento. |
 | `GetWorld` | Consultar por projeto, grupo e mundo. Devolver a revisão atual e o papel confirmado para a conta do supervisor. |
+| `ListGroups` | Revalidar o papel nos grupos conhecidos localmente para a conta autenticada. |
+| `ListWorlds` | Revalidar o grupo selecionado e consultar os mundos publicados sem alterar a seleção. |
 | `Select` | Gravar o grupo ou mundo da conta autenticada com pedido único e confirmação local. |
 | `GetSelection` | Consultar o grupo ou a seleção completa após revalidar acesso. |
 | `Start` | Solicitar hospedagem de mundo existente com projeto, grupo, mundo, revisão base e `request_id`. Validar a revisão, elegibilidade e autorização antes de reservar. |
@@ -207,3 +209,19 @@ Com o supervisor autenticado e o banco configurado, selecionar pelo ID do grupo 
 Fechar e reabrir o supervisor na mesma pasta e com a mesma conta. Conferir a seleção com `status`. A consulta com os três IDs explícitos continua disponível sem mudar a escolha. IDs parciais são recusados. Ao trocar de grupo, esperar `NO_WORLD` até selecionar outro mundo. Repetir a seleção do mesmo grupo preserva o mundo atual. A seleção não inicia hospedagem nem altera dados no Firebase.
 
 Testar localmente com `go test -race -run 'TestSelection|TestSelectContext|TestLoginRestart' ./internal/adapters/sqlite ./cmd/...`. Os testes verificam a persistência após reabrir o banco, isolamento entre contas, reautorização, recusa de grupo divergente, repetição de pedido antigo e bloqueio desde o início até a publicação. Os testes executam comandos independentes no mesmo processo, com canal local real e acesso remoto simulado.
+
+## Listagem de grupos e mundos
+
+Com login e banco configurados no supervisor, executar em ambiente de teste autorizado
+
+```sh
+./bin/minehost --dir "$HOME/.minehost-dev" group list
+./bin/minehost --dir "$HOME/.minehost-dev" group select "$GROUP_ID"
+./bin/minehost --dir "$HOME/.minehost-dev" world list
+```
+
+A política M2A restringe as leituras por grupo. O supervisor usa como candidatos os IDs locais de criação, aceite de convite e seleção de grupo concluídos para o projeto e UID atuais. Consulta o papel de cada um, omite recusas e interrompe a listagem em falha de comunicação. Uma instalação nova pode mostrar lista vazia mesmo para uma conta com grupos em outro PC. Usar `group select ID` com um ID conhecido para conferir o acesso e registrar a seleção local.
+
+Sem grupo selecionado, esperar `NO_SELECTION` em `world list`. Com o grupo selecionado, conferir o nome, o UUID e a revisão publicada. O catálogo M2A não fornece modo e versão. A lista usa a ordem dos IDs, mantém nomes iguais e não seleciona automaticamente um mundo. A leitura do nó de mundos está sujeita ao limite de 1 MiB do adaptador REST.
+
+Para validar sem Firebase externo, executar `go test -race -run 'TestSelection|TestSelectContext|TestLoginRestart|TestWorlds' ./cmd/... ./internal/adapters/sqlite ./internal/adapters/firebase`. Conferir isolamento entre contas, revogação, lista vazia, nomes repetidos, caracteres de controle e rejeição de argumentos extras.
