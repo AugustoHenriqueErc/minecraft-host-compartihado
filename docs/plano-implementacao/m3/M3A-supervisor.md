@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Augusto
 
-**Branch** `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
+**Branch** `feat/m3a-validacao-firebase` (base `cf48787` da main) · **Anterior** `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -19,6 +19,9 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [Critérios sob responsabilidade da entrega](../../entregas-mvp.md) — CA09, CA10, CA16, CA19, CA20, CA44, CA45, CA46, CA47, CA49, CA50, CA50.1, CA56, CA73, CA74, CA75, CA76, CA76.1
 - [Riscos](../../riscos-seguranca.md) — SEC01, SEC02, SEC06, SEC07, SEC10
 
+- [x] Validar a seleção, a listagem, a persistência e a revogação pela CLI com Auth e Realtime Database emulados no Fedora.
+- [ ] Validar login Google, UID, cofre nativo, renovação após reinício e recusa de leitura no banco bloqueado de teste. Configuração Web pendente.
+- [ ] Completar e validar o contrato de hospedagem além de PREPARING antes de usar as regras fora do emulador.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
 - [ ] Executar L10 com Augusto e a dupla em dois PCs. Testar acesso pela tailnet do grupo, isolamento da LAN e de outro grupo, perda e retorno da rede.
@@ -61,3 +64,4 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 | M3A · Abertura do canal | `86763be` | Fedora 45 · Codex | RF47 e RF51.2 parciais | Falha intermitente de credencial durante inicialização. Após revalidar permissões quando o arquivo aparece entre leituras, 20 repetições de TestSupervisor passaram com detector de corrida | Aprovado no Fedora | Testes de recusa de permissões inseguras aprovados. Windows nativo pendente |
 | M3A · Listagens | `ec94c17`, `fe39fd0`, `8f001f5` | Fedora 45 · Codex | RF20, RF25, RF44 e RF65 parciais | IDs locais isolados por conta, revogação respeitada, mundos homônimos distintos e seleção preservada. Ajuda dos comandos conferida no binário | Aprovado com SQLite, socket Unix e Firebase simulado | [Roteiro](../../testes/m3a-supervisor.md). Buf 1.50.0 generate e lint, go fmt, três repetições focadas, task check, go test -race -count=1 ./..., task build e compilação Linux e cruzada Windows amd64 aprovados. Pendentes descoberta remota completa, modo, versão, Windows nativo, Firebase real e L08 de M2B |
 | M3A · Convites por colagem | `0d404a2`, `4399a08`, `371e7a2` | Fedora 45 · Codex | RF59, RF60, RF64, CA58, CA59 e CA67 parciais | Destino confirmado antes da consulta, verificação da conta, cancelamento, recusa e aceite. Releitura após dupla perda de resposta concluiu o diário sem outro envio | Aprovado com SQLite e canal local reais e serviços simulados | [Roteiro](../../testes/m3a-supervisor.md). Buf generate e lint, três repetições focadas, go fmt, task check, go test -race -count=1 ./..., task build, go build e compilação Windows amd64 aprovados. Pendentes login no assistente, emissão pela CLI, ensaio externo autorizado, Windows nativo e L08 de M2B |
+| M3A · Firebase emulado | `2692de3` | Fedora 45 · Codex | RF20, RF25 e RF65 parciais | CLI compilada, catálogo do supervisor no processo de teste, gRPC e SQLite reabertos. Corrigido o proprietário fictício divergente do cadastro. Revogação retornou OPERATION_DENIED | L07, bootstrap com TestBootstrapCLI e L08 local aprovados | [Roteiro](../../testes/m3a-supervisor.md). go fmt, task check, task build e go test -race ./... aprovados na rodada local. Pendentes Windows nativo, Firebase real e L08 com Drive real |
