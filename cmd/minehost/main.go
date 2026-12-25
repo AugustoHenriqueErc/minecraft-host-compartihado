@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/client"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/group"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 	"github.com/spf13/cobra"
 )
@@ -51,9 +52,19 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 	local.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 	local.AddCommand(state)
 	root.AddCommand(local, world)
+	addSelection := func(name, description string) *cobra.Command {
+		parent := &cobra.Command{Use: name, Short: description, Args: cobra.NoArgs, RunE: local.RunE}
+		choose := &cobra.Command{Use: "select ID", Short: description, Args: cobra.ExactArgs(1)}
+		parent.AddCommand(choose)
+		root.AddCommand(parent)
+		return choose
+	}
+	selectGroup := addSelection("group", "Selecione o grupo do projeto autenticado.")
+	selectWorld := addSelection("world", "Selecione um mundo do grupo atual.")
 	var attempted bool
-	query := func(cmd *cobra.Command, _ []string) error {
-		if !filepath.IsAbs(dir) || cmd == world && !w.Valid() {
+	query := func(cmd *cobra.Command, args []string) error {
+		explicit := cmd.Flags().Changed("project") || cmd.Flags().Changed("group") || cmd.Flags().Changed("world")
+		if !filepath.IsAbs(dir) || cmd == world && explicit && !w.Valid() || cmd == selectGroup && !group.ValidID(args[0]) || cmd == selectWorld && !supervisor.ValidWorldID(args[0]) {
 			return errors.New("argumentos inválidos")
 		}
 		attempted = true
@@ -72,6 +83,35 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 			fmt.Fprintln(out, "Supervisor", u.State)
 			return nil
 		}
+		if cmd == selectGroup || cmd == selectWorld {
+			if cmd == selectGroup {
+				w.Key.GroupID = args[0]
+			} else {
+				w, err = c.Selection(ctx, true)
+				if err != nil {
+					return err
+				}
+				w.WorldID = args[0]
+			}
+			selected, err := c.Select(ctx, w)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Projeto %s · Grupo %s\n", selected.Key.ProjectID, selected.Key.GroupID)
+			if selected.WorldID != "" {
+				fmt.Fprintln(out, "Mundo", selected.WorldID)
+			}
+			return nil
+		}
+		if !explicit {
+			w, err = c.Selection(ctx, false)
+			if err != nil {
+				return err
+			}
+			if w.WorldID == "" {
+				return &client.CommandError{Code: "NO_WORLD", Message: "Mundo não selecionado.", Action: "Use minehost world select ID."}
+			}
+		}
 		info, err := c.GetWorld(ctx, w)
 		if err != nil {
 			return err
@@ -81,6 +121,8 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 	}
 	state.RunE = query
 	world.RunE = query
+	selectGroup.RunE = query
+	selectWorld.RunE = query
 	cmd, err := root.ExecuteContextC(ctx)
 	if err == nil {
 		return 0
@@ -121,9 +163,12 @@ func help(cmd *cobra.Command, _ []string) {
 			}
 		}
 	} else {
+		if cmd.Name() == "select" {
+			fmt.Fprint(out, " ID")
+		}
 		fmt.Fprint(out, " --dir DIRETÓRIO")
 		if cmd.Flags().Lookup("world") != nil {
-			fmt.Fprint(out, " --project ID --group ID --world ID")
+			fmt.Fprint(out, " [--project ID --group ID --world ID]")
 		}
 		fmt.Fprintln(out)
 	}

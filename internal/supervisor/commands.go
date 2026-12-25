@@ -17,8 +17,10 @@ type World struct {
 	WorldID string
 }
 
+func ValidWorldID(id string) bool { return validUUID(id, 7) }
+
 func (w World) ValidSelection() bool {
-	return group.ValidID(w.Key.ProjectID) && group.ValidID(w.Key.GroupID) && (w.WorldID == "" || validUUID(w.WorldID, 7))
+	return group.ValidID(w.Key.ProjectID) && group.ValidID(w.Key.GroupID) && (w.WorldID == "" || ValidWorldID(w.WorldID))
 }
 
 func (w World) Valid() bool {

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/ipc"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
@@ -28,7 +30,7 @@ func TestHelpAndValidation(t *testing.T) {
 			t.Fatal(out, diag)
 		}
 	}
-	for _, args := range [][]string{{"supervisor", "inventado"}, {"supervisor", "status", "extra"}, {"supervisor", "status", "--dir", "relativo"}, {"status", "--dir", t.TempDir(), "--world", "../", "--project", "demo", "--group", "first"}, {"status", "--chave=ficticia"}, {"status", "--dir", t.TempDir()}} {
+	for _, args := range [][]string{{"supervisor", "inventado"}, {"supervisor", "status", "extra"}, {"supervisor", "status", "--dir", "relativo"}, {"status", "--dir", t.TempDir(), "--world", "../", "--project", "demo", "--group", "first"}, {"status", "--chave=ficticia"}, {"status", "--project", "demo", "--dir", t.TempDir()}, {"group", "select", "../", "--dir", t.TempDir()}, {"world", "select", "invalido", "--dir", t.TempDir()}, {"world", "select"}} {
 		out, diag := invoke(t, 2, args...)
 		if out != "" || diag == "" || strings.Contains(diag, "ficticia") {
 			t.Fatal(out, diag)
@@ -74,4 +76,44 @@ func TestQueries(t *testing.T) {
 	if out != "" || !strings.Contains(diag, "OPERATION_DENIED") {
 		t.Fatal(out, diag)
 	}
+}
+
+func TestSelectContext(t *testing.T) {
+	dir := t.TempDir()
+	db, err := sqlite.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	server, err := ipc.Listen(filepath.Join(dir, "run"), 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	server.SetCatalog(supervisor.NewCatalog(auth.Account{ProjectID: "demo", UID: "user"}, db, func(_ context.Context, k session.Key) error {
+		if k.GroupID == "denied" {
+			return session.ErrDenied
+		}
+		return nil
+	}, func(context.Context, supervisor.World) (supervisor.WorldInfo, error) {
+		return supervisor.WorldInfo{Role: session.Operator, Head: "019b5124-7890-7c12-9123-abcdef123456"}, nil
+	}))
+	run := func(code int, want string, args ...string) {
+		t.Helper()
+		out, diag := invoke(t, code, append([]string{"--dir", dir}, args...)...)
+		if !strings.Contains(out+diag, want) {
+			t.Fatal(out, diag)
+		}
+	}
+	const id = "019b5123-4567-7abc-8def-123456789abc"
+	run(1, "NO_SELECTION", "status")
+	run(0, "Grupo first", "group", "select", "first")
+	run(1, "NO_WORLD", "status")
+	run(0, id, "world", "select", id)
+	run(0, "Grupo first", "status")
+	run(1, "OPERATION_DENIED", "group", "select", "denied")
+	run(0, "Grupo other", "status", "--group", "other", "--project", "demo", "--world", id)
+	run(0, "Grupo first", "status")
+	run(0, "Grupo second", "group", "select", "second")
+	run(1, "NO_WORLD", "status")
 }
