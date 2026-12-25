@@ -10,6 +10,7 @@ O contrato `minehost.v1` separa o estado da instância local das operações por
 |---|---|
 | `GetStatus` | Ler estado e cursor da mesma instância. A consulta não inicia uma partida. |
 | `WatchStatus` | Entregar a sincronização inicial e as mudanças na mesma assinatura. Cancelar a assinatura encerra apenas o acompanhamento. |
+| `GetWorld` | Consultar por projeto, grupo e mundo. Devolver a revisão atual e o papel confirmado para a conta do supervisor. |
 | `Start` | Solicitar hospedagem de mundo existente com projeto, grupo, mundo, revisão base e `request_id`. Validar a revisão, elegibilidade e autorização antes de reservar. |
 | `Stop` | Exigir o mesmo contexto de mundo e a sessão alvo. Uma solicitação antiga não pode parar uma nova sessão. |
 | `GetOperation` | Consultar por um único identificador de solicitação ou operação, após conferir solicitante e contexto. |
@@ -150,9 +151,17 @@ $cred = "$env:LOCALAPPDATA\Minehost\credentials"
 .\bin\minehost-supervisor.exe -dir "$env:LOCALAPPDATA\MinehostDev" -firebase "$cred\firebase-web.json" -oauth "$cred\google-oauth.json" -login
 ```
 
-Conferir a confirmação no terminal. Encerrar com Ctrl+C e repetir sem `-login`, mantendo os caminhos. O supervisor lê o projeto e o UID em `firebase-account.json` no diretório privado e solicita renovação pelo cofre nativo. Uma pendência exige a conta original. Se houver pendências de contas diferentes, a seleção única fica bloqueada. A confirmação de login vale para a inicialização e não habilita comandos de partida. O processo ainda não mantém uma sessão ativa para os demais serviços.
+Conferir a confirmação no terminal. Encerrar com Ctrl+C e repetir sem `-login`, mantendo os caminhos. O supervisor lê o projeto e o UID em `firebase-account.json` no diretório privado e solicita renovação pelo cofre nativo. Uma pendência exige a conta original. Se houver pendências de contas diferentes, a seleção única fica bloqueada. O login não habilita comandos de partida. Com o banco configurado, o supervisor mantém a sessão para consultas e verifica a validade do token antes das leituras.
 
 ### Ensaios locais sem credenciais reais
 
 - `go test -race -run '^TestLoginRestart$' ./cmd/minehost-supervisor` usa retorno HTTP local, serviços simulados e cofre em memória. Verifica a recusa da conta divergente antes de salvar, os campos da seleção e a renovação com rotação.
 - `go test -race -run '^TestPrepareHosting$' ./internal/adapters/firebase` verifica a preparação pela leitura do catálogo M2A, com capacidade simulada. Exige revisão válida e grupo livre antes de conferir espaço. Falha de capacidade, base divergente, grupo ocupado e UID incorreto impedem o início. A preparação não reserva o mundo. O esquema M2A ainda não permite a parada de uma sessão em execução.
+
+## Consulta do mundo por ID
+
+Para habilitar `Client.GetWorld`, incluir no JSON Web o campo opcional `databaseURL` com a URL HTTPS da raiz do Realtime Database padrão do projeto. A integração aceita o banco `<projectId>-default-rtdb` nos domínios Firebase previstos pelo adaptador e o formato anterior `<projectId>.firebaseio.com`. Uma URL incompatível impede a inicialização autenticada. Sem o campo, o login continua disponível e a consulta responde `NOT_READY`.
+
+Cada chamada usa os IDs explícitos de projeto, grupo e mundo. O supervisor obtém a revisão atual e confere novamente o papel da conta local. A resposta não muda a seleção de outros clientes nem reserva o mundo. Uma consulta bem-sucedida não substitui a autorização no início da partida.
+
+Executar `go test -race -count=3 -run 'TestLoginRestart|TestAuthority$' ./cmd/minehost-supervisor ./internal/adapters/firebase`. O teste usa o canal local autenticado e HTTP simulado. Confere a recusa de banco de outro projeto, consulta antes da configuração, acesso como operador e revogação na chamada seguinte. Um projeto divergente retorna `INVALID_WORLD` e um ID de mundo malformado é rejeitado pelo cliente antes do envio.
