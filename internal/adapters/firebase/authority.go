@@ -48,7 +48,7 @@ func (r *Registry) World(ctx context.Context, account auth.Account, w supervisor
 	if head == "" {
 		return empty, session.ErrMissing
 	}
-	role, err := r.role(ctx, account, w.Key)
+	role, err := r.Role(ctx, account, w.Key)
 	if err != nil {
 		return empty, err
 	}
@@ -102,7 +102,7 @@ func (a *Authority) Prepare(ctx context.Context, p supervisor.Principal, cmd sup
 	return l, nil
 }
 
-func (r *Registry) role(ctx context.Context, account auth.Account, key session.Key) (session.Role, error) {
+func (r *Registry) Role(ctx context.Context, account auth.Account, key session.Key) (session.Role, error) {
 	if !group.ValidID(account.UID) || !group.ValidID(key.GroupID) || account.ProjectID != key.ProjectID || r.project != key.ProjectID {
 		return "", session.ErrInvalid
 	}
@@ -128,9 +128,4 @@ func (r *Registry) role(ctx context.Context, account auth.Account, key session.K
 		return "", session.ErrDenied
 	}
 	return role, nil
-}
-
-func (r *Registry) CheckGroup(ctx context.Context, account auth.Account, key session.Key) error {
-	_, err := r.role(ctx, account, key)
-	return err
 }

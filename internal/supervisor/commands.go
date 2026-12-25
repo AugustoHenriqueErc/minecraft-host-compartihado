@@ -36,8 +36,6 @@ func (i WorldInfo) Valid() bool {
 	return validUUID(i.Head, 7) && (i.Role == session.Owner || i.Role == session.Admin || i.Role == session.Operator)
 }
 
-type WorldReader func(context.Context, World) (WorldInfo, error)
-
 // Command identifica uma partida pela revisão de início ou pela sessão de parada.
 type Command struct {
 	World

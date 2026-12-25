@@ -12,19 +12,29 @@ import (
 var ErrNoSelection = errors.New("grupo ainda não selecionado")
 
 type SelectionStore interface {
+	KnownGroups(context.Context, auth.Account) ([]string, error)
 	Selection(context.Context, auth.Account) (World, error)
 	Select(context.Context, auth.Account, World, string) error
 }
 
-type Catalog struct {
-	account     auth.Account
-	store       SelectionStore
-	groupAccess func(context.Context, session.Key) error
-	Read        WorldReader
+type CatalogRemote interface {
+	Role(context.Context, auth.Account, session.Key) (session.Role, error)
+	World(context.Context, auth.Account, World) (WorldInfo, error)
+	Worlds(context.Context, auth.Account, session.Key) ([]WorldSummary, error)
 }
 
-func NewCatalog(a auth.Account, s SelectionStore, access func(context.Context, session.Key) error, read WorldReader) *Catalog {
-	return &Catalog{account: a, store: s, groupAccess: access, Read: read}
+type Catalog struct {
+	account auth.Account
+	store   SelectionStore
+	remote  CatalogRemote
+}
+
+func NewCatalog(a auth.Account, s SelectionStore, r CatalogRemote) *Catalog {
+	return &Catalog{account: a, store: s, remote: r}
+}
+
+func (c *Catalog) Read(ctx context.Context, w World) (WorldInfo, error) {
+	return c.remote.World(ctx, c.account, w)
 }
 
 func (c *Catalog) authorize(ctx context.Context, w World) error {
@@ -32,7 +42,8 @@ func (c *Catalog) authorize(ctx context.Context, w World) error {
 		return session.ErrInvalid
 	}
 	if w.WorldID == "" {
-		return c.groupAccess(ctx, w.Key)
+		_, err := c.remote.Role(ctx, c.account, w.Key)
+		return err
 	}
 	_, err := c.Read(ctx, w)
 	return err

@@ -90,3 +90,27 @@ func (s *Store) Select(ctx context.Context, a auth.Account, w supervisor.World, 
 	}
 	return tx.Commit()
 }
+
+// KnownGroups fornece candidatos locais. O supervisor revalida cada associação.
+func (s *Store) KnownGroups(ctx context.Context, a auth.Account) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `WITH records AS (
+ SELECT CAST(intent AS TEXT) AS i FROM operations
+ WHERE json_extract(CAST(progress AS TEXT),'$.Status')=?
+ )
+ SELECT DISTINCT json_extract(i,'$.Lease.Key.GroupID') AS group_id FROM records
+ WHERE json_extract(i,'$.Lease.Key.ProjectID')=? AND json_extract(i,'$.Lease.UID')=?
+ AND json_extract(i,'$.Kind') IN (?,?,?) ORDER BY group_id`, session.Completed, a.ProjectID, a.UID, session.CreateGroup, session.AcceptInvitation, "SELECT_GROUP")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}

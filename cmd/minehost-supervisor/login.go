@@ -12,7 +12,6 @@ import (
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/firebase"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/googleoauth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
-	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 )
 
@@ -105,7 +104,5 @@ func (o loginOptions) connect(ctx context.Context, dir string, store auth.Secret
 	if registry == nil {
 		return nil, nil
 	}
-	return supervisor.NewCatalog(account, o.selections, func(ctx context.Context, k session.Key) error { return registry.CheckGroup(ctx, account, k) }, func(ctx context.Context, w supervisor.World) (supervisor.WorldInfo, error) {
-		return registry.World(ctx, account, w)
-	}), nil
+	return supervisor.NewCatalog(account, o.selections, registry), nil
 }

@@ -38,6 +38,12 @@ func TestSelection(t *testing.T) {
 	ok(t, s.Select(ctx, a, second, "four"))
 	ok(t, s.Select(ctx, a, world, "two"))
 	check(second)
+	if ids, err := s.KnownGroups(ctx, a); err != nil || len(ids) != 2 || ids[0] != "a" || ids[1] != "b" {
+		t.Fatal(ids, err)
+	}
+	if ids, err := s.KnownGroups(ctx, auth.Account{ProjectID: a.ProjectID, UID: "other"}); err != nil || len(ids) != 0 {
+		t.Fatal(ids, err)
+	}
 	if err := s.Select(ctx, a, world, "stale"); err != session.ErrStale {
 		t.Fatal(err)
 	}

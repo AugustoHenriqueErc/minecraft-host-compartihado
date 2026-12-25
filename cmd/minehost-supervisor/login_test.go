@@ -45,6 +45,8 @@ func (l *loginTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 			return nil, auth.ErrAccount
 		}
 		switch r.URL.Path {
+		case "/groups/test/state/worlds.json":
+			body = `{"` + worldID + `":{"name":"Casa","head":"` + revisionID + `"}}`
 		case "/groups/test/state/worlds/" + worldID + "/head.json":
 			body = `"` + revisionID + `"`
 		case "/groups/test/members/uid/role.json":
@@ -169,7 +171,19 @@ func TestLoginRestart(t *testing.T) {
 	if selected, err := c.Selection(ctx, false); err != nil || selected != w {
 		t.Fatal(selected, err)
 	}
+	if groups, err := read.Groups(ctx); err != nil || len(groups) != 1 || groups[0].Key != w.Key || groups[0].Role != session.Operator {
+		t.Fatal(groups, err)
+	}
+	if k, worlds, err := read.Worlds(ctx); err != nil || k != w.Key || len(worlds) != 1 || worlds[0].Name != "Casa" || worlds[0].Head != revisionID {
+		t.Fatal(worlds, err)
+	}
 	transport.revoked.Store(true)
+	if groups, err := read.Groups(ctx); err != nil || len(groups) != 0 {
+		t.Fatal("grupo revogado", err)
+	}
+	if _, _, err := read.Worlds(ctx); !errors.Is(err, session.ErrDenied) {
+		t.Fatal("mundo revogado", err)
+	}
 	if _, err = c.Selection(ctx, false); err == nil {
 		t.Fatal("seleção exposta após revogação")
 	}

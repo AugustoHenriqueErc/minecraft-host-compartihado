@@ -59,19 +59,12 @@ func TestQueries(t *testing.T) {
 	const id = "019b5123-4567-7abc-8def-123456789abc"
 	const rev = "019b5124-7890-7c12-9123-abcdef123456"
 	args := []string{"--dir", dir, "status", "--project", "demo", "--group", "first", "--world", id}
-	server.SetCatalog(&supervisor.Catalog{Read: func(_ context.Context, w supervisor.World) (supervisor.WorldInfo, error) {
-		if w.Key.ProjectID != "demo" || w.Key.GroupID != "first" || w.WorldID != id {
-			return supervisor.WorldInfo{}, session.ErrInvalid
-		}
-		return supervisor.WorldInfo{Head: rev, Role: session.Operator}, nil
-	}})
+	server.SetCatalog(supervisor.NewCatalog(auth.Account{ProjectID: "demo"}, nil, fakeCatalog{}))
 	out, diag = invoke(t, 0, args...)
 	if !strings.Contains(out, rev) || !strings.Contains(out, "OPERATOR") || !strings.Contains(out, "Partida UNKNOWN") || diag != "" {
 		t.Fatal(out, diag)
 	}
-	server.SetCatalog(&supervisor.Catalog{Read: func(context.Context, supervisor.World) (supervisor.WorldInfo, error) {
-		return supervisor.WorldInfo{}, session.ErrDenied
-	}})
+	server.SetCatalog(supervisor.NewCatalog(auth.Account{ProjectID: "demo"}, nil, fakeCatalog{denied: true}))
 	out, diag = invoke(t, 1, args...)
 	if out != "" || !strings.Contains(diag, "OPERATION_DENIED") {
 		t.Fatal(out, diag)
@@ -90,14 +83,7 @@ func TestSelectContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer server.Close()
-	server.SetCatalog(supervisor.NewCatalog(auth.Account{ProjectID: "demo", UID: "user"}, db, func(_ context.Context, k session.Key) error {
-		if k.GroupID == "denied" {
-			return session.ErrDenied
-		}
-		return nil
-	}, func(context.Context, supervisor.World) (supervisor.WorldInfo, error) {
-		return supervisor.WorldInfo{Role: session.Operator, Head: "019b5124-7890-7c12-9123-abcdef123456"}, nil
-	}))
+	server.SetCatalog(supervisor.NewCatalog(auth.Account{ProjectID: "demo", UID: "user"}, db, fakeCatalog{}))
 	run := func(code int, want string, args ...string) {
 		t.Helper()
 		out, diag := invoke(t, code, append([]string{"--dir", dir}, args...)...)
@@ -116,4 +102,23 @@ func TestSelectContext(t *testing.T) {
 	run(0, "Grupo first", "status")
 	run(0, "Grupo second", "group", "select", "second")
 	run(1, "NO_WORLD", "status")
+}
+
+type fakeCatalog struct{ denied bool }
+
+func (f fakeCatalog) Role(_ context.Context, _ auth.Account, k session.Key) (session.Role, error) {
+	if f.denied || k.GroupID == "denied" {
+		return "", session.ErrDenied
+	}
+	return session.Operator, nil
+}
+func (f fakeCatalog) World(_ context.Context, a auth.Account, w supervisor.World) (supervisor.WorldInfo, error) {
+	if w.Key.ProjectID != a.ProjectID || w.WorldID != "019b5123-4567-7abc-8def-123456789abc" {
+		return supervisor.WorldInfo{}, session.ErrInvalid
+	}
+	role, err := f.Role(context.Background(), a, w.Key)
+	return supervisor.WorldInfo{Role: role, Head: "019b5124-7890-7c12-9123-abcdef123456"}, err
+}
+func (fakeCatalog) Worlds(context.Context, auth.Account, session.Key) ([]supervisor.WorldSummary, error) {
+	return []supervisor.WorldSummary{{Name: "Casa", ID: "019b5123-4567-7abc-8def-123456789abc", Head: "019b5124-7890-7c12-9123-abcdef123456"}}, nil
 }
