@@ -17,8 +17,8 @@ func ValidID(id string) bool { return identifier.MatchString(id) }
 type Creation = Command
 
 type Command struct {
-	Key                              session.Key
-	UID, InstallationID, OperationID string
+	Key                                         session.Key
+	UID, InstallationID, OperationID, RequestID string
 }
 
 func (c Command) Valid() bool {

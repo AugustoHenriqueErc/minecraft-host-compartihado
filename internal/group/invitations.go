@@ -3,6 +3,7 @@ package group
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"regexp"
 	"time"
@@ -61,14 +62,15 @@ func (s *Invitations) Decline(ctx context.Context, c Command, id string) error {
 }
 
 func (s *Invitations) apply(ctx context.Context, c Command, kind, id, email string) error {
-	if !c.Valid() || !identifier.MatchString(id) {
+	if !c.Valid() || !identifier.MatchString(id) || c.RequestID != "" && !ValidID(c.RequestID) {
 		return session.ErrInvalid
 	}
 	// A impressão vincula a solicitação ao destino sem registrar o e-mail.
-	op, err := s.journal.Begin(session.Intent{ID: c.OperationID, Kind: kind, Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(id+"\x00"+email))), Lease: session.Lease{Request: session.Request{Key: c.Key, UID: c.UID, InstallationID: c.InstallationID}}})
+	op, err := s.journal.Begin(session.Intent{ID: c.OperationID, RequestID: c.RequestID, Kind: kind, Digest: fmt.Sprintf("%x", sha256.Sum256([]byte(id+"\x00"+email))), Lease: session.Lease{Request: session.Request{Key: c.Key, UID: c.UID, InstallationID: c.InstallationID}}})
 	if err != nil {
 		return err
 	}
+	c.OperationID = op.ID
 	if op.Status == session.Completed {
 		return nil
 	}
@@ -88,7 +90,7 @@ func (s *Invitations) apply(ctx context.Context, c Command, kind, id, email stri
 		return err
 	}
 	if !issuing && current == nil {
-		return session.ErrDenied
+		return s.reject(op)
 	}
 	if current == nil || (!issuing && current.Decision == nil) {
 		op.Status, op.Step = session.Reconciling, kind
@@ -104,6 +106,9 @@ func (s *Invitations) apply(ctx context.Context, c Command, kind, id, email stri
 		// Uma resposta perdida não autoriza repetir a escrita.
 		if err != nil {
 			observed, readErr := s.remote.FindInvitation(ctx, c, id)
+			if !issuing && errors.Is(err, session.ErrDenied) && readErr == nil && (observed == nil || observed.Decision == nil) {
+				return s.reject(op)
+			}
 			if readErr != nil || observed == nil || (!issuing && observed.Decision == nil) {
 				return err
 			}
@@ -130,4 +135,12 @@ func (s *Invitations) finish(op session.Operation, matched bool) error {
 		return session.ErrExists
 	}
 	return nil
+}
+
+func (s *Invitations) reject(op session.Operation) error {
+	op.Status, op.Reason = session.Failed, "INVITATION_DENIED"
+	if _, err := s.journal.Save(op); err != nil {
+		return err
+	}
+	return session.ErrDenied
 }

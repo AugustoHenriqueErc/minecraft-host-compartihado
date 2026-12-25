@@ -141,3 +141,13 @@ func (c *Client) signIn(ctx context.Context, manager *auth.Manager, required aut
 
 func (Client) String() string   { return "[cliente Firebase]" }
 func (Client) GoString() string { return "[cliente Firebase]" }
+
+// VerifiedEmail usa apenas o token recebido pelo gerenciador local do projeto.
+func (c *Client) VerifiedEmail(ctx context.Context, m *auth.Manager, a auth.Account) (string, error) {
+	id, err := m.IDToken(ctx, a, "")
+	if err != nil {
+		return "", err
+	}
+	_, email, err := c.session(a.UID, id, "")
+	return email, err
+}
