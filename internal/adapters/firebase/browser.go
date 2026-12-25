@@ -15,7 +15,7 @@ import (
 
 // Login usa um cliente OAuth de computador. O supervisor abre o navegador
 // e só devolve a identidade após o cofre confirmar a gravação.
-func (c *Client) Login(ctx context.Context, m *auth.Manager, openBrowser func(string) error) (Identity, error) {
+func (c *Client) Login(ctx context.Context, m *auth.Manager, required auth.Account, openBrowser func(string) error) (Identity, error) {
 	if err := ctx.Err(); err != nil {
 		return Identity{}, err
 	}
@@ -77,6 +77,6 @@ func (c *Client) Login(ctx context.Context, m *auth.Manager, openBrowser func(st
 		if id == "" {
 			return Identity{}, ErrLogin
 		}
-		return c.signIn(ctx, m, id)
+		return c.signIn(ctx, m, required, id)
 	}
 }

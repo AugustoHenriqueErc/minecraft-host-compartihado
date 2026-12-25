@@ -116,7 +116,7 @@ func (c *Client) Refresh(ctx context.Context, a auth.Account, secret string) (au
 	return tokens, err
 }
 
-func (c *Client) signIn(ctx context.Context, manager *auth.Manager, googleID string) (Identity, error) {
+func (c *Client) signIn(ctx context.Context, manager *auth.Manager, required auth.Account, googleID string) (Identity, error) {
 	form := url.Values{"providerId": {"google.com"}, "id_token": {googleID}}
 	body, _ := json.Marshal(map[string]any{"postBody": form.Encode(), "requestUri": "http://localhost", "returnSecureToken": true})
 	r, err := c.post(ctx, "https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp", "application/json", string(body))
@@ -129,6 +129,9 @@ func (c *Client) signIn(ctx context.Context, manager *auth.Manager, googleID str
 	tokens, email, err := c.session(r.LocalID, r.IDToken, r.RefreshToken)
 	if err != nil {
 		return Identity{}, ErrLogin
+	}
+	if required != (auth.Account{}) && required != tokens.Account {
+		return Identity{}, auth.ErrAccount
 	}
 	if err := manager.AcceptLogin(ctx, tokens); err != nil {
 		return Identity{}, err

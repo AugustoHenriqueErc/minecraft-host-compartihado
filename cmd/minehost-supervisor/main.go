@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"syscall"
 
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/keyring"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/ipc"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
@@ -19,17 +20,21 @@ import (
 
 func main() {
 	dir := flag.String("dir", "", "diretório absoluto e privado de desenvolvimento")
+	var login loginOptions
+	flag.StringVar(&login.web, "firebase", "", "arquivo JSON da configuração Web do Firebase")
+	flag.StringVar(&login.desktop, "oauth", "", "arquivo JSON do cliente OAuth Desktop")
+	flag.BoolVar(&login.interactive, "login", false, "abrir o navegador para selecionar a conta Firebase")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Uso: minehost-supervisor -dir DIRETÓRIO")
+		fmt.Fprintln(os.Stderr, "Uso: minehost-supervisor -dir DIRETÓRIO [-firebase JSON -oauth JSON [-login]]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
-	if *dir == "" || flag.NArg() != 0 {
+	if *dir == "" || flag.NArg() != 0 || (login.web == "") != (login.desktop == "") || login.interactive && login.web == "" {
 		flag.Usage()
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := run(ctx, *dir, os.Stdout)
+	err := run(ctx, *dir, os.Stdout, login)
 	stop()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Falha no supervisor local.", err)
@@ -37,7 +42,7 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, dir string, out io.Writer) (err error) {
+func run(ctx context.Context, dir string, out io.Writer, login loginOptions) (err error) {
 	if err = ipc.EnsurePrivateDir(dir); err != nil {
 		return err
 	}
@@ -61,6 +66,23 @@ func run(ctx context.Context, dir string, out io.Writer) (err error) {
 	pending, err := db.PendingIDs()
 	if err != nil {
 		return errors.New("não foi possível conferir as operações pendentes")
+	}
+	if login.web != "" {
+		for _, id := range pending {
+			op, readErr := db.Get(id)
+			if readErr != nil {
+				return errors.New("não foi possível verificar a conta pendente")
+			}
+			if login.required.UID != "" && (login.required.UID != op.Lease.UID || login.required.ProjectID != op.Lease.Key.ProjectID) {
+				return errPendingAccount
+			}
+			login.required.UID = op.Lease.UID
+			login.required.ProjectID = op.Lease.Key.ProjectID
+		}
+		if err = login.connect(ctx, dir, keyring.NewFirebaseStore(), openBrowser); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, "Sessão Firebase confirmada. O acesso ao grupo exige verificação separada.")
 	}
 	// Rede e Partida permanecem indisponíveis enquanto os serviços não estão integrados.
 	state := supervisor.Degraded

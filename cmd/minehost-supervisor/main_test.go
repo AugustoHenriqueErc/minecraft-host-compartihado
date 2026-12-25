@@ -23,7 +23,7 @@ func TestSupervisor(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 		done := make(chan error, 1)
-		go func() { done <- run(ctx, dir, io.Discard) }()
+		go func() { done <- run(ctx, dir, io.Discard, loginOptions{}) }()
 		err := client.Monitor(ctx, channel, func(o client.Observation) {
 			if o.Current && o.Last.State == want {
 				cancel()
@@ -65,7 +65,7 @@ func TestSupervisorPreservesExistingInstance(t *testing.T) {
 	defer s.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
 	defer cancel()
-	if err = run(ctx, dir, io.Discard); !errors.Is(err, os.ErrExist) {
+	if err = run(ctx, dir, io.Discard, loginOptions{}); !errors.Is(err, os.ErrExist) {
 		t.Fatal("segunda instância aceita", err)
 	}
 	if _, err = os.Stat(filepath.Join(dir, "minehost.db")); !errors.Is(err, os.ErrNotExist) {
