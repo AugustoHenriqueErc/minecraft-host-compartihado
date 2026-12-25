@@ -21,6 +21,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	SupervisorService_GetStatus_FullMethodName    = "/minehost.v1.SupervisorService/GetStatus"
 	SupervisorService_GetWorld_FullMethodName     = "/minehost.v1.SupervisorService/GetWorld"
+	SupervisorService_ListGroups_FullMethodName   = "/minehost.v1.SupervisorService/ListGroups"
+	SupervisorService_ListWorlds_FullMethodName   = "/minehost.v1.SupervisorService/ListWorlds"
 	SupervisorService_Select_FullMethodName       = "/minehost.v1.SupervisorService/Select"
 	SupervisorService_GetSelection_FullMethodName = "/minehost.v1.SupervisorService/GetSelection"
 	SupervisorService_WatchStatus_FullMethodName  = "/minehost.v1.SupervisorService/WatchStatus"
@@ -37,6 +39,8 @@ const (
 type SupervisorServiceClient interface {
 	GetStatus(ctx context.Context, in *GetStatusRequest, opts ...grpc.CallOption) (*GetStatusResponse, error)
 	GetWorld(ctx context.Context, in *GetWorldRequest, opts ...grpc.CallOption) (*GetWorldResponse, error)
+	ListGroups(ctx context.Context, in *ListGroupsRequest, opts ...grpc.CallOption) (*ListGroupsResponse, error)
+	ListWorlds(ctx context.Context, in *ListWorldsRequest, opts ...grpc.CallOption) (*ListWorldsResponse, error)
 	Select(ctx context.Context, in *SelectRequest, opts ...grpc.CallOption) (*SelectResponse, error)
 	GetSelection(ctx context.Context, in *GetSelectionRequest, opts ...grpc.CallOption) (*GetSelectionResponse, error)
 	WatchStatus(ctx context.Context, in *WatchStatusRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[WatchStatusResponse], error)
@@ -67,6 +71,26 @@ func (c *supervisorServiceClient) GetWorld(ctx context.Context, in *GetWorldRequ
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetWorldResponse)
 	err := c.cc.Invoke(ctx, SupervisorService_GetWorld_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supervisorServiceClient) ListGroups(ctx context.Context, in *ListGroupsRequest, opts ...grpc.CallOption) (*ListGroupsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListGroupsResponse)
+	err := c.cc.Invoke(ctx, SupervisorService_ListGroups_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supervisorServiceClient) ListWorlds(ctx context.Context, in *ListWorldsRequest, opts ...grpc.CallOption) (*ListWorldsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListWorldsResponse)
+	err := c.cc.Invoke(ctx, SupervisorService_ListWorlds_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -150,6 +174,8 @@ func (c *supervisorServiceClient) GetOperation(ctx context.Context, in *GetOpera
 type SupervisorServiceServer interface {
 	GetStatus(context.Context, *GetStatusRequest) (*GetStatusResponse, error)
 	GetWorld(context.Context, *GetWorldRequest) (*GetWorldResponse, error)
+	ListGroups(context.Context, *ListGroupsRequest) (*ListGroupsResponse, error)
+	ListWorlds(context.Context, *ListWorldsRequest) (*ListWorldsResponse, error)
 	Select(context.Context, *SelectRequest) (*SelectResponse, error)
 	GetSelection(context.Context, *GetSelectionRequest) (*GetSelectionResponse, error)
 	WatchStatus(*WatchStatusRequest, grpc.ServerStreamingServer[WatchStatusResponse]) error
@@ -171,6 +197,12 @@ func (UnimplementedSupervisorServiceServer) GetStatus(context.Context, *GetStatu
 }
 func (UnimplementedSupervisorServiceServer) GetWorld(context.Context, *GetWorldRequest) (*GetWorldResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetWorld not implemented")
+}
+func (UnimplementedSupervisorServiceServer) ListGroups(context.Context, *ListGroupsRequest) (*ListGroupsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListGroups not implemented")
+}
+func (UnimplementedSupervisorServiceServer) ListWorlds(context.Context, *ListWorldsRequest) (*ListWorldsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListWorlds not implemented")
 }
 func (UnimplementedSupervisorServiceServer) Select(context.Context, *SelectRequest) (*SelectResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Select not implemented")
@@ -243,6 +275,42 @@ func _SupervisorService_GetWorld_Handler(srv interface{}, ctx context.Context, d
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SupervisorServiceServer).GetWorld(ctx, req.(*GetWorldRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupervisorService_ListGroups_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListGroupsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupervisorServiceServer).ListGroups(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupervisorService_ListGroups_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupervisorServiceServer).ListGroups(ctx, req.(*ListGroupsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupervisorService_ListWorlds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListWorldsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupervisorServiceServer).ListWorlds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupervisorService_ListWorlds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupervisorServiceServer).ListWorlds(ctx, req.(*ListWorldsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -362,6 +430,14 @@ var SupervisorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetWorld",
 			Handler:    _SupervisorService_GetWorld_Handler,
+		},
+		{
+			MethodName: "ListGroups",
+			Handler:    _SupervisorService_ListGroups_Handler,
+		},
+		{
+			MethodName: "ListWorlds",
+			Handler:    _SupervisorService_ListWorlds_Handler,
 		},
 		{
 			MethodName: "Select",

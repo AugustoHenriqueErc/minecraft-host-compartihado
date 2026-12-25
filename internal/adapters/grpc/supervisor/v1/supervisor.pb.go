@@ -1248,6 +1248,303 @@ func (x *GetSelectionResponse) GetTarget() *World {
 	return nil
 }
 
+type ListGroupsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListGroupsRequest) Reset() {
+	*x = ListGroupsRequest{}
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListGroupsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListGroupsRequest) ProtoMessage() {}
+
+func (x *ListGroupsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListGroupsRequest.ProtoReflect.Descriptor instead.
+func (*ListGroupsRequest) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_supervisor_proto_rawDescGZIP(), []int{21}
+}
+
+type GroupSummary struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	GroupId       string                 `protobuf:"bytes,2,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	Role          string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GroupSummary) Reset() {
+	*x = GroupSummary{}
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroupSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroupSummary) ProtoMessage() {}
+
+func (x *GroupSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroupSummary.ProtoReflect.Descriptor instead.
+func (*GroupSummary) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_supervisor_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GroupSummary) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *GroupSummary) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+func (x *GroupSummary) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+// Somente grupos conhecidos pela instalação e reautorizados nesta consulta.
+type ListGroupsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Groups        []*GroupSummary        `protobuf:"bytes,1,rep,name=groups,proto3" json:"groups,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListGroupsResponse) Reset() {
+	*x = ListGroupsResponse{}
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListGroupsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListGroupsResponse) ProtoMessage() {}
+
+func (x *ListGroupsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListGroupsResponse.ProtoReflect.Descriptor instead.
+func (*ListGroupsResponse) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_supervisor_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListGroupsResponse) GetGroups() []*GroupSummary {
+	if x != nil {
+		return x.Groups
+	}
+	return nil
+}
+
+type ListWorldsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWorldsRequest) Reset() {
+	*x = ListWorldsRequest{}
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWorldsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWorldsRequest) ProtoMessage() {}
+
+func (x *ListWorldsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWorldsRequest.ProtoReflect.Descriptor instead.
+func (*ListWorldsRequest) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_supervisor_proto_rawDescGZIP(), []int{24}
+}
+
+type WorldSummary struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	WorldId        string                 `protobuf:"bytes,1,opt,name=world_id,json=worldId,proto3" json:"world_id,omitempty"`
+	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	HeadRevisionId string                 `protobuf:"bytes,3,opt,name=head_revision_id,json=headRevisionId,proto3" json:"head_revision_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *WorldSummary) Reset() {
+	*x = WorldSummary{}
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorldSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorldSummary) ProtoMessage() {}
+
+func (x *WorldSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorldSummary.ProtoReflect.Descriptor instead.
+func (*WorldSummary) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_supervisor_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *WorldSummary) GetWorldId() string {
+	if x != nil {
+		return x.WorldId
+	}
+	return ""
+}
+
+func (x *WorldSummary) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *WorldSummary) GetHeadRevisionId() string {
+	if x != nil {
+		return x.HeadRevisionId
+	}
+	return ""
+}
+
+type ListWorldsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProjectId     string                 `protobuf:"bytes,1,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	GroupId       string                 `protobuf:"bytes,2,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	Worlds        []*WorldSummary        `protobuf:"bytes,3,rep,name=worlds,proto3" json:"worlds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListWorldsResponse) Reset() {
+	*x = ListWorldsResponse{}
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListWorldsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListWorldsResponse) ProtoMessage() {}
+
+func (x *ListWorldsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_v1_supervisor_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListWorldsResponse.ProtoReflect.Descriptor instead.
+func (*ListWorldsResponse) Descriptor() ([]byte, []int) {
+	return file_supervisor_v1_supervisor_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListWorldsResponse) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *ListWorldsResponse) GetGroupId() string {
+	if x != nil {
+		return x.GroupId
+	}
+	return ""
+}
+
+func (x *ListWorldsResponse) GetWorlds() []*WorldSummary {
+	if x != nil {
+		return x.Worlds
+	}
+	return nil
+}
+
 var File_supervisor_v1_supervisor_proto protoreflect.FileDescriptor
 
 const file_supervisor_v1_supervisor_proto_rawDesc = "" +
@@ -1327,7 +1624,25 @@ const file_supervisor_v1_supervisor_proto_rawDesc = "" +
 	"\n" +
 	"group_only\x18\x01 \x01(\bR\tgroupOnly\"B\n" +
 	"\x14GetSelectionResponse\x12*\n" +
-	"\x06target\x18\x01 \x01(\v2\x12.minehost.v1.WorldR\x06target*\x8a\x02\n" +
+	"\x06target\x18\x01 \x01(\v2\x12.minehost.v1.WorldR\x06target\"\x13\n" +
+	"\x11ListGroupsRequest\"\\\n" +
+	"\fGroupSummary\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x19\n" +
+	"\bgroup_id\x18\x02 \x01(\tR\agroupId\x12\x12\n" +
+	"\x04role\x18\x03 \x01(\tR\x04role\"G\n" +
+	"\x12ListGroupsResponse\x121\n" +
+	"\x06groups\x18\x01 \x03(\v2\x19.minehost.v1.GroupSummaryR\x06groups\"\x13\n" +
+	"\x11ListWorldsRequest\"g\n" +
+	"\fWorldSummary\x12\x19\n" +
+	"\bworld_id\x18\x01 \x01(\tR\aworldId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12(\n" +
+	"\x10head_revision_id\x18\x03 \x01(\tR\x0eheadRevisionId\"\x81\x01\n" +
+	"\x12ListWorldsResponse\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x01 \x01(\tR\tprojectId\x12\x19\n" +
+	"\bgroup_id\x18\x02 \x01(\tR\agroupId\x121\n" +
+	"\x06worlds\x18\x03 \x03(\v2\x19.minehost.v1.WorldSummaryR\x06worlds*\x8a\x02\n" +
 	"\x0fSupervisorState\x12 \n" +
 	"\x1cSUPERVISOR_STATE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19SUPERVISOR_STATE_STARTING\x10\x01\x12\x1f\n" +
@@ -1336,10 +1651,14 @@ const file_supervisor_v1_supervisor_proto_rawDesc = "" +
 	"\x19SUPERVISOR_STATE_DEGRADED\x10\x04\x12\x1d\n" +
 	"\x19SUPERVISOR_STATE_STOPPING\x10\x05\x12\x1c\n" +
 	"\x18SUPERVISOR_STATE_STOPPED\x10\x06\x12\x1b\n" +
-	"\x17SUPERVISOR_STATE_FAILED\x10\a2\xe6\x04\n" +
+	"\x17SUPERVISOR_STATE_FAILED\x10\a2\x84\x06\n" +
 	"\x11SupervisorService\x12J\n" +
 	"\tGetStatus\x12\x1d.minehost.v1.GetStatusRequest\x1a\x1e.minehost.v1.GetStatusResponse\x12G\n" +
-	"\bGetWorld\x12\x1c.minehost.v1.GetWorldRequest\x1a\x1d.minehost.v1.GetWorldResponse\x12A\n" +
+	"\bGetWorld\x12\x1c.minehost.v1.GetWorldRequest\x1a\x1d.minehost.v1.GetWorldResponse\x12M\n" +
+	"\n" +
+	"ListGroups\x12\x1e.minehost.v1.ListGroupsRequest\x1a\x1f.minehost.v1.ListGroupsResponse\x12M\n" +
+	"\n" +
+	"ListWorlds\x12\x1e.minehost.v1.ListWorldsRequest\x1a\x1f.minehost.v1.ListWorldsResponse\x12A\n" +
 	"\x06Select\x12\x1a.minehost.v1.SelectRequest\x1a\x1b.minehost.v1.SelectResponse\x12S\n" +
 	"\fGetSelection\x12 .minehost.v1.GetSelectionRequest\x1a!.minehost.v1.GetSelectionResponse\x12R\n" +
 	"\vWatchStatus\x12\x1f.minehost.v1.WatchStatusRequest\x1a .minehost.v1.WatchStatusResponse0\x01\x12>\n" +
@@ -1360,7 +1679,7 @@ func file_supervisor_v1_supervisor_proto_rawDescGZIP() []byte {
 }
 
 var file_supervisor_v1_supervisor_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_supervisor_v1_supervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_supervisor_v1_supervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_supervisor_v1_supervisor_proto_goTypes = []any{
 	(SupervisorState)(0),         // 0: minehost.v1.SupervisorState
 	(*Cursor)(nil),               // 1: minehost.v1.Cursor
@@ -1384,6 +1703,12 @@ var file_supervisor_v1_supervisor_proto_goTypes = []any{
 	(*SelectResponse)(nil),       // 19: minehost.v1.SelectResponse
 	(*GetSelectionRequest)(nil),  // 20: minehost.v1.GetSelectionRequest
 	(*GetSelectionResponse)(nil), // 21: minehost.v1.GetSelectionResponse
+	(*ListGroupsRequest)(nil),    // 22: minehost.v1.ListGroupsRequest
+	(*GroupSummary)(nil),         // 23: minehost.v1.GroupSummary
+	(*ListGroupsResponse)(nil),   // 24: minehost.v1.ListGroupsResponse
+	(*ListWorldsRequest)(nil),    // 25: minehost.v1.ListWorldsRequest
+	(*WorldSummary)(nil),         // 26: minehost.v1.WorldSummary
+	(*ListWorldsResponse)(nil),   // 27: minehost.v1.ListWorldsResponse
 }
 var file_supervisor_v1_supervisor_proto_depIdxs = []int32{
 	1,  // 0: minehost.v1.Status.cursor:type_name -> minehost.v1.Cursor
@@ -1403,27 +1728,33 @@ var file_supervisor_v1_supervisor_proto_depIdxs = []int32{
 	7,  // 14: minehost.v1.SelectRequest.target:type_name -> minehost.v1.World
 	7,  // 15: minehost.v1.SelectResponse.target:type_name -> minehost.v1.World
 	7,  // 16: minehost.v1.GetSelectionResponse.target:type_name -> minehost.v1.World
-	3,  // 17: minehost.v1.SupervisorService.GetStatus:input_type -> minehost.v1.GetStatusRequest
-	16, // 18: minehost.v1.SupervisorService.GetWorld:input_type -> minehost.v1.GetWorldRequest
-	18, // 19: minehost.v1.SupervisorService.Select:input_type -> minehost.v1.SelectRequest
-	20, // 20: minehost.v1.SupervisorService.GetSelection:input_type -> minehost.v1.GetSelectionRequest
-	5,  // 21: minehost.v1.SupervisorService.WatchStatus:input_type -> minehost.v1.WatchStatusRequest
-	8,  // 22: minehost.v1.SupervisorService.Start:input_type -> minehost.v1.StartRequest
-	9,  // 23: minehost.v1.SupervisorService.Stop:input_type -> minehost.v1.StopRequest
-	14, // 24: minehost.v1.SupervisorService.GetOperation:input_type -> minehost.v1.GetOperationRequest
-	4,  // 25: minehost.v1.SupervisorService.GetStatus:output_type -> minehost.v1.GetStatusResponse
-	17, // 26: minehost.v1.SupervisorService.GetWorld:output_type -> minehost.v1.GetWorldResponse
-	19, // 27: minehost.v1.SupervisorService.Select:output_type -> minehost.v1.SelectResponse
-	21, // 28: minehost.v1.SupervisorService.GetSelection:output_type -> minehost.v1.GetSelectionResponse
-	6,  // 29: minehost.v1.SupervisorService.WatchStatus:output_type -> minehost.v1.WatchStatusResponse
-	12, // 30: minehost.v1.SupervisorService.Start:output_type -> minehost.v1.StartResponse
-	13, // 31: minehost.v1.SupervisorService.Stop:output_type -> minehost.v1.StopResponse
-	15, // 32: minehost.v1.SupervisorService.GetOperation:output_type -> minehost.v1.GetOperationResponse
-	25, // [25:33] is the sub-list for method output_type
-	17, // [17:25] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	23, // 17: minehost.v1.ListGroupsResponse.groups:type_name -> minehost.v1.GroupSummary
+	26, // 18: minehost.v1.ListWorldsResponse.worlds:type_name -> minehost.v1.WorldSummary
+	3,  // 19: minehost.v1.SupervisorService.GetStatus:input_type -> minehost.v1.GetStatusRequest
+	16, // 20: minehost.v1.SupervisorService.GetWorld:input_type -> minehost.v1.GetWorldRequest
+	22, // 21: minehost.v1.SupervisorService.ListGroups:input_type -> minehost.v1.ListGroupsRequest
+	25, // 22: minehost.v1.SupervisorService.ListWorlds:input_type -> minehost.v1.ListWorldsRequest
+	18, // 23: minehost.v1.SupervisorService.Select:input_type -> minehost.v1.SelectRequest
+	20, // 24: minehost.v1.SupervisorService.GetSelection:input_type -> minehost.v1.GetSelectionRequest
+	5,  // 25: minehost.v1.SupervisorService.WatchStatus:input_type -> minehost.v1.WatchStatusRequest
+	8,  // 26: minehost.v1.SupervisorService.Start:input_type -> minehost.v1.StartRequest
+	9,  // 27: minehost.v1.SupervisorService.Stop:input_type -> minehost.v1.StopRequest
+	14, // 28: minehost.v1.SupervisorService.GetOperation:input_type -> minehost.v1.GetOperationRequest
+	4,  // 29: minehost.v1.SupervisorService.GetStatus:output_type -> minehost.v1.GetStatusResponse
+	17, // 30: minehost.v1.SupervisorService.GetWorld:output_type -> minehost.v1.GetWorldResponse
+	24, // 31: minehost.v1.SupervisorService.ListGroups:output_type -> minehost.v1.ListGroupsResponse
+	27, // 32: minehost.v1.SupervisorService.ListWorlds:output_type -> minehost.v1.ListWorldsResponse
+	19, // 33: minehost.v1.SupervisorService.Select:output_type -> minehost.v1.SelectResponse
+	21, // 34: minehost.v1.SupervisorService.GetSelection:output_type -> minehost.v1.GetSelectionResponse
+	6,  // 35: minehost.v1.SupervisorService.WatchStatus:output_type -> minehost.v1.WatchStatusResponse
+	12, // 36: minehost.v1.SupervisorService.Start:output_type -> minehost.v1.StartResponse
+	13, // 37: minehost.v1.SupervisorService.Stop:output_type -> minehost.v1.StopResponse
+	15, // 38: minehost.v1.SupervisorService.GetOperation:output_type -> minehost.v1.GetOperationResponse
+	29, // [29:39] is the sub-list for method output_type
+	19, // [19:29] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_supervisor_v1_supervisor_proto_init() }
@@ -1445,7 +1776,7 @@ func file_supervisor_v1_supervisor_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_supervisor_v1_supervisor_proto_rawDesc), len(file_supervisor_v1_supervisor_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   21,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
