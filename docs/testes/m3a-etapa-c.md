@@ -68,6 +68,17 @@ Executar `task test:bootstrap` e repetir no Fedora com `GOFLAGS=-race task test:
 - Em `TestBootstrapPlayers`, OWNER e ADMIN editam o mesmo UUID com a mesma ETag. Exigir HTTP 200 e 412, um de cada, e conferir nome e operação vencedores após tentar excluir com a versão antiga. Remover com a versão atual e verificar que o papel do host e o cadastro do outro grupo permanecem intactos.
 - Revogar o ADMIN pelo acesso de preparação após a leitura. Mesmo com a ETag atual do jogador, exigir recusa na alteração e remoção e conferir a versão pelo OWNER. A preparação não valida um fluxo administrativo de revogação.
 
+## C3 — Reserva e concorrência
+
+Executar `task test:bootstrap` e repetir com `GOFLAGS=-race task test:bootstrap` no Fedora. Em `TestBootstrapFirstWorld`, partir da primeira publicação confirmada e preparar um segundo mundo diretamente no emulador. O contrato M2A ainda não oferece criação normal desse segundo mundo.
+
+1. Ler `state` como OPERATOR e remover o papel em `members`. Mesmo com ETag atual, o PUT deve ser recusado. Restabelecer o papel apenas para os próximos casos.
+2. Sem enviar ETag, tentar usar uma base divergente, pular para RUNNING, mudar a geração indevidamente, adulterar histórico ou modificar nome e head do mundo vizinho. Exigir recusa e conferir que a versão de `state` permaneceu igual.
+3. Disputar a mesma base com dois IDs de instalação, sessão e operação. Em um grupo usar o mesmo UID nas duas tentativas. No outro, usar ADMIN e OPERATOR distintos. Exigir um HTTP 200 e um 412. Reler PREPARING na geração 4 e conferir o titular, a instalação, a sessão, a operação, o mundo, a base e o catálogo inteiro.
+4. Repetir a escrita perdedora sem ETag e tentar repor o estado livre anterior. Ambas devem falhar sem alterar a ETag vencedora. A disputa usa requisições locais concorrentes, sem comprovar identidade física de máquinas.
+
+Para a exclusividade local, executar `go test -race -count=100 -run '^TestInstallationRejectsSecondGroup$' ./tests/integration`. Com coordenador e servidor simulados, dois grupos do mesmo projeto e depois projetos diferentes disputam uma instalação em cenários independentes. Exigir exatamente um início, sessão vencedora em RUNNING e grupo perdedor em FREE na geração 3 com a revisão inicial. A fase RUNNING deste ensaio pertence ao simulador. A cobertura remota termina em PREPARING.
+
 <a id="transicoes"></a>
 
 ## Matriz de transições do grupo

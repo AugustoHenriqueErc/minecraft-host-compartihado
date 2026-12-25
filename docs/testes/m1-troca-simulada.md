@@ -16,7 +16,7 @@ Cada execução de CA02 começa com um grupo novo por rodada e uma revisão inic
 | Cenário | Evidência esperada |
 |---|---|
 | CA02 · TestCA02ExclusiveStart | Em cada uma das 100 rodadas, um início, uma recusa, titular vencedor em RUNNING e revisão anterior preservada |
-| TestInstallationRejectsSecondGroup | Mesmo PC disputa grupos de projetos distintos. Apenas um início local |
+| TestInstallationRejectsSecondGroup | Mesmo PC disputa grupos do mesmo projeto e de projetos distintos. Apenas um início local, com o outro grupo livre e a revisão preservada |
 | CA13 · TestCA13ConcurrentInit | Um único criador. Repetir init preserva a revisão. ID e nome de mundo já usados são recusados |
 | CA07 · TestCA07RejectInvalidatedPublisher | Após recuperação simulada e nova reserva, a publicação antiga é recusada e o estado permanece intacto |
 | TestLostReservationReplyBlocksLocalStart | Reserva aceita sem resposta mantém PREPARING sem iniciar e bloqueia outro grupo local |

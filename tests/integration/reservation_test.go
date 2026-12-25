@@ -107,13 +107,28 @@ func TestCA02ExclusiveStart(t *testing.T) {
 }
 
 func TestInstallationRejectsSecondGroup(t *testing.T) {
-	c := coordinator.New(time.Now)
-	requests := [2]session.Request{seed(t, c, key), seed(t, c, session.Key{ProjectID: "other", GroupID: key.GroupID})}
-	host := session.NewInstallation("pc", c)
-	var server minecraft
-	results := racePair(func(n int) error { _, err := host.Start(requests[n], server.start); return err })
-	if server.starts != 1 || !((results[0] == nil && results[1] == session.ErrBusy) || (results[1] == nil && results[0] == session.ErrBusy)) {
-		t.Fatal(results, server)
+	for _, other := range []session.Key{
+		{ProjectID: "other", GroupID: key.GroupID},
+		{ProjectID: key.ProjectID, GroupID: "other"},
+	} {
+		c := coordinator.New(time.Now)
+		requests := [2]session.Request{seed(t, c, key), seed(t, c, other)}
+		requests[1].SessionID = "host-other"
+		host := session.NewInstallation("pc", c)
+		var server minecraft
+		results := racePair(func(n int) error { _, err := host.Start(requests[n], server.start); return err })
+		winner := 0
+		if results[0] != nil {
+			winner = 1
+		}
+		if server.starts != 1 || results[winner] != nil || results[1-winner] != session.ErrBusy {
+			t.Fatal(other, results, server)
+		}
+		active := read(t, c, requests[winner].Key)
+		idle := read(t, c, requests[1-winner].Key)
+		if active.Phase != session.Running || active.Active.SessionID != requests[winner].SessionID || idle.Phase != session.Free || idle.Generation != 3 || idle.Head.ID != "first" {
+			t.Fatal(active, idle)
+		}
 	}
 }
 
