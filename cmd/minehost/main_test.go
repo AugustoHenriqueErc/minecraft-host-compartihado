@@ -30,7 +30,7 @@ func TestHelpAndValidation(t *testing.T) {
 			t.Fatal(out, diag)
 		}
 	}
-	for _, args := range [][]string{{"supervisor", "inventado"}, {"supervisor", "status", "extra"}, {"supervisor", "status", "--dir", "relativo"}, {"status", "--dir", t.TempDir(), "--world", "../", "--project", "demo", "--group", "first"}, {"status", "--chave=ficticia"}, {"status", "--project", "demo", "--dir", t.TempDir()}, {"group", "select", "../", "--dir", t.TempDir()}, {"world", "select", "invalido", "--dir", t.TempDir()}, {"world", "select"}} {
+	for _, args := range [][]string{{"group", "list", "extra", "--dir", t.TempDir()}, {"world", "list", "--world", "extra", "--dir", t.TempDir()}, {"supervisor", "inventado"}, {"supervisor", "status", "extra"}, {"supervisor", "status", "--dir", "relativo"}, {"status", "--dir", t.TempDir(), "--world", "../", "--project", "demo", "--group", "first"}, {"status", "--chave=ficticia"}, {"status", "--project", "demo", "--dir", t.TempDir()}, {"group", "select", "../", "--dir", t.TempDir()}, {"world", "select", "invalido", "--dir", t.TempDir()}, {"world", "select"}} {
 		out, diag := invoke(t, 2, args...)
 		if out != "" || diag == "" || strings.Contains(diag, "ficticia") {
 			t.Fatal(out, diag)
@@ -92,8 +92,12 @@ func TestSelectContext(t *testing.T) {
 		}
 	}
 	const id = "019b5123-4567-7abc-8def-123456789abc"
+	run(0, "Nenhum grupo", "group", "list")
+	run(1, "NO_SELECTION", "world", "list")
 	run(1, "NO_SELECTION", "status")
 	run(0, "Grupo first", "group", "select", "first")
+	run(1, "NO_WORLD", "status")
+	run(0, "Casa", "world", "list")
 	run(1, "NO_WORLD", "status")
 	run(0, id, "world", "select", id)
 	run(0, "Grupo first", "status")
@@ -101,6 +105,10 @@ func TestSelectContext(t *testing.T) {
 	run(0, "Grupo other", "status", "--group", "other", "--project", "demo", "--world", id)
 	run(0, "Grupo first", "status")
 	run(0, "Grupo second", "group", "select", "second")
+	out, diag := invoke(t, 0, "group", "list", "--dir", dir)
+	if !strings.Contains(out, "first") || !strings.Contains(out, "second") || !strings.Contains(out, "OPERATOR") || strings.Contains(out, "denied") || diag != "" {
+		t.Fatal(out, diag)
+	}
 	run(1, "NO_WORLD", "status")
 }
 

@@ -52,15 +52,16 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 	local.RunE = func(cmd *cobra.Command, _ []string) error { return cmd.Help() }
 	local.AddCommand(state)
 	root.AddCommand(local, world)
-	addSelection := func(name, description string) *cobra.Command {
-		parent := &cobra.Command{Use: name, Short: description, Args: cobra.NoArgs, RunE: local.RunE}
+	addSelection := func(name, description, listHelp string) (*cobra.Command, *cobra.Command) {
+		parent := &cobra.Command{Use: name, Short: listHelp + " " + description, Args: cobra.NoArgs, RunE: local.RunE}
 		choose := &cobra.Command{Use: "select ID", Short: description, Args: cobra.ExactArgs(1)}
-		parent.AddCommand(choose)
+		list := &cobra.Command{Use: "list", Short: listHelp, Args: cobra.NoArgs}
+		parent.AddCommand(choose, list)
 		root.AddCommand(parent)
-		return choose
+		return choose, list
 	}
-	selectGroup := addSelection("group", "Selecione o grupo do projeto autenticado.")
-	selectWorld := addSelection("world", "Selecione um mundo do grupo atual.")
+	selectGroup, listGroups := addSelection("group", "Selecione o grupo do projeto autenticado.", "Liste os grupos conhecidos com acesso confirmado.")
+	selectWorld, listWorlds := addSelection("world", "Selecione um mundo do grupo atual.", "Liste os mundos do grupo atual.")
 	var attempted bool
 	query := func(cmd *cobra.Command, args []string) error {
 		explicit := cmd.Flags().Changed("project") || cmd.Flags().Changed("group") || cmd.Flags().Changed("world")
@@ -75,6 +76,12 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 			return err
 		}
 		defer c.Close()
+		if cmd == listGroups {
+			return showGroups(ctx, c, out)
+		}
+		if cmd == listWorlds {
+			return showWorlds(ctx, c, out)
+		}
 		if cmd == state {
 			u, err := c.Status(ctx)
 			if err != nil {
@@ -123,6 +130,8 @@ func execute(ctx context.Context, args []string, out, diagnostic io.Writer) int 
 	world.RunE = query
 	selectGroup.RunE = query
 	selectWorld.RunE = query
+	listGroups.RunE = query
+	listWorlds.RunE = query
 	cmd, err := root.ExecuteContextC(ctx)
 	if err == nil {
 		return 0
