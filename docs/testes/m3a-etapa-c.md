@@ -127,3 +127,9 @@ Partir de FREE na geração 3 com revisão A. Os números abaixo são resultados
 | Escrita atrasada | Reapresentar a publicação da primeira sessão após C | Recusa, FREE 18 e head C. A reconciliação local de B encontra a publicação no histórico |
 
 Antes de implementar, acordar o formato do pedido remoto, os campos da contagem, a unidade atômica das duas intervenções administrativas e a prova de invalidação após readmissão. A restauração está indicada como dependência de RF12 e RF78. O ensaio acima usa apenas hospedagem simulada.
+
+## C4 — Resultado da investigação
+
+A implementação experimental permitiu duas hospedagens sucessivas no emulador, passando por RUNNING, COUNTDOWN, STOPPING, UPLOADING, PUBLISH_PENDING e FREE. Ao testar uma segunda publicação que omitia a revisão inicial, o banco aceitou o PUT e perdeu aquela entrada do histórico. O teste negativo falhou. Uma tentativa de exigir a contagem de revisões usou `numChildren()` e o emulador recusou carregar a regra porque esse método não existe no contexto das regras. As alterações experimentais foram revertidas. Portanto, C4 permanece **pendente**, sem aprovação dos dois ciclos.
+
+O contrato atual grava o estado inteiro e o histórico no mesmo PUT condicional. A validação de cada revisão existente não é executada para filhos removidos. A próxima proposta precisa demonstrar uma forma de preservar todas as revisões anteriores mesmo quando um cliente autorizado envia um estado malicioso. A unidade atômica da publicação, o avanço do head e a liberação da reserva devem continuar juntos, conforme D04 e RF19.3. Considerar separar histórico imutável e ponteiro atual, com escrita condicional no ancestral comum, e comprovar a segurança de cada caminho direto no emulador antes de alterar os adaptadores. Não publicar a regra experimental.
