@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/client"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/ipc"
@@ -120,6 +121,12 @@ func TestLoginRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeWeb("demo-default-rtdb.firebaseio.com")
+	db, err := sqlite.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	o.selections = db
 	read, err := o.connect(t.Context(), dir, v, nil)
 	if err != nil || v.secret != "second" {
 		t.Fatal("retomada", err)
@@ -148,12 +155,24 @@ func TestLoginRestart(t *testing.T) {
 		}
 	}
 	expect("NOT_READY")
-	server.SetWorldReader(read)
+	server.SetCatalog(read)
 	info, err := c.GetWorld(ctx, w)
 	if err != nil || info.Head != revisionID || info.Role != session.Operator {
 		t.Fatal("consulta", err)
 	}
+	if _, err = c.Select(ctx, supervisor.World{Key: session.Key{GroupID: "test"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = c.Select(ctx, w); err != nil {
+		t.Fatal(err)
+	}
+	if selected, err := c.Selection(ctx, false); err != nil || selected != w {
+		t.Fatal(selected, err)
+	}
 	transport.revoked.Store(true)
+	if _, err = c.Selection(ctx, false); err == nil {
+		t.Fatal("seleção exposta após revogação")
+	}
 	expect("OPERATION_DENIED")
 	w.Key.ProjectID = "other"
 	expect("INVALID_WORLD")

@@ -40,33 +40,17 @@ func (r *Registry) World(ctx context.Context, account auth.Account, w supervisor
 	if !w.Valid() || !group.ValidID(account.UID) || w.Key.ProjectID != account.ProjectID || r.project != account.ProjectID {
 		return empty, session.ErrInvalid
 	}
-	read := func(path string, out any) error {
-		return r.exchangeAccount(ctx, account, http.MethodGet, path, nil, nil, out, nil)
-	}
 	base := "groups/" + w.Key.GroupID + "/"
 	var head string
-	if err := read(base+"state/worlds/"+w.WorldID+"/head", &head); err != nil {
+	if err := r.exchangeAccount(ctx, account, http.MethodGet, base+"state/worlds/"+w.WorldID+"/head", nil, nil, &head, nil); err != nil {
 		return empty, err
 	}
 	if head == "" {
 		return empty, session.ErrMissing
 	}
-	// A leitura do grupo inteiro é restrita ao proprietário nas regras M2A.
-	var role session.Role
-	if err := read(base+"members/"+account.UID+"/role", &role); err != nil {
+	role, err := r.role(ctx, account, w.Key)
+	if err != nil {
 		return empty, err
-	}
-	if role == "" {
-		var owner string
-		if err := read(base+"ownerUid", &owner); err != nil {
-			return empty, err
-		}
-		if owner != account.UID {
-			return empty, session.ErrDenied
-		}
-		role = session.Owner
-	} else if role != session.Admin && role != session.Operator {
-		return empty, session.ErrDenied
 	}
 	info := supervisor.WorldInfo{Role: role, Head: head}
 	if !info.Valid() {
@@ -116,4 +100,37 @@ func (a *Authority) Prepare(ctx context.Context, p supervisor.Principal, cmd sup
 		return empty, err
 	}
 	return l, nil
+}
+
+func (r *Registry) role(ctx context.Context, account auth.Account, key session.Key) (session.Role, error) {
+	if !group.ValidID(account.UID) || !group.ValidID(key.GroupID) || account.ProjectID != key.ProjectID || r.project != key.ProjectID {
+		return "", session.ErrInvalid
+	}
+	base := "groups/" + key.GroupID + "/"
+	read := func(path string, out any) error {
+		return r.exchangeAccount(ctx, account, http.MethodGet, path, nil, nil, out, nil)
+	}
+	// A leitura do grupo inteiro é restrita ao proprietário nas regras M2A.
+	var role session.Role
+	if err := read(base+"members/"+account.UID+"/role", &role); err != nil {
+		return "", err
+	}
+	if role == "" {
+		var owner string
+		if err := read(base+"ownerUid", &owner); err != nil {
+			return "", err
+		}
+		if owner != account.UID {
+			return "", session.ErrDenied
+		}
+		role = session.Owner
+	} else if role != session.Admin && role != session.Operator {
+		return "", session.ErrDenied
+	}
+	return role, nil
+}
+
+func (r *Registry) CheckGroup(ctx context.Context, account auth.Account, key session.Key) error {
+	_, err := r.role(ctx, account, key)
+	return err
 }

@@ -50,6 +50,7 @@ func run(ctx context.Context, dir string, out io.Writer, login loginOptions) (er
 	if err != nil {
 		return fmt.Errorf("confira se já há uma instância ou uma recuperação pendente: %w", err)
 	}
+	var db *sqlite.Store
 	defer func() {
 		if err != nil {
 			server.Events.Publish(supervisor.Failed)
@@ -57,12 +58,15 @@ func run(ctx context.Context, dir string, out io.Writer, login loginOptions) (er
 			server.Events.Publish(supervisor.Stopped)
 		}
 		err = errors.Join(err, server.Close())
+		if db != nil {
+			err = errors.Join(err, db.Close())
+		}
 	}()
-	db, err := sqlite.Open(dir)
+	db, err = sqlite.Open(dir)
 	if err != nil {
 		return errors.New("não foi possível abrir o diário local")
 	}
-	defer func() { err = errors.Join(err, db.Close()) }()
+
 	pending, err := db.PendingIDs()
 	if err != nil {
 		return errors.New("não foi possível conferir as operações pendentes")
@@ -79,13 +83,14 @@ func run(ctx context.Context, dir string, out io.Writer, login loginOptions) (er
 			login.required.UID = op.Lease.UID
 			login.required.ProjectID = op.Lease.Key.ProjectID
 		}
-		read, loginErr := login.connect(ctx, dir, keyring.NewFirebaseStore(), openBrowser)
+		login.selections = db
+		catalog, loginErr := login.connect(ctx, dir, keyring.NewFirebaseStore(), openBrowser)
 		if loginErr != nil {
 			return loginErr
 		}
-		if read != nil {
-			server.SetWorldReader(read)
-			fmt.Fprintln(out, "Consulta de mundo por ID disponível.")
+		if catalog != nil {
+			server.SetCatalog(catalog)
+			fmt.Fprintln(out, "Consulta e seleção local por ID disponíveis.")
 		}
 		fmt.Fprintln(out, "Sessão Firebase confirmada. O acesso ao grupo exige verificação separada.")
 	}
@@ -97,7 +102,7 @@ func run(ctx context.Context, dir string, out io.Writer, login loginOptions) (er
 	if err = server.Events.Publish(state); err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "Supervisor %s · pendências: %d · somente consulta\n", state, len(pending))
+	fmt.Fprintf(out, "Supervisor %s · pendências: %d · hospedagem indisponível\n", state, len(pending))
 	select {
 	case <-ctx.Done():
 		return server.Events.Publish(supervisor.Stopping)

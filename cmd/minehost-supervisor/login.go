@@ -12,6 +12,7 @@ import (
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/firebase"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/googleoauth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 )
 
@@ -19,6 +20,7 @@ type loginOptions struct {
 	web, desktop string
 	interactive  bool
 	required     auth.Account
+	selections   supervisor.SelectionStore
 }
 
 var errPendingAccount = errors.New("a pendência exige a conta original do projeto")
@@ -43,7 +45,7 @@ func saveAccount(dir string, account auth.Account) error {
 
 var errDatabase = errors.New("confira a URL HTTPS do banco padrão do projeto Firebase")
 
-func (o loginOptions) connect(ctx context.Context, dir string, store auth.SecretStore, open func(string) error) (supervisor.WorldReader, error) {
+func (o loginOptions) connect(ctx context.Context, dir string, store auth.SecretStore, open func(string) error) (*supervisor.Catalog, error) {
 	var web struct {
 		Project  string `json:"projectId"`
 		Key      string `json:"apiKey"`
@@ -103,7 +105,7 @@ func (o loginOptions) connect(ctx context.Context, dir string, store auth.Secret
 	if registry == nil {
 		return nil, nil
 	}
-	return func(ctx context.Context, w supervisor.World) (supervisor.WorldInfo, error) {
+	return supervisor.NewCatalog(account, o.selections, func(ctx context.Context, k session.Key) error { return registry.CheckGroup(ctx, account, k) }, func(ctx context.Context, w supervisor.World) (supervisor.WorldInfo, error) {
 		return registry.World(ctx, account, w)
-	}, nil
+	}), nil
 }

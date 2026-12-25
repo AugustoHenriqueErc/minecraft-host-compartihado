@@ -57,19 +57,19 @@ func TestQueries(t *testing.T) {
 	const id = "019b5123-4567-7abc-8def-123456789abc"
 	const rev = "019b5124-7890-7c12-9123-abcdef123456"
 	args := []string{"--dir", dir, "status", "--project", "demo", "--group", "first", "--world", id}
-	server.SetWorldReader(func(_ context.Context, w supervisor.World) (supervisor.WorldInfo, error) {
+	server.SetCatalog(&supervisor.Catalog{Read: func(_ context.Context, w supervisor.World) (supervisor.WorldInfo, error) {
 		if w.Key.ProjectID != "demo" || w.Key.GroupID != "first" || w.WorldID != id {
 			return supervisor.WorldInfo{}, session.ErrInvalid
 		}
 		return supervisor.WorldInfo{Head: rev, Role: session.Operator}, nil
-	})
+	}})
 	out, diag = invoke(t, 0, args...)
 	if !strings.Contains(out, rev) || !strings.Contains(out, "OPERATOR") || !strings.Contains(out, "Partida UNKNOWN") || diag != "" {
 		t.Fatal(out, diag)
 	}
-	server.SetWorldReader(func(context.Context, supervisor.World) (supervisor.WorldInfo, error) {
+	server.SetCatalog(&supervisor.Catalog{Read: func(context.Context, supervisor.World) (supervisor.WorldInfo, error) {
 		return supervisor.WorldInfo{}, session.ErrDenied
-	})
+	}})
 	out, diag = invoke(t, 1, args...)
 	if out != "" || !strings.Contains(diag, "OPERATION_DENIED") {
 		t.Fatal(out, diag)

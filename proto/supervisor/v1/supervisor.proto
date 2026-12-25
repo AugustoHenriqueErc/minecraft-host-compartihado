@@ -8,6 +8,8 @@ option go_package = "github.com/AugustoHenriqueErc/minecraft-host-compartihado/i
 service SupervisorService {
   rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
   rpc GetWorld(GetWorldRequest) returns (GetWorldResponse);
+  rpc Select(SelectRequest) returns (SelectResponse);
+  rpc GetSelection(GetSelectionRequest) returns (GetSelectionResponse);
   rpc WatchStatus(WatchStatusRequest) returns (stream WatchStatusResponse);
   rpc Start(StartRequest) returns (StartResponse);
   rpc Stop(StopRequest) returns (StopResponse);
@@ -116,4 +118,22 @@ message GetWorldRequest {
 message GetWorldResponse {
   string head_revision_id = 1;
   string role = 2;
+}
+
+message SelectRequest {
+  string request_id = 1;
+  // Sem world_id, seleciona o grupo no projeto autenticado.
+  World target = 2;
+}
+
+message SelectResponse {
+  World target = 1;
+}
+
+message GetSelectionRequest {
+  bool group_only = 1;
+}
+
+message GetSelectionResponse {
+  World target = 1;
 }

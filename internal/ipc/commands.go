@@ -97,9 +97,9 @@ func (s *service) GetOperation(ctx context.Context, r *v1.GetOperationRequest) (
 	return &v1.GetOperationResponse{Operation: operation(op)}, nil
 }
 
-// SetWorldReader habilita consultas depois do login, mantendo o canal exclusivo durante a inicialização.
-func (s *Server) SetWorldReader(read supervisor.WorldReader) {
-	s.api.reader.Store(&read)
+// SetCatalog habilita consultas e seleção depois do login, mantendo o canal exclusivo durante a inicialização.
+func (s *Server) SetCatalog(c *supervisor.Catalog) {
+	s.api.catalog.Store(c)
 }
 
 func (s *service) GetWorld(ctx context.Context, req *v1.GetWorldRequest) (*v1.GetWorldResponse, error) {
@@ -107,28 +107,63 @@ func (s *service) GetWorld(ctx context.Context, req *v1.GetWorldRequest) (*v1.Ge
 	if !w.Valid() {
 		return nil, commandError(session.ErrInvalid)
 	}
-	read := s.reader.Load()
-	if read == nil || *read == nil {
+	catalog := s.catalog.Load()
+	if catalog == nil {
 		return nil, failure(codes.FailedPrecondition, "PROCESS", "NOT_READY", "Consulta de mundo indisponível.", "Confira o login e o banco Firebase.", false)
 	}
-	info, err := (*read)(ctx, w)
-	if errors.Is(err, session.ErrMissing) {
-		return nil, failure(codes.NotFound, "VALIDATION", "WORLD_NOT_FOUND", "Mundo ausente.", "Confira os identificadores.", false)
-	}
-	if errors.Is(err, session.ErrOffline) || errors.Is(err, auth.ErrRefresh) {
-		return nil, failure(codes.Unavailable, "NETWORK", "WORLD_UNAVAILABLE", "Consulta indisponível.", "Confira a conexão.", true)
-	}
-	if errors.Is(err, auth.ErrReauth) || errors.Is(err, auth.ErrSignedOut) {
-		return nil, failure(codes.Unauthenticated, "AUTHENTICATION", "LOGIN_REQUIRED", "Sessão Firebase inválida.", "Entre novamente.", false)
-	}
-	if errors.Is(err, auth.ErrVault) {
-		return nil, failure(codes.FailedPrecondition, "AUTHENTICATION", "VAULT_UNAVAILABLE", "Cofre indisponível.", "Desbloqueie o cofre.", true)
-	}
+	info, err := catalog.Read(ctx, w)
 	if err != nil {
-		return nil, commandError(err)
+		return nil, catalogError(err)
 	}
 	if !info.Valid() {
 		return nil, commandError(session.ErrBase)
 	}
 	return &v1.GetWorldResponse{HeadRevisionId: info.Head, Role: string(info.Role)}, nil
+}
+
+func catalogError(err error) error {
+	if errors.Is(err, supervisor.ErrNoSelection) {
+		return failure(codes.FailedPrecondition, "VALIDATION", "NO_SELECTION", "Grupo não selecionado.", "Use minehost group select ID.", false)
+	}
+	if errors.Is(err, session.ErrMissing) {
+		return failure(codes.NotFound, "VALIDATION", "WORLD_NOT_FOUND", "Mundo ausente.", "Confira os identificadores.", false)
+	}
+	if errors.Is(err, session.ErrOffline) || errors.Is(err, auth.ErrRefresh) {
+		return failure(codes.Unavailable, "NETWORK", "WORLD_UNAVAILABLE", "Consulta indisponível.", "Confira a conexão.", true)
+	}
+	if errors.Is(err, auth.ErrReauth) || errors.Is(err, auth.ErrSignedOut) {
+		return failure(codes.Unauthenticated, "AUTHENTICATION", "LOGIN_REQUIRED", "Sessão Firebase inválida.", "Entre novamente.", false)
+	}
+	if errors.Is(err, auth.ErrVault) {
+		return failure(codes.FailedPrecondition, "AUTHENTICATION", "VAULT_UNAVAILABLE", "Cofre indisponível.", "Desbloqueie o cofre.", true)
+	}
+	return commandError(err)
+}
+
+func selected(w supervisor.World) *v1.World {
+	return &v1.World{ProjectId: w.Key.ProjectID, GroupId: w.Key.GroupID, WorldId: w.WorldID}
+}
+
+func (s *service) Select(ctx context.Context, r *v1.SelectRequest) (*v1.SelectResponse, error) {
+	c := s.catalog.Load()
+	if c == nil {
+		return nil, status.Error(codes.Unimplemented, "seleção indisponível")
+	}
+	w, err := c.Select(ctx, world(r.Target), r.RequestId)
+	if err != nil {
+		return nil, catalogError(err)
+	}
+	return &v1.SelectResponse{Target: selected(w)}, nil
+}
+
+func (s *service) GetSelection(ctx context.Context, r *v1.GetSelectionRequest) (*v1.GetSelectionResponse, error) {
+	c := s.catalog.Load()
+	if c == nil {
+		return nil, status.Error(codes.Unimplemented, "seleção indisponível")
+	}
+	w, err := c.Selection(ctx, r.GroupOnly)
+	if err != nil {
+		return nil, catalogError(err)
+	}
+	return &v1.GetSelectionResponse{Target: selected(w)}, nil
 }

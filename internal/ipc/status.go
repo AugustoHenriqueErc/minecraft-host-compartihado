@@ -13,7 +13,7 @@ type service struct {
 	v1.UnimplementedSupervisorServiceServer
 	events     *supervisor.StatusStream
 	controller *supervisor.Controller
-	reader     atomic.Pointer[supervisor.WorldReader]
+	catalog    atomic.Pointer[supervisor.Catalog]
 }
 
 func statusMessage(u supervisor.Update) *v1.Status {
