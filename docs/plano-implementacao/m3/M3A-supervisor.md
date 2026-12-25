@@ -8,7 +8,7 @@
 
 | Ambiente | Validação |
 |---|---|
-| Fedora · Augusto | Estado e eventos por gRPC em socket Unix aprovados entre processos da mesma conta. Reconexão após reinício controlado aprovada |
+| Fedora · Augusto | Estado e eventos por gRPC em socket Unix aprovados entre processos da mesma conta. Reconexão após reinício controlado aprovada. Etapa B manual aprovada para login, renovação ao reiniciar e recusa com banco bloqueado |
 | Windows · Vitor | Compilação cruzada amd64 aprovada no Fedora. Execução nativa do named pipe pendente |
 
 ## Escopo e tarefas
@@ -20,7 +20,10 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [Riscos](../../riscos-seguranca.md) — SEC01, SEC02, SEC06, SEC07, SEC10
 
 - [x] Validar a seleção, a listagem, a persistência e a revogação pela CLI com Auth e Realtime Database emulados no Fedora.
-- [ ] Validar login Google, UID, cofre nativo, renovação após reinício e recusa de leitura no banco bloqueado de teste. Configuração Web pendente.
+- [x] Validar manualmente no Fedora o login Google, a persistência da identidade, o cofre, a renovação ao reiniciar e a recusa de leitura no banco bloqueado.
+- [ ] Conferir visualmente a identidade no console Firebase e testar renovação durante sessão prolongada.
+- [ ] Validar grupos, mundos, convites e hospedagem com acesso autorizado em ambiente real.
+- [x] Revisar as regras M2A e elaborar a [proposta da Etapa C para L12 e L13](../../testes/m3a-etapa-c.md).
 - [ ] Completar e validar o contrato de hospedagem além de PREPARING antes de usar as regras fora do emulador.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
@@ -65,3 +68,4 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 | M3A · Listagens | `ec94c17`, `fe39fd0`, `8f001f5` | Fedora 45 · Codex | RF20, RF25, RF44 e RF65 parciais | IDs locais isolados por conta, revogação respeitada, mundos homônimos distintos e seleção preservada. Ajuda dos comandos conferida no binário | Aprovado com SQLite, socket Unix e Firebase simulado | [Roteiro](../../testes/m3a-supervisor.md). Buf 1.50.0 generate e lint, go fmt, três repetições focadas, task check, go test -race -count=1 ./..., task build e compilação Linux e cruzada Windows amd64 aprovados. Pendentes descoberta remota completa, modo, versão, Windows nativo, Firebase real e L08 de M2B |
 | M3A · Convites por colagem | `0d404a2`, `4399a08`, `371e7a2` | Fedora 45 · Codex | RF59, RF60, RF64, CA58, CA59 e CA67 parciais | Destino confirmado antes da consulta, verificação da conta, cancelamento, recusa e aceite. Releitura após dupla perda de resposta concluiu o diário sem outro envio | Aprovado com SQLite e canal local reais e serviços simulados | [Roteiro](../../testes/m3a-supervisor.md). Buf generate e lint, três repetições focadas, go fmt, task check, go test -race -count=1 ./..., task build, go build e compilação Windows amd64 aprovados. Pendentes login no assistente, emissão pela CLI, ensaio externo autorizado, Windows nativo e L08 de M2B |
 | M3A · Firebase emulado | `2692de3` | Fedora 45 · Codex | RF20, RF25 e RF65 parciais | CLI compilada, catálogo do supervisor no processo de teste, gRPC e SQLite reabertos. Corrigido o proprietário fictício divergente do cadastro. Revogação retornou OPERATION_DENIED | L07, bootstrap com TestBootstrapCLI e L08 local aprovados | [Roteiro](../../testes/m3a-supervisor.md). go fmt, task check, task build e go test -race ./... aprovados na rodada local. Pendentes Windows nativo, Firebase real e L08 com Drive real |
+| M3A · Etapa B manual | HEAD da rodada não informado. Registro sobre `96e6f1e` | Fedora 45 · Augusto | RF65, RF66 e RF67 parciais | Projeto `minehost-augusto`, app Web registrado e `firebase-web.json` externo ao repositório. `task test:vault`, login Google no navegador, Firebase Authentication e persistência local da identidade aprovados. Ao reiniciar sem `-login`, o supervisor recuperou a credencial do cofre nativo e renovou a sessão | CLI via gRPC aprovada. Supervisor em `DEGRADED` com zero pendências. `group list` sem grupos conhecidos. `group select first` devolveu `OPERATION_DENIED` e código de saída 1. Supervisor permaneceu operacional | Banco com `.read` e `.write` em `false`. Nenhuma regra alterada ou publicada. Pendentes conferência visual da identidade, sessão prolongada, operações autorizadas em grupos e mundos, convites, hospedagem e Windows nativo |
