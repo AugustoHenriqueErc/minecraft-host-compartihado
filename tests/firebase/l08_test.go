@@ -41,7 +41,8 @@ func (emulatorOwner) CheckCreation(context.Context, session.Request) error { ret
 type cutResponse struct{ writes int }
 
 func (c *cutResponse) RoundTrip(req *http.Request) (*http.Response, error) {
-	if req.URL.Host != "demo-minehost.firebaseio.com" || !strings.HasPrefix(req.URL.Path, "/groups/l08/state") {
+	cliRead := req.Method == "GET" && strings.HasPrefix(req.URL.Path, "/groups/cli/")
+	if req.URL.Host != "demo-minehost.firebaseio.com" || (!cliRead && !strings.HasPrefix(req.URL.Path, "/groups/l08/state")) {
 		return nil, errors.New("destino inesperado")
 	}
 	r := req.Clone(req.Context())
