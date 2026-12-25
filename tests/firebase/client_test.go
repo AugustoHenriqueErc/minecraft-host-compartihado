@@ -44,16 +44,16 @@ func requireEmulators(t *testing.T) {
 }
 
 func login(t *testing.T, name string) account {
-	return loginWithVerification(t, name, true)
+	return loginWithProvider(t, name, "google.com", true)
 }
-func loginWithVerification(t *testing.T, name string, verified bool) account {
+func loginWithProvider(t *testing.T, name, provider string, verified bool) account {
 	t.Helper()
 	requireEmulators(t)
 	identity, err := json.Marshal(fields{"sub": name, "email": name + "@example.test", "email_verified": verified})
 	if err != nil {
 		t.Fatal(err)
 	}
-	form := url.Values{"providerId": {"google.com"}, "id_token": {string(identity)}}
+	form := url.Values{"providerId": {provider}, "id_token": {string(identity)}}
 	payload, _ := json.Marshal(fields{"postBody": form.Encode(), "requestUri": "http://localhost", "returnSecureToken": true})
 	res, err := local.Post("http://"+auth+"/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo", "application/json", bytes.NewReader(payload))
 	if err != nil {

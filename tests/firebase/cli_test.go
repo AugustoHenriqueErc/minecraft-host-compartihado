@@ -61,7 +61,8 @@ func TestBootstrapCLI(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer server.Close()
-		server.SetCatalog(supervisor.NewCatalog(identity.Account{ProjectID: "demo-minehost", UID: operator.uid}, db, reg))
+		catalog := supervisor.NewCatalog(identity.Account{ProjectID: "demo-minehost", UID: operator.uid}, db, reg)
+		server.SetCatalog(catalog)
 		if first {
 			run(0, "Grupo cli", "group", "select", "cli")
 			run(0, "OPERATOR", "group", "list")
@@ -69,6 +70,15 @@ func TestBootstrapCLI(t *testing.T) {
 			run(0, world, "world", "select", world)
 			return
 		}
+		for _, other := range []identity.Account{
+			{ProjectID: "demo-other", UID: operator.uid},
+			{ProjectID: "demo-minehost", UID: owner.uid},
+		} {
+			server.SetCatalog(supervisor.NewCatalog(other, db, reg))
+			run(1, "NO_SELECTION", "status")
+			run(0, "Nenhum grupo conhecido", "group", "list")
+		}
+		server.SetCatalog(catalog)
 		run(0, head, "status")
 		fixture.call("DELETE", "groups/cli/members/"+operator.uid, nil, "").expect(t, 200)
 		run(1, "OPERATION_DENIED", "status")

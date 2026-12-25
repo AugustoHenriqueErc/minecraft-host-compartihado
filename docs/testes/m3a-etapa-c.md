@@ -49,6 +49,16 @@ Usar `task test:firebase` para a referência L07, `task test:bootstrap` para as 
 
 A dupla deve revisar a matriz de transições, os exemplos de L12 e a serialização de L13 antes da integração. Separar evidências por sistema. Renovação prolongada com Google real e inspeção no console continuam ensaios externos independentes. Aprovação no emulador não autoriza publicação.
 
+## C1 — Identidade e isolamento
+
+Executar `task test:bootstrap` com os emuladores descartáveis. Conferir três resultados em conjunto.
+
+1. `TestBootstrap` disputa a criação do grupo e rejeita substituição do proprietário. `TestBootstrapIdentity` cria dois grupos do mesmo proprietário. O operador lê o estado do grupo em que participa e o próprio vínculo. O outro grupo e o vínculo de terceiro devem permanecer inacessíveis.
+2. No primeiro grupo, atribuir o mesmo papel de operador às identidades fictícias com e-mail não verificado e com provedor diferente do Google. Exigir HTTP 401 ou 403 na leitura protegida para ambas, para acesso anônimo e para usuário sem vínculo. Tentar promover o operador a ADMIN por PUT e alterar o proprietário por PATCH. Exigir recusa e ETag inalterada no grupo.
+3. `TestBootstrapCLI` reabre o SQLite e o canal. Alterar apenas o projeto, depois apenas o UID no catálogo local. Em ambos os casos, exigir `NO_SELECTION` e lista de grupos conhecidos vazia. Restaurar a conta original, confirmar a revisão e revogar o papel no emulador. Exigir `OPERATION_DENIED`.
+
+A troca de projeto verifica a separação local de seleções. O ensaio usa um único projeto emulado e não testa aceitação de tokens entre projetos reais. O acesso privilegiado de preparação fica restrito ao emulador.
+
 <a id="transicoes"></a>
 
 ## Matriz de transições do grupo

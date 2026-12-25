@@ -30,7 +30,7 @@ func TestBootstrapInvitations(t *testing.T) {
 	guest.callQuery("GET", path+"/invitations", nil, "", query).expect(t, 200)
 	other.callQuery("GET", path+"/invitations", nil, "", query).expect(t, 401, 403)
 	guest.call("GET", path+"/invitations", nil, "").expect(t, 401, 403)
-	unverified := loginWithVerification(t, "unverified", false)
+	unverified := loginWithProvider(t, "unverified", "google.com", false)
 	pending := issue(owner)
 	pending["email"] = "unverified@example.test"
 	owner.call("PUT", invitations+"unverified", pending, "").expect(t, 200)
