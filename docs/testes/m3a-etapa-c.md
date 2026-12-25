@@ -59,6 +59,15 @@ Executar `task test:bootstrap` com os emuladores descartáveis. Conferir três r
 
 A troca de projeto verifica a separação local de seleções. O ensaio usa um único projeto emulado e não testa aceitação de tokens entre projetos reais. O acesso privilegiado de preparação fica restrito ao emulador.
 
+## C2 — Convites e jogadores
+
+Executar `task test:bootstrap` e repetir no Fedora com `GOFLAGS=-race task test:bootstrap`. Usar as regras M2A sem alterações e somente os emuladores descartáveis.
+
+- Em `TestBootstrapInvitations`, disputar o mesmo convite com dois aceites e, em outro convite, com aceite e recusa. Exigir um único sucesso por disputa. No segundo caso, reler a decisão e o vínculo. O aceite deve criar OPERATOR para o UID e convite corretos. A recusa deve deixar o UID sem vínculo.
+- Usar a hora de emissão devolvida pelo banco menos sete dias para preparar um convite vencido. Recusar ambas as decisões sem criar vínculo ou consumir o convite. A regra de RF64 usa comparação estrita `now < issuedAt + 604800000`. O tempo avança entre chamadas, portanto o teste não garante igualdade no milissegundo exato.
+- Em `TestBootstrapPlayers`, OWNER e ADMIN editam o mesmo UUID com a mesma ETag. Exigir HTTP 200 e 412, um de cada, e conferir nome e operação vencedores após tentar excluir com a versão antiga. Remover com a versão atual e verificar que o papel do host e o cadastro do outro grupo permanecem intactos.
+- Revogar o ADMIN pelo acesso de preparação após a leitura. Mesmo com a ETag atual do jogador, exigir recusa na alteração e remoção e conferir a versão pelo OWNER. A preparação não valida um fluxo administrativo de revogação.
+
 <a id="transicoes"></a>
 
 ## Matriz de transições do grupo

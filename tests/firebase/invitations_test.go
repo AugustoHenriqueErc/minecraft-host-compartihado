@@ -3,6 +3,7 @@
 package firebase_test
 
 import (
+	"encoding/json"
 	"net/url"
 	"sync"
 	"testing"
@@ -51,13 +52,62 @@ func TestBootstrapInvitations(t *testing.T) {
 	guest.call("PUT", invitations+"one/decision", decision, "").expect(t, 200)
 	respond(guest, "one", "OPERATOR").expect(t, 401, 403)
 	expired := issue(owner)
-	expired["issuedAt"] = time.Now().Add(-7 * 24 * time.Hour).UnixMilli()
+	issued := owner.call("GET", invitations+"one/issuedAt", nil, "")
+	issued.expect(t, 200)
+	var issuedAt int64
+	if json.Unmarshal(issued.body, &issuedAt) != nil || issuedAt <= 0 {
+		t.Fatal("horário de emissão ausente")
+	}
+	expired["issuedAt"] = issuedAt - (7 * 24 * time.Hour).Milliseconds()
 	fixture.call("PUT", invitations+"expired", expired, "").expect(t, 200)
 	respond(guest, "expired", "OPERATOR").expect(t, 401, 403)
+	guest.call("PUT", invitations+"expired/decision", decision, "").expect(t, 401, 403)
+	for _, key := range []string{invitations + "expired/decision", path + "/members/" + guest.uid} {
+		r := owner.call("GET", key, nil, "")
+		r.expect(t, 200)
+		if string(r.body) != "null" {
+			t.Fatal("convite vencido gerou decisão ou vínculo")
+		}
+	}
 	admin.call("PUT", invitations+"two", issue(admin), "").expect(t, 200)
 	fixture.call("DELETE", path+"/members/"+admin.uid, nil, "").expect(t, 200)
 	admin.call("PUT", invitations+"three", issue(admin), "").expect(t, 401, 403)
+	// A decisão e o vínculo precisam concordar mesmo quando as respostas competem.
+	split := issue(owner)
+	split["email"] = "outsider@example.test"
+	owner.call("PUT", invitations+"split", split, "").expect(t, 200)
 	var wg sync.WaitGroup
+	var accept, decline response
+	wg.Go(func() { accept = respond(other, "split", "OPERATOR") })
+	wg.Go(func() {
+		decline = other.call("PUT", invitations+"split/decision", fields{"uid": other.uid, "action": "DECLINE", "operationId": "decline"}, "")
+	})
+	wg.Wait()
+	action := "ACCEPT"
+	if accept.code == 200 {
+		decline.expect(t, 401, 403)
+	} else {
+		accept.expect(t, 401, 403)
+		decline.expect(t, 200)
+		action = "DECLINE"
+	}
+	saved := owner.call("GET", invitations+"split/decision", nil, "")
+	saved.expect(t, 200)
+	var got struct{ UID, Action string }
+	if json.Unmarshal(saved.body, &got) != nil || got.UID != other.uid || got.Action != action {
+		t.Fatal("decisão divergente da resposta vencedora")
+	}
+	member := owner.call("GET", path+"/members/"+other.uid, nil, "")
+	member.expect(t, 200)
+	var link struct{ Role, InvitationID string }
+	if action == "DECLINE" {
+		if string(member.body) != "null" {
+			t.Fatal("recusa criou vínculo")
+		}
+	} else if json.Unmarshal(member.body, &link) != nil || link.Role != "OPERATOR" || link.InvitationID != "split" {
+		t.Fatal("aceite sem vínculo correspondente")
+	}
+
 	results := make(chan response, 2)
 	for range 2 {
 		wg.Go(func() { results <- respond(guest, "two", "OPERATOR") })
