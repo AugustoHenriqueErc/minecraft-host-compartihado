@@ -29,6 +29,7 @@ const credentialFile = "supervisor.token"
 
 type Server struct {
 	Events    *supervisor.StatusStream
+	api       *service
 	server    *grpc.Server
 	dir       string
 	done      chan struct{}
@@ -105,8 +106,9 @@ func ListenWithController(dir string, capacity int, controller *supervisor.Contr
 		return nil, err
 	}
 	srv := authenticatedServer(secret[:])
-	v1.RegisterSupervisorServiceServer(srv, &service{events: events, controller: controller})
-	s := &Server{Events: events, server: srv, dir: dir, done: make(chan struct{})}
+	api := &service{events: events, controller: controller}
+	v1.RegisterSupervisorServiceServer(srv, api)
+	s := &Server{api: api, Events: events, server: srv, dir: dir, done: make(chan struct{})}
 	go func() {
 		defer close(s.done)
 		if controller != nil {

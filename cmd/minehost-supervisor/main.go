@@ -79,8 +79,13 @@ func run(ctx context.Context, dir string, out io.Writer, login loginOptions) (er
 			login.required.UID = op.Lease.UID
 			login.required.ProjectID = op.Lease.Key.ProjectID
 		}
-		if err = login.connect(ctx, dir, keyring.NewFirebaseStore(), openBrowser); err != nil {
-			return err
+		read, loginErr := login.connect(ctx, dir, keyring.NewFirebaseStore(), openBrowser)
+		if loginErr != nil {
+			return loginErr
+		}
+		if read != nil {
+			server.SetWorldReader(read)
+			fmt.Fprintln(out, "Consulta de mundo por ID disponível.")
 		}
 		fmt.Fprintln(out, "Sessão Firebase confirmada. O acesso ao grupo exige verificação separada.")
 	}
@@ -92,7 +97,7 @@ func run(ctx context.Context, dir string, out io.Writer, login loginOptions) (er
 	if err = server.Events.Publish(state); err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "Supervisor %s · pendências: %d · somente consulta local\n", state, len(pending))
+	fmt.Fprintf(out, "Supervisor %s · pendências: %d · somente consulta\n", state, len(pending))
 	select {
 	case <-ctx.Done():
 		return server.Events.Publish(supervisor.Stopping)

@@ -33,14 +33,14 @@ func TestAuthority(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := supervisor.World{Key: session.Key{ProjectID: "demo", GroupID: "first"}, WorldID: "world"}
-	role, owner, head := "null", `"owner"`, `"rev"`
+	w := supervisor.World{Key: session.Key{ProjectID: "demo", GroupID: "first"}, WorldID: creationRequest().WorldID}
+	role, owner, head := "null", `"owner"`, `"019b5124-7890-7c12-9123-abcdef123456"`
 	r.http.Transport = transport(func(req *http.Request) (*http.Response, error) {
 		if req.Method != "GET" || req.URL.Query().Get("auth") != "test" {
 			t.Fatal("consulta inválida")
 		}
 		switch req.URL.Path {
-		case "/groups/first/state/worlds/world/head.json":
+		case "/groups/first/state/worlds/" + w.WorldID + "/head.json":
 			return reply(200, head), nil
 		case "/groups/first/members/owner/role.json":
 			return reply(200, role), nil

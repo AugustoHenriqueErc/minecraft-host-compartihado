@@ -10,9 +10,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/client"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/ipc"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 )
 
 type testVault struct{ secret string }
@@ -23,13 +29,31 @@ func (v *testVault) Save(_ context.Context, _ auth.Account, secret string) error
 	return nil
 }
 
-type loginTransport struct{}
+const worldID = "019b5123-4567-7abc-8def-123456789abc"
+const revisionID = "019b5124-7890-7c12-9123-abcdef123456"
 
-func (loginTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+type loginTransport struct{ revoked atomic.Bool }
+
+func (l *loginTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	claims := `{"aud":"demo","iss":"https://securetoken.google.com/demo","sub":"uid","email":"a@example.invalid","email_verified":true,"firebase":{"sign_in_provider":"google.com"},"exp":4102444800}`
 	id := "header." + base64.RawURLEncoding.EncodeToString([]byte(claims)) + ".signature"
 	var body string
 	switch r.URL.Host {
+	case "demo-default-rtdb.firebaseio.com":
+		if r.Method != "GET" || r.URL.Query().Get("auth") != id {
+			return nil, auth.ErrAccount
+		}
+		switch r.URL.Path {
+		case "/groups/test/state/worlds/" + worldID + "/head.json":
+			body = `"` + revisionID + `"`
+		case "/groups/test/members/uid/role.json":
+			if l.revoked.Load() {
+				return &http.Response{StatusCode: 403, Body: http.NoBody}, nil
+			}
+			body = `"OPERATOR"`
+		default:
+			return nil, auth.ErrAccount
+		}
 	case "oauth2.googleapis.com":
 		body = `{"access_token":"access","id_token":"google"}`
 	case "identitytoolkit.googleapis.com":
@@ -47,7 +71,8 @@ func (loginTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func TestLoginRestart(t *testing.T) {
 	original := http.DefaultTransport
-	http.DefaultTransport = loginTransport{}
+	transport := &loginTransport{}
+	http.DefaultTransport = transport
 	defer func() { http.DefaultTransport = original }()
 	dir := t.TempDir()
 	o := loginOptions{web: filepath.Join(dir, "web.json"), desktop: filepath.Join(dir, "desktop.json"), interactive: true}
@@ -72,11 +97,11 @@ func TestLoginRestart(t *testing.T) {
 	}
 	v := &testVault{}
 	o.required = auth.Account{ProjectID: "demo", UID: "other"}
-	if err := o.connect(t.Context(), dir, v, open); !errors.Is(err, errPendingAccount) || v.secret != "" {
+	if _, err := o.connect(t.Context(), dir, v, open); !errors.Is(err, errPendingAccount) || v.secret != "" {
 		t.Fatal("conta divergente aceita", err)
 	}
 	o.required.UID = "uid"
-	if err := o.connect(t.Context(), dir, v, open); err != nil || v.secret != "first" {
+	if _, err := o.connect(t.Context(), dir, v, open); err != nil || v.secret != "first" {
 		t.Fatal("login", err)
 	}
 	b, err := os.ReadFile(filepath.Join(dir, "firebase-account.json"))
@@ -84,7 +109,56 @@ func TestLoginRestart(t *testing.T) {
 		t.Fatal("seleção local inválida")
 	}
 	o.interactive = false
-	if err := o.connect(t.Context(), dir, v, nil); err != nil || v.secret != "second" {
+	writeWeb := func(host string) {
+		t.Helper()
+		if err := os.WriteFile(o.web, []byte(`{"projectId":"demo","apiKey":"fake","databaseURL":"https://`+host+`/"}`), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeWeb("other-default-rtdb.firebaseio.com")
+	if _, err := o.connect(t.Context(), dir, v, nil); !errors.Is(err, errDatabase) {
+		t.Fatal(err)
+	}
+	writeWeb("demo-default-rtdb.firebaseio.com")
+	read, err := o.connect(t.Context(), dir, v, nil)
+	if err != nil || v.secret != "second" {
 		t.Fatal("retomada", err)
+	}
+
+	run := filepath.Join(dir, "run")
+	server, err := ipc.Listen(run, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	c, err := client.Open(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	w := supervisor.World{Key: session.Key{ProjectID: "demo", GroupID: "test"}, WorldID: worldID}
+	expect := func(code string) {
+		t.Helper()
+		info, err := c.GetWorld(ctx, w)
+		var fault *client.CommandError
+		if !errors.As(err, &fault) || fault.Code != code || info != (supervisor.WorldInfo{}) {
+			t.Fatal(code, err)
+		}
+	}
+	expect("NOT_READY")
+	server.SetWorldReader(read)
+	info, err := c.GetWorld(ctx, w)
+	if err != nil || info.Head != revisionID || info.Role != session.Operator {
+		t.Fatal("consulta", err)
+	}
+	transport.revoked.Store(true)
+	expect("OPERATION_DENIED")
+	w.Key.ProjectID = "other"
+	expect("INVALID_WORLD")
+	w.WorldID = "../"
+	if _, err = c.GetWorld(ctx, w); !errors.Is(err, session.ErrInvalid) {
+		t.Fatal(err)
 	}
 }

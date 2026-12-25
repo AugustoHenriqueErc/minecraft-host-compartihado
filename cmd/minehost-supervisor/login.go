@@ -6,33 +6,19 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/firebase"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/googleoauth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 )
 
 type loginOptions struct {
 	web, desktop string
 	interactive  bool
 	required     auth.Account
-}
-
-func (o loginOptions) client() (*firebase.Client, string, error) {
-	var web struct {
-		Project string `json:"projectId"`
-		Key     string `json:"apiKey"`
-	}
-	if err := googleoauth.Read(o.web, &web); err != nil {
-		return nil, "", err
-	}
-	id, secret, err := googleoauth.Desktop(o.desktop, web.Project)
-	if err != nil {
-		return nil, "", err
-	}
-	client, err := firebase.NewClient(web.Project, web.Key, id, secret)
-	return client, web.Project, err
 }
 
 var errPendingAccount = errors.New("a pendência exige a conta original do projeto")
@@ -55,32 +41,69 @@ func saveAccount(dir string, account auth.Account) error {
 	return nil
 }
 
-func (o loginOptions) connect(ctx context.Context, dir string, store auth.SecretStore, open func(string) error) error {
-	client, project, err := o.client()
-	if err != nil {
-		return err
+var errDatabase = errors.New("confira a URL HTTPS do banco padrão do projeto Firebase")
+
+func (o loginOptions) connect(ctx context.Context, dir string, store auth.SecretStore, open func(string) error) (supervisor.WorldReader, error) {
+	var web struct {
+		Project  string `json:"projectId"`
+		Key      string `json:"apiKey"`
+		Database string `json:"databaseURL"`
 	}
-	if o.required.ProjectID != "" && o.required.ProjectID != project {
-		return errPendingAccount
+	if err := googleoauth.Read(o.web, &web); err != nil {
+		return nil, err
+	}
+	id, secret, err := googleoauth.Desktop(o.desktop, web.Project)
+	if err != nil {
+		return nil, err
+	}
+	client, err := firebase.NewClient(web.Project, web.Key, id, secret)
+	if err != nil {
+		return nil, err
+	}
+	if o.required.ProjectID != "" && o.required.ProjectID != web.Project {
+		return nil, errPendingAccount
 	}
 	m := auth.NewManager(store, client, time.Now)
+	var registry *firebase.Registry
+	if web.Database != "" {
+		host, ok := strings.CutPrefix(strings.TrimSuffix(web.Database, "/"), "https://")
+		db, _, _ := strings.Cut(host, ".")
+		if !ok || (db != web.Project+"-default-rtdb" && host != web.Project+".firebaseio.com") {
+			return nil, errDatabase
+		}
+		registry, err = firebase.NewRegistry(web.Project, host, m)
+		if err != nil {
+			return nil, errDatabase
+		}
+	}
+	var account auth.Account
 	if o.interactive {
 		identity, err := client.Login(ctx, m, o.required, open)
 		if errors.Is(err, auth.ErrAccount) {
-			return errPendingAccount
+			return nil, errPendingAccount
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
-		return saveAccount(dir, identity.Account)
+		account = identity.Account
+		if err = saveAccount(dir, account); err != nil {
+			return nil, err
+		}
+	} else {
+		if googleoauth.Read(filepath.Join(dir, "firebase-account.json"), &account) != nil || account.ProjectID != web.Project || account.UID == "" {
+			return nil, auth.ErrSignedOut
+		}
+		if o.required.UID != "" && o.required != account {
+			return nil, errPendingAccount
+		}
+		if _, err = m.IDToken(ctx, account, ""); err != nil {
+			return nil, err
+		}
 	}
-	var account auth.Account
-	if googleoauth.Read(filepath.Join(dir, "firebase-account.json"), &account) != nil || account.ProjectID != project || account.UID == "" {
-		return auth.ErrSignedOut
+	if registry == nil {
+		return nil, nil
 	}
-	if o.required.UID != "" && o.required != account {
-		return errPendingAccount
-	}
-	_, err = m.IDToken(ctx, account, "")
-	return err
+	return func(ctx context.Context, w supervisor.World) (supervisor.WorldInfo, error) {
+		return registry.World(ctx, account, w)
+	}, nil
 }

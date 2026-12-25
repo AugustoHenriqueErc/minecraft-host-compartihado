@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	v1 "github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/grpc/supervisor/v1"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 	"google.golang.org/grpc/codes"
@@ -94,4 +95,40 @@ func (s *service) GetOperation(ctx context.Context, r *v1.GetOperationRequest) (
 		return nil, commandError(err)
 	}
 	return &v1.GetOperationResponse{Operation: operation(op)}, nil
+}
+
+// SetWorldReader habilita consultas depois do login, mantendo o canal exclusivo durante a inicialização.
+func (s *Server) SetWorldReader(read supervisor.WorldReader) {
+	s.api.reader.Store(&read)
+}
+
+func (s *service) GetWorld(ctx context.Context, req *v1.GetWorldRequest) (*v1.GetWorldResponse, error) {
+	w := world(req.World)
+	if !w.Valid() {
+		return nil, commandError(session.ErrInvalid)
+	}
+	read := s.reader.Load()
+	if read == nil || *read == nil {
+		return nil, failure(codes.FailedPrecondition, "PROCESS", "NOT_READY", "Consulta de mundo indisponível.", "Confira o login e o banco Firebase.", false)
+	}
+	info, err := (*read)(ctx, w)
+	if errors.Is(err, session.ErrMissing) {
+		return nil, failure(codes.NotFound, "VALIDATION", "WORLD_NOT_FOUND", "Mundo ausente.", "Confira os identificadores.", false)
+	}
+	if errors.Is(err, session.ErrOffline) || errors.Is(err, auth.ErrRefresh) {
+		return nil, failure(codes.Unavailable, "NETWORK", "WORLD_UNAVAILABLE", "Consulta indisponível.", "Confira a conexão.", true)
+	}
+	if errors.Is(err, auth.ErrReauth) || errors.Is(err, auth.ErrSignedOut) {
+		return nil, failure(codes.Unauthenticated, "AUTHENTICATION", "LOGIN_REQUIRED", "Sessão Firebase inválida.", "Entre novamente.", false)
+	}
+	if errors.Is(err, auth.ErrVault) {
+		return nil, failure(codes.FailedPrecondition, "AUTHENTICATION", "VAULT_UNAVAILABLE", "Cofre indisponível.", "Desbloqueie o cofre.", true)
+	}
+	if err != nil {
+		return nil, commandError(err)
+	}
+	if !info.Valid() {
+		return nil, commandError(session.ErrBase)
+	}
+	return &v1.GetWorldResponse{HeadRevisionId: info.Head, Role: string(info.Role)}, nil
 }

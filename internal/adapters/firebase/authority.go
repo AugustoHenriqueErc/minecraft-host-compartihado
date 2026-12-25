@@ -27,14 +27,25 @@ func NewAuthority(r *Registry, account auth.Account, installation string, prep s
 }
 
 func (a *Authority) Authorize(ctx context.Context, w supervisor.World) (supervisor.Principal, error) {
-	var empty supervisor.Principal
-	c := group.Command{Key: w.Key, UID: a.account.UID, InstallationID: a.installation, OperationID: w.WorldID}
-	if !c.Valid() || w.Key.ProjectID != a.account.ProjectID {
+	info, err := a.registry.World(ctx, a.account, w)
+	if err != nil {
+		return supervisor.Principal{}, err
+	}
+	return supervisor.Principal{UID: a.account.UID, InstallationID: a.installation, Role: info.Role}, nil
+}
+
+// World confere a associação atual mesmo quando a sessão Firebase já está autenticada.
+func (r *Registry) World(ctx context.Context, account auth.Account, w supervisor.World) (supervisor.WorldInfo, error) {
+	var empty supervisor.WorldInfo
+	if !w.Valid() || !group.ValidID(account.UID) || w.Key.ProjectID != account.ProjectID || r.project != account.ProjectID {
 		return empty, session.ErrInvalid
+	}
+	read := func(path string, out any) error {
+		return r.exchangeAccount(ctx, account, http.MethodGet, path, nil, nil, out, nil)
 	}
 	base := "groups/" + w.Key.GroupID + "/"
 	var head string
-	if err := a.registry.request(ctx, c, http.MethodGet, base+"state/worlds/"+w.WorldID+"/head", nil, nil, &head); err != nil {
+	if err := read(base+"state/worlds/"+w.WorldID+"/head", &head); err != nil {
 		return empty, err
 	}
 	if head == "" {
@@ -42,22 +53,26 @@ func (a *Authority) Authorize(ctx context.Context, w supervisor.World) (supervis
 	}
 	// A leitura do grupo inteiro é restrita ao proprietário nas regras M2A.
 	var role session.Role
-	if err := a.registry.request(ctx, c, http.MethodGet, base+"members/"+c.UID+"/role", nil, nil, &role); err != nil {
+	if err := read(base+"members/"+account.UID+"/role", &role); err != nil {
 		return empty, err
 	}
 	if role == "" {
 		var owner string
-		if err := a.registry.request(ctx, c, http.MethodGet, base+"ownerUid", nil, nil, &owner); err != nil {
+		if err := read(base+"ownerUid", &owner); err != nil {
 			return empty, err
 		}
-		if owner != c.UID {
+		if owner != account.UID {
 			return empty, session.ErrDenied
 		}
 		role = session.Owner
 	} else if role != session.Admin && role != session.Operator {
 		return empty, session.ErrDenied
 	}
-	return supervisor.Principal{UID: c.UID, InstallationID: c.InstallationID, Role: role}, nil
+	info := supervisor.WorldInfo{Role: role, Head: head}
+	if !info.Valid() {
+		return empty, session.ErrBase
+	}
+	return info, nil
 }
 
 // Prepare usa o catálogo limitado de M2A. Ainda não existe uma transição

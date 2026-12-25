@@ -17,6 +17,21 @@ type World struct {
 	WorldID string
 }
 
+func (w World) Valid() bool {
+	return group.ValidID(w.Key.ProjectID) && group.ValidID(w.Key.GroupID) && validUUID(w.WorldID, 7)
+}
+
+type WorldInfo struct {
+	Head string
+	Role session.Role
+}
+
+func (i WorldInfo) Valid() bool {
+	return validUUID(i.Head, 7) && (i.Role == session.Owner || i.Role == session.Admin || i.Role == session.Operator)
+}
+
+type WorldReader func(context.Context, World) (WorldInfo, error)
+
 // Command identifica uma partida pela revisão de início ou pela sessão de parada.
 type Command struct {
 	World
@@ -57,7 +72,7 @@ func validUUID(id string, version uuid.Version) bool {
 }
 
 func (c *Commands) authorize(ctx context.Context, w World) (Principal, error) {
-	if !group.ValidID(w.Key.ProjectID) || !group.ValidID(w.Key.GroupID) || !validUUID(w.WorldID, 7) {
+	if !w.Valid() {
 		return Principal{}, session.ErrInvalid
 	}
 	p, err := c.authority.Authorize(ctx, w)

@@ -112,3 +112,19 @@ func (c *Client) Submit(ctx context.Context, cmd supervisor.Command) (Operation,
 	}
 	return pending, err
 }
+
+// GetWorld consulta a revisão atual sem alterar a seleção das demais interfaces.
+func (c *Client) GetWorld(ctx context.Context, w supervisor.World) (supervisor.WorldInfo, error) {
+	if !w.Valid() {
+		return supervisor.WorldInfo{}, session.ErrInvalid
+	}
+	r, err := c.remote.GetWorld(ctx, &v1.GetWorldRequest{World: target(w)})
+	if err != nil {
+		return supervisor.WorldInfo{}, commandError(ctx, err)
+	}
+	info := supervisor.WorldInfo{Head: r.GetHeadRevisionId(), Role: session.Role(r.GetRole())}
+	if !info.Valid() {
+		return supervisor.WorldInfo{}, ErrInvalidStatus
+	}
+	return info, nil
+}

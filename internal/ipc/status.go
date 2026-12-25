@@ -2,6 +2,7 @@ package ipc
 
 import (
 	"context"
+	"sync/atomic"
 
 	v1 "github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/grpc/supervisor/v1"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
@@ -12,6 +13,7 @@ type service struct {
 	v1.UnimplementedSupervisorServiceServer
 	events     *supervisor.StatusStream
 	controller *supervisor.Controller
+	reader     atomic.Pointer[supervisor.WorldReader]
 }
 
 func statusMessage(u supervisor.Update) *v1.Status {

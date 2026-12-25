@@ -7,6 +7,7 @@ option go_package = "github.com/AugustoHenriqueErc/minecraft-host-compartihado/i
 // A credencial da instância acompanha cada chamada nos metadados locais.
 service SupervisorService {
   rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  rpc GetWorld(GetWorldRequest) returns (GetWorldResponse);
   rpc WatchStatus(WatchStatusRequest) returns (stream WatchStatusResponse);
   rpc Start(StartRequest) returns (StartResponse);
   rpc Stop(StopRequest) returns (StopResponse);
@@ -106,4 +107,13 @@ message GetOperationRequest {
 
 message GetOperationResponse {
   Operation operation = 1;
+}
+
+message GetWorldRequest {
+  World world = 1;
+}
+
+message GetWorldResponse {
+  string head_revision_id = 1;
+  string role = 2;
 }
