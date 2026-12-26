@@ -335,4 +335,16 @@ func TestLatestPublicationIsolatesUnconfirmedPredecessor(t *testing.T) {
 	if op.Status != session.Blocked || op.Reason != "DIVERGENT" || string(kept) != string(original) || read(t, x.c, key) != before || x.f.uploads != 1 || x.c.publishes != 1 {
 		t.Fatal("retomada perdeu dados ou alterou a publicação atual", op)
 	}
+	x.restart(t)
+	p.Journal = x.a
+	for _, manual := range []bool{false, true} {
+		check(t, expect(p.Resume("pub", manual), session.ErrTransition))
+	}
+	preserved, err := os.ReadFile(filepath.Join(x.f.local, "pub.isolated"))
+	check(t, err)
+	saved, err := x.a.Get("pub")
+	check(t, err)
+	if saved.Version != op.Version || saved.Status != session.Blocked || string(preserved) != string(original) || read(t, x.c, key) != before || x.f.uploads != 1 || x.c.publishes != 1 {
+		t.Fatal("reinício reabriu a operação divergente", saved)
+	}
 }

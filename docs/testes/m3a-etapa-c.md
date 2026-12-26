@@ -152,3 +152,5 @@ A terceira linha altera a garantia anterior de concluir automaticamente uma publ
 O próximo teste deve simular a publicação A sem resposta, o avanço para B por outro host e o retorno do host de A. Exigir que B continue oficial, nenhum upload de A seja repetido, nenhuma reserva de B seja liberada e os dados locais de A sejam preservados. A proposta permanece técnica e pendente de validação, sem introduzir um histórico permanente de versões.
 
 O cenário acima está coberto por `TestLatestPublicationIsolatesUnconfirmedPredecessor` em `tests/integration/journal_test.go`. Executar `go test -race -run '^TestLatestPublicationIsolatesUnconfirmedPredecessor$' ./tests/integration`. O coordenador é simulado e a consulta expõe somente a revisão atual. O teste não implementa o novo esquema Firebase nem remove o bloqueio local DIVERGENT.
+
+Após isolar, reabrir o SQLite e tentar retomada automática e manual. Ambas devem retornar ErrTransition sem mudar a versão da operação, o arquivo isolado ou o estado remoto. Esse bloqueio não equivale a uma conclusão de publicação nem libera automaticamente a instalação.
