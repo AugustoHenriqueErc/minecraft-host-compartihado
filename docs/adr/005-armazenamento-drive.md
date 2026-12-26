@@ -1,5 +1,7 @@
 # ADR 005 — Arquivos, checkpoints e retenção no Drive
 
+> **Decisão posterior aprovada.** O [ADR 013](013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+
 **Decisão aprovada para o MVP** · D09 · D16 · D20 · D21 · D26 · D30 · L03.2
 
 ## Contexto

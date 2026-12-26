@@ -28,3 +28,5 @@ Os ADRs registram o contexto, a escolha e as consequências das decisões já ap
 As [pendências](../decisoes-pendentes.md) mantêm os ensaios L06–L10 e de Wails. L11–L13 detalham persistência, contratos e operação nas etapas correspondentes. Estes registros preservam a ordem sequencial aprovada para a dupla e remetem à [organização do código aprovada para o MVP](../organizacao-do-codigo.md).
 
 Ao substituir uma decisão, registrar o motivo e vincular o novo ADR ao anterior. Manter os IDs históricos para rastrear impactos na especificação e nos testes.
+
+[013 · Recuperar apenas a última partida](013-recuperacao-ultima-partida.md) substitui os requisitos de histórico e retenção anteriores indicados no registro.

@@ -1,5 +1,7 @@
 # M3A — Proposta da Etapa C no emulador
 
+> **Decisão posterior aprovada.** O [ADR 013](../adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+
 [Entrega](../plano-implementacao/m3/M3A-supervisor.md) · [Contrato local](m3a-supervisor.md) · [Regras M2A](../../firebase/m2a/database.rules.json) · [Especificação](../especificacao-minecraft-host-compartilhado.md) · [Matriz L05](../entregas-mvp.md)
 
 Esta proposta não altera o contrato aprovado. A etapa usa exclusivamente Auth e Realtime Database locais de `demo-minehost`, identidades fictícias, SQLite temporário, objetos descartáveis e Worker simulado. A recusa no banco bloqueado verifica o tratamento do erro. Uma lista local vazia não exercita a leitura de um grupo autorizado.

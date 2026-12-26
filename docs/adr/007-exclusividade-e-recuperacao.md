@@ -1,5 +1,7 @@
 # ADR 007 — Exclusividade, publicação e recuperação
 
+> **Decisão posterior aprovada.** O [ADR 013](013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+
 **Decisão aprovada para o MVP** · L01 · L02 · L03.2–L03.5 · L04.1 · L04.4–L04.5 · D19.1 · D19.4
 
 ## Contexto

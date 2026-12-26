@@ -1,5 +1,7 @@
 # Minecraft Java com hospedagem alternada entre Fedora e Windows
 
+> **Decisão posterior aprovada.** O [ADR 013](adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+
 Especificação de requisitos v1.0 • 20/12/2026 • Entrega para implementação pelo Codex
 
 [Diagrama de responsabilidades do Minehost](diagramas/responsabilidades.md) · [Registros de decisões arquiteturais](adr/README.md)

@@ -1,5 +1,7 @@
 # Minehost — Estratégia de entregas do MVP (L05 aprovada)
 
+> **Decisão posterior aprovada.** O [ADR 013](adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+
 ## L05.1 — Desenvolvimento híbrido incremental (C)
 
 Construir uma base mínima testável e integrar cedo a troca de host. Depois entregar funcionalidades completas, incluindo diagnóstico, recuperação e testes. A primeira integração deve descobrir erros de concorrência e retomada antes de depender de contas reais, Minecraft ou dois PCs. Esta decisão orienta o plano geral da D29. Os critérios vêm da [especificação](especificacao-minecraft-host-compartilhado.md) e os riscos do [registro de segurança](riscos-seguranca.md).

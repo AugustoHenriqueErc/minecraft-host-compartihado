@@ -1,5 +1,7 @@
 # ADR 004 — Coordenação compartilhada pelo Firebase
 
+> **Decisão posterior aprovada.** O [ADR 013](013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+
 **Decisão aprovada para o MVP** · D04 · L02 · L03.3 · L03.4
 
 ## Contexto
