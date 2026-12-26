@@ -83,3 +83,7 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 ## Decisão de escopo de 26/12/2026
 
 Responsável atual e inicial Augusto. Registro na branch `main`, após integração da branch de validação. Aprovado o [ADR 013](../../adr/013-recuperacao-ultima-partida.md). Recuperar apenas a última partida, preservando a cópia anterior até confirmar a substituta. C4 permanece pendente da definição de confirmação de publicações após avanço por outra sessão. Sem mudanças de código, credenciais ou regras nesta rodada. Validação documental local, sem ensaio Fedora ou Windows do novo comportamento.
+
+Documentos do ADR 013 registrados no commit local `60ac8c9`. Proposta de reconciliação conservadora acrescentada ao roteiro C4. Reutilizar isolamento de progresso divergente, mantendo explícita a pendência de encerramento local. Ainda sem implementação ou testes do novo contrato.
+
+Validação parcial do ADR 013 no Fedora. `TestLatestPublicationIsolatesUnconfirmedPredecessor` usa SQLite e arquivos temporários com coordenador simulado expondo apenas a publicação atual. Após confirmação perdida de A e publicação de B, a retomada de A preserva os bytes locais isolados, mantém B intacta e bloqueia a operação em DIVERGENT sem repetir upload ou publicação. Teste focado com detector de corrida aprovado. Não valida Firebase nem encerramento da pendência local.

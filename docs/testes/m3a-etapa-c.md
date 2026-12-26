@@ -135,3 +135,20 @@ Antes de implementar, acordar o formato do pedido remoto, os campos da contagem,
 A implementação experimental permitiu duas hospedagens sucessivas no emulador, passando por RUNNING, COUNTDOWN, STOPPING, UPLOADING, PUBLISH_PENDING e FREE. Ao testar uma segunda publicação que omitia a revisão inicial, o banco aceitou o PUT e perdeu aquela entrada do histórico. O teste negativo falhou. Uma tentativa de exigir a contagem de revisões usou `numChildren()` e o emulador recusou carregar a regra porque esse método não existe no contexto das regras. As alterações experimentais foram revertidas. Portanto, C4 permanece **pendente**, sem aprovação dos dois ciclos.
 
 O contrato atual grava o estado inteiro e o histórico no mesmo PUT condicional. A validação de cada revisão existente não é executada para filhos removidos. A próxima proposta precisa demonstrar uma forma de preservar todas as revisões anteriores mesmo quando um cliente autorizado envia um estado malicioso. A unidade atômica da publicação, o avanço do head e a liberação da reserva devem continuar juntos, conforme D04 e RF19.3. Considerar separar histórico imutável e ponteiro atual, com escrita condicional no ancestral comum, e comprovar a segurança de cada caminho direto no emulador antes de alterar os adaptadores. Não publicar a regra experimental.
+
+## C4 — Reconciliação proposta após o ADR 013
+
+Usar a última publicação oficial como evidência remota. O diário conserva a operação local e seus identificadores. A proposta abaixo reaproveita o isolamento já previsto em `Publisher.Resume`, mas ainda precisa ser aplicada aos adaptadores e validada no emulador.
+
+| Observação remota | Resultado local proposto |
+|---|---|
+| A publicação atual corresponde à revisão, sessão e objeto da operação | Concluir a operação no diário sem novo envio |
+| A reserva original permanece válida e a base não mudou | Reconciliar o objeto e retomar a mesma publicação |
+| Outra sessão avançou a publicação ou invalidou a reserva | Preservar e isolar os dados locais. Recusar reenvio e liberação da reserva atual. Não afirmar que a operação antiga foi confirmada |
+| Consulta remota sem resultado conclusivo | Manter a pendência e suspender os efeitos |
+
+A terceira linha altera a garantia anterior de concluir automaticamente uma publicação antiga pelo histórico. O caso passa a exigir resolução local da pendência isolada, sem interferir na sessão remota. O controlador atual deixa essa operação em `Blocked / DIVERGENT`. É necessário definir e testar o encerramento dessa pendência antes de prometer que o PC poderá voltar a hospedar normalmente.
+
+O próximo teste deve simular a publicação A sem resposta, o avanço para B por outro host e o retorno do host de A. Exigir que B continue oficial, nenhum upload de A seja repetido, nenhuma reserva de B seja liberada e os dados locais de A sejam preservados. A proposta permanece técnica e pendente de validação, sem introduzir um histórico permanente de versões.
+
+O cenário acima está coberto por `TestLatestPublicationIsolatesUnconfirmedPredecessor` em `tests/integration/journal_test.go`. Executar `go test -race -run '^TestLatestPublicationIsolatesUnconfirmedPredecessor$' ./tests/integration`. O coordenador é simulado e a consulta expõe somente a revisão atual. O teste não implementa o novo esquema Firebase nem remove o bloqueio local DIVERGENT.

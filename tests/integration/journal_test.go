@@ -299,3 +299,40 @@ func TestCA211ReuseAndIsolate(t *testing.T) {
 		t.Fatal("sessão inválida publicou")
 	}
 }
+
+// currentPublication simula o contrato sem consulta a revisões anteriores.
+type currentPublication struct{ *remote }
+
+func (c currentPublication) Lookup(k session.Key, world, revision string) (session.Revision, bool, error) {
+	s, err := c.Read(k, world)
+	if err != nil {
+		return session.Revision{}, false, err
+	}
+	if s.Head.ID != revision {
+		return session.Revision{}, false, nil
+	}
+	return s.Head, true, nil
+}
+
+func TestLatestPublicationIsolatesUnconfirmedPredecessor(t *testing.T) {
+	x := scenarioA(t)
+	x.c.lose = true
+	check(t, expect(x.resume(false), session.ErrUncertain))
+	b := x.startB(t, nil)
+	b = advance(t, x.c, b, session.Countdown, session.Stopping, session.Uploading)
+	check(t, x.c.Memory.Publish(b, session.Revision{ID: "third", Parent: b.Base, SessionID: b.SessionID, ObjectID: "zip3"}))
+	before := read(t, x.c, key)
+	original, err := os.ReadFile(filepath.Join(x.f.local, "pub"))
+	check(t, err)
+	x.restart(t)
+	x.now = x.now.Add(5 * time.Second)
+	p := session.Publisher{Journal: x.a, Remote: currentPublication{x.c}, Storage: x.f, Now: func() time.Time { return x.now }, NewObjectID: x.newID}
+	check(t, expect(p.Resume("pub", false), session.ErrStale))
+	op, err := x.a.Get("pub")
+	check(t, err)
+	kept, err := os.ReadFile(filepath.Join(x.f.local, "pub.isolated"))
+	check(t, err)
+	if op.Status != session.Blocked || op.Reason != "DIVERGENT" || string(kept) != string(original) || read(t, x.c, key) != before || x.f.uploads != 1 || x.c.publishes != 1 {
+		t.Fatal("retomada perdeu dados ou alterou a publicação atual", op)
+	}
+}
