@@ -1,6 +1,6 @@
 # Minehost — Estratégia de entregas do MVP (L05 aprovada)
 
-> **Decisão posterior aprovada.** O [ADR 013](adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+> **Decisão posterior aprovada.** O [ADR 013](adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O contrato de hospedagem C4 está no [ADR 004](adr/004-coordenacao-firebase.md#c4-publicacao). Os critérios de reconciliação devem considerar isolamento após avanço por outra sessão, conforme ADR 013. A integração completa e a validação real permanecem pendentes.
 
 ## L05.1 — Desenvolvimento híbrido incremental (C)
 

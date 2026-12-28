@@ -1,6 +1,6 @@
 # ADR 013 — Recuperar apenas a última partida
 
-**Decisão de produto aprovada em 26/12/2026** · Implementação e validação pendentes
+**Decisão de produto aprovada em 26/12/2026** · Integração completa e validação real pendentes
 
 ## Decisão
 
@@ -14,9 +14,11 @@ Manter uma cópia oficial atual e o último checkpoint remoto válido da sessão
 
 Preservar IDs de sessão, instalação, operação, objeto, revisão base e geração. Esses identificadores continuam necessários para exclusividade, repetição segura e isolamento de progresso divergente. Uma publicação antiga não pode substituir a base atual.
 
-A ausência de uma operação no registro atual não prova que ela nunca foi publicada. Antes de remover a consulta ao histórico dos adaptadores, definir e validar a confirmação de operações cuja resposta se perdeu e que já foram sucedidas por outra sessão. Um comprovante de publicação por operação é uma opção técnica a avaliar, com política de descarte própria. Não pressupor que ele possa ser eliminado junto com o ZIP anterior. Até essa definição, a reconciliação atual permanece implementada e a C4 fica pendente.
+A ausência de uma operação no registro atual não prova que ela nunca foi publicada. O contrato da C4 mantém apenas a referência atual no campo legado `history`, substituída atomicamente conforme o [ADR 004](004-coordenacao-firebase.md#c4-publicacao). Consultar a publicação atual e comparar revisão, sessão, base e objeto com a intenção do diário. Se corresponder, concluir apenas o diário. Se a reserva original e a base ainda forem válidas, reconciliar o objeto antes de retomar. Se outra sessão avançou a base ou invalidou a reserva, isolar a publicação local sem afirmar sucesso. Uma consulta inconclusiva mantém a pendência, sem efeitos. Não manter comprovantes ou histórico permanente adicionais nesta etapa.
 
-Para uma operação já bloqueada em `DIVERGENT` após isolamento bem-sucedido, permitir reconhecimento explícito da pendência local pelo mesmo usuário e instalação, com papel ativo no grupo e evidência da parada segura. Encerrar como `FAILED`, resultado `ISOLATION_ACKNOWLEDGED`, mantendo a razão, a intenção e os arquivos isolados. Isso não confirma nem cancela uma publicação remota, não libera reservas e não autoriza limpeza. Repetir pelo mesmo ID é inócuo. O encerramento retira somente esse impedimento local; uma nova hospedagem continua sujeita às verificações normais. Esta resolução local não substitui o contrato remoto ainda pendente da C4.
+Isso substitui, para hospedagens, a conclusão automática pelo histórico após avanço de outra sessão em RF19.3, L03.3, L03.4 e CA21.1. O reconhecimento local abaixo encerra o impedimento isolado. A primeira criação (`PUBLISH_FIRST`) tem um fluxo distinto: se sua confirmação só for buscada depois que outra hospedagem substituiu a referência, ela conserva a pendência e não repete a criação. O encerramento assistido dessa pendência inicial ainda precisa de integração; não aplicar a ação destinada a `PUBLISH` a ela.
+
+Para uma operação já bloqueada em `DIVERGENT` após isolamento bem-sucedido, permitir reconhecimento explícito da pendência local pelo mesmo usuário e instalação, com papel ativo no grupo e evidência da parada segura. Encerrar como `FAILED`, resultado `ISOLATION_ACKNOWLEDGED`, mantendo a razão, a intenção e os arquivos isolados. Isso não confirma nem cancela uma publicação remota, não libera reservas e não autoriza limpeza. Repetir pelo mesmo ID é inócuo. O encerramento retira somente esse impedimento local; uma nova hospedagem continua sujeita às verificações normais. Esta resolução local não substitui a integração do contrato remoto C4 ao controlador.
 
 ## Substituição das decisões anteriores
 

@@ -45,9 +45,15 @@ func checkHostReservation(t *testing.T, path string, owner, admin account, free 
 			"operationId":    fmt.Sprintf("host%d", n), "startedAt": fields{".sv": "timestamp"},
 		}}
 	}
+	patch := func(a account, n int) fields {
+		value := host(a, n)
+		delete(value, "schema")
+		delete(value, "worlds")
+		return value
+	}
 	// A revogação muda members, mas mantém a versão de state.
 	fixture.call("DELETE", member, nil, "").expect(t, 200)
-	operator.call("PUT", path, host(operator, 0), read.etag).expect(t, 401, 403)
+	operator.call("PATCH", path, patch(operator, 0), "").expect(t, 401, 403)
 	fixture.call("PUT", member, fields{"role": "OPERATOR"}, "").expect(t, 200)
 	bad := host(operator, 0)
 	claim := bad["session"].(fields)
@@ -84,8 +90,8 @@ func checkHostReservation(t *testing.T, path string, owner, admin account, free 
 		t.Fatal("tentativa recusada alterou o estado")
 	}
 	index := compete(t, func(n int) response {
-		return contenders[n].call("PUT", path, host(contenders[n], n), read.etag)
-	})
+		return contenders[n].call("PATCH", path, patch(contenders[n], n), "")
+	}, 401, 403)
 	winner := contenders[index]
 	expected := host(winner, index)["session"].(fields)
 	result := owner.call("GET", path, nil, "")
@@ -113,6 +119,7 @@ func checkHostReservation(t *testing.T, path string, owner, admin account, free 
 	}
 	loser := 1 - index
 	contenders[loser].call("PUT", path, host(contenders[loser], loser), "").expect(t, 401, 403)
+	contenders[loser].call("PATCH", path, patch(contenders[loser], loser), "").expect(t, 401, 403)
 	owner.call("PUT", path, free, "").expect(t, 401, 403)
 	kept := owner.call("GET", path, nil, "")
 	kept.expect(t, 200)

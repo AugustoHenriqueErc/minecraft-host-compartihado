@@ -101,18 +101,17 @@ func TestHostReservation(t *testing.T) {
 		if err != nil || op.Status != session.Reconciling || op.Kind != session.HostWorldKind {
 			t.Fatal("intenção ausente")
 		}
-		if call.Method != "PUT" || call.Header.Get("If-Match") != "etag3" {
-			t.Fatal("escrita sem versão")
+		if call.Method != "PATCH" || call.Header.Get("If-Match") != "" {
+			t.Fatal("escrita sem atualização parcial")
 		}
 		var next hostState
 		if json.NewDecoder(call.Body).Decode(&next) != nil || next.Session == nil || next.Session.Base != req.Base || next.Session.Purpose != session.Host || string(next.Session.StartedAt) != `{".sv":"timestamp"}` {
 			t.Fatal("reserva inválida")
 		}
-		before, _ := json.Marshal(current.Worlds)
-		after, _ := json.Marshal(next.Worlds)
-		if string(before) != string(after) {
-			t.Fatal("catálogo perdido")
+		if next.Worlds != nil || next.Schema != 0 || next.Generation != current.Generation+1 {
+			t.Fatal("reserva substituiu catálogo ou omitiu geração")
 		}
+		next.Worlds, next.Schema = current.Worlds, current.Schema
 		current = next
 		current.Session.StartedAt = json.RawMessage("12345")
 		offline = true
@@ -375,5 +374,72 @@ func TestHostPreservesUnsupportedCatalog(t *testing.T) {
 	state.Worlds[req.WorldID].History["another"] = initialRevision{}
 	if err := reg.ClaimHost(t.Context(), op, "version"); err != session.ErrBase {
 		t.Fatal(err)
+	}
+}
+
+func TestHostReservationLaterGeneration(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		code    int
+		advance bool
+		want    error
+	}{
+		{"aceita", 200, false, nil},
+		{"concorrente", 403, true, session.ErrStale},
+		{"revogada", 403, false, session.ErrDenied},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, current := publishedFixture()
+			req.Generation, current.Generation = 18, 18
+			revision := current.Worlds[req.WorldID].History[req.Base]
+			revision.Parent = req.WorldID
+			current.Worlds[req.WorldID].History[req.Base] = revision
+			reg, err := NewRegistry("demo", "demo.firebaseio.com", fakeTokens{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			writes := 0
+			reg.http.Transport = transport(func(call *http.Request) (*http.Response, error) {
+				if call.Method == "GET" {
+					raw, _ := json.Marshal(current)
+					res := reply(200, string(raw))
+					res.Header.Set("ETag", "version")
+					return res, nil
+				}
+				writes++
+				var delta struct {
+					Phase      session.Phase
+					Generation uint64
+					Session    *hostClaim
+				}
+				decoder := json.NewDecoder(call.Body)
+				decoder.DisallowUnknownFields()
+				if call.Method != "PATCH" || decoder.Decode(&delta) != nil || delta.Generation != 19 || delta.Phase != session.Preparing || delta.Session == nil {
+					t.Fatal("reserva parcial inválida")
+				}
+				if tc.advance {
+					current.Generation++
+				}
+				if tc.code == 200 {
+					current.Generation, current.Phase, current.Session = delta.Generation, delta.Phase, delta.Session
+					current.Session.StartedAt = json.RawMessage("12345")
+				}
+				return reply(tc.code, `{}`), nil
+			})
+			i := session.Intent{Kind: session.HostWorldKind, ID: "host", Lease: session.Lease{Request: req}}
+			state, world, err := reg.InspectHost(t.Context(), i)
+			if err != nil || state.Lease.Generation != 18 || !world.Matches(req) {
+				t.Fatal(state, world, err)
+			}
+			if err = reg.ClaimHost(t.Context(), i, state.Version); !errors.Is(err, tc.want) || writes != 1 {
+				t.Fatal(err, writes)
+			}
+			if tc.want == nil {
+				state, _, err = reg.InspectHost(t.Context(), i)
+				if err != nil || state.Lease.Generation != 19 || state.OperationID != "host" {
+					t.Fatal(state, err)
+				}
+			}
+		})
 	}
 }

@@ -1,10 +1,10 @@
-# M3A — Proposta da Etapa C no emulador
+# M3A — Etapa C no emulador
 
-> **Decisão posterior aprovada.** O [ADR 013](../adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+> **Decisão posterior aprovada.** O [ADR 013](../adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O contrato remoto de hospedagem da C4 está no [ADR 004](../adr/004-coordenacao-firebase.md#c4-publicacao). Integração do ciclo no supervisor, recuperação administrativa e ensaios reais continuam pendentes.
 
 [Entrega](../plano-implementacao/m3/M3A-supervisor.md) · [Contrato local](m3a-supervisor.md) · [Regras M2A](../../firebase/m2a/database.rules.json) · [Especificação](../especificacao-minecraft-host-compartilhado.md) · [Matriz L05](../entregas-mvp.md)
 
-Esta proposta não altera o contrato aprovado. A etapa usa exclusivamente Auth e Realtime Database locais de `demo-minehost`, identidades fictícias, SQLite temporário, objetos descartáveis e Worker simulado. A recusa no banco bloqueado verifica o tratamento do erro. Uma lista local vazia não exercita a leitura de um grupo autorizado.
+A C4 aplica o ADR 013 e revisa a condição de concorrência do ADR 004 para as hospedagens seguintes à criação inicial. A etapa usa exclusivamente Auth e Realtime Database locais de `demo-minehost`, identidades fictícias, SQLite temporário, objetos descartáveis e Worker simulado. A recusa no banco bloqueado verifica o tratamento do erro. Uma lista local vazia não exercita a leitura de um grupo autorizado.
 
 ## Operações e fronteiras
 
@@ -16,12 +16,12 @@ Os caminhos abaixo são relativos a `groups/{groupId}`, salvo os iniciados por b
 | Papel e descoberta | GET `members/{uid}/role` e, se ausente, `ownerUid` para confirmar proprietário | Seleção local após revalidação | Só IDs conhecidos. Definir descoberta por UID sem expor outros grupos, inclusive após revogação |
 | Convites | GET por ID ou consulta por e-mail verificado da conta | OWNER ou ADMIN emite por PUT. Destinatário decide por PATCH no grupo. Aceite grava decisão e membro OPERATOR juntos. Recusa grava só decisão | Validade de sete dias pelo servidor. Sem gestão completa de papéis ou remoção. O teste de revogação usa preparação privilegiada do emulador |
 | Jogadores | GET `players` ou UUID com versão | OWNER ou ADMIN usa PUT condicional por UUID, inclusive valor nulo na remoção | Whitelist separada de membro. Testar remoção diretamente, pois a validação do registro não protege exclusões |
-| Catálogo | GET `state/worlds`, `{id}/head` sob esse catálogo e histórico da revisão | OWNER ou ADMIN cria. Publicação altera catálogo sob reserva | Primeiro mundo apenas. Faltam criação adicional, perfil padrão com modo e versão e preservação de várias revisões |
-| Hospedagem | GET `state` com ETag, papel, base e dados para elegibilidade | OWNER, ADMIN ou OPERATOR elegível reserva por PUT com `If-Match`. Titular conduz as fases | Só chega a PREPARING para HOST. Espaço, acesso ao objeto, rede e exclusividade da instalação exigem verificações locais |
-| Parada e publicação | Reler sessão, geração, base e histórico antes de retomar | Distinguir solicitação administrativa da execução pelo titular. Publicar histórico, head, geração e liberação atomicamente | Faltam pedido direcionado à sessão, fases de parada, publicação após HOST e reconciliação completa |
+| Catálogo | GET `state/worlds`, `{id}/head` e a referência atual da revisão | OWNER ou ADMIN cria. Publicação altera catálogo sob reserva | Criação e preparação pelo adaptador limitadas ao primeiro mundo. Regras preservam mundos vizinhos. Histórico permanente saiu do escopo pelo ADR 013 |
+| Hospedagem | GET `state` com ETag, papel, base e dados para elegibilidade | OWNER, ADMIN ou OPERATOR elegível reserva por PATCH com geração esperada. Titular conduz as fases | Regras admitem o ciclo C4. O adaptador de preparação chega a PREPARING; integrar a execução no controlador. Espaço, objeto, rede e exclusividade local são verificados pelo supervisor |
+| Parada e publicação | Reler sessão, geração, base e publicação atual antes de retomar | Distinguir solicitação administrativa da execução pelo titular. Publicar referência atual, head, geração e liberação atomicamente | Regras e reconciliação com SQLite exercitadas na C4. Faltam integração da execução, pedido direcionado à sessão e encerramento de primeira criação antiga |
 | Rede e recuperação | Consultar endereço da sessão atual, pendência e evidência do Worker | Vincular endereço e disponibilidade ao host atual. Preservar reserva ao perder rede ou controle | Definir dados remotos mínimos e invalidar endereço antigo. Diagnóstico local, credenciais e logs ficam fora do banco |
 
-## Pontos que exigem decisão antes de editar regras
+## Pontos da revisão inicial (referência anterior à C4)
 
 1. **Autorização.** As linhas 12–24 concedem ao proprietário leitura do grupo e aos papéis habilitados leitura de todo o estado. Não colocar segredos nesses nós. Conferir o papel anterior à escrita e, após reservar, exigir o vínculo com a sessão vigente. UID autenticado não comprova qual máquina está escrevendo. IDs de instalação e sessão legíveis não são segredos. Documentar a garantia possível para duas instalações da mesma conta e discutir com a dupla qualquer mudança de confiança necessária.
 2. **Consistência.** As linhas 23–24 fixam CREATE nas gerações 0–3 e HOST em 3–4. O [adaptador de hospedagem](../../internal/adapters/firebase/host_world.go) também exige 3 e 4. As linhas 72–81 restringem o head existente e vinculam a chave de revisão ao head. Definir validação para acrescentar exatamente uma revisão, manter as anteriores imutáveis e proteger mundos não envolvidos, inclusive contra exclusão. Validar dois ciclos completos antes de ampliar o catálogo.
@@ -44,7 +44,7 @@ Usar `task test:firebase` para a referência L07, `task test:bootstrap` para as 
 | 1 · Identidade e isolamento | Criar grupo uma vez, selecionar e reabrir com a mesma conta | Provedor incorreto, e-mail não verificado, outro projeto, grupo ou UID e papel revogado não obtêm dados protegidos. Sem promoção própria |
 | 2 · Convites e jogadores | Emitir, aceitar ou recusar, atualizar e remover jogador com ETag atual | E-mail divergente, vencimento no limite, aceite parcial, decisão dupla, escrita por operador e ETag antiga não sobrescrevem o vencedor |
 | 3 · Reserva | Dois hosts disputam a mesma base. Um vence. Dois grupos disputam uma instalação. Uma partida local começa | Remover papel entre GET e PUT, usar base antiga, alterar outro mundo ou pular fase sem ETag. Nenhuma transição indevida. Repetir com mesmo UID em duas máquinas |
-| 4 · Ciclo | Executar dois ciclos com Worker simulado, cancelar contagem pelo host, publicar e conferir histórico e geração | Parada de sessão antiga, publicação por terceiro, exclusão de histórico e objeto divergente não alteram o head nem liberam a reserva |
+| 4 · Ciclo | Executar dois ciclos por REST, cancelar contagem pelo host, publicar e conferir referência atual e geração | Parada de sessão antiga, publicação por terceiro, exclusão de mundo vizinho e objeto divergente não alteram o head nem liberam a reserva |
 | 5 · Falhas | Cortar resposta após reserva e publicação. Reabrir SQLite e reconhecer efeito único, inclusive com head posterior | Queda do Worker, rede ausente, renovação negada ou sessão invalidada preservam dados. Simular esperas de 5, 15 e 45 segundos com relógio controlado, manter contador após reinício e exigir retomada explícita ao esgotar tentativas transitórias |
 | 6 · L12 | Repetir pedido idêntico após reautorização e recuperar a mesma operação. Ressincronizar cursor após reinício | Parâmetros trocados geram REQUEST_MISMATCH. Revogação impede devolver resultado protegido. Resposta incerta exige consulta. Cancelar observação não libera sessão. Cliente antigo não habilita ação em estado desconhecido |
 | 7 · L13 | Duas CLIs acompanham operação durante rotação e limpeza, com correlação após reinício | Corrida entre início, parada e reconexão não duplica efeito. Simular queda durante escrita e verificar ausência de segredos, preservação do diário e da auditoria |
@@ -90,9 +90,9 @@ Proposta para C3–C5 baseada em [L03.3](../especificacao-minecraft-host-compart
 ### Como validar cada linha
 
 - A criação inicializa `generation = 0`. Para **cada alteração de estado** abaixo, exigir a geração atual `g` e gravar exatamente `g + 1`, inclusive ao cancelar ou retomar. Sem alteração confirmada, não avançar o contador local por suposição.
-- Antes do efeito, persistir a intenção no diário. Ler o estado com ETag e aplicar PUT com `If-Match` no mesmo caminho. Em HTTP 412, reler e identificar o vencedor. Em resposta incerta, reconciliar a operação antes de repetir. Escritas que também atingem associação ou auditoria precisam de uma unidade condicional comum ainda a definir.
+- Antes do efeito, persistir a intenção no diário. Na criação, usar PUT com ETag. Na hospedagem C4, usar PATCH dos campos permitidos, com geração lida + 1 validada nas regras. Em recusa, reler e distinguir conflito de geração de perda de autorização. Em resposta incerta, reconciliar a operação antes de repetir. Escritas que também atingem associação ou auditoria precisam de uma unidade condicional comum ainda a definir.
 - Exigir projeto, grupo, autenticação Google verificada e papel vigente antes da gravação. **Titular** significa o supervisor da instalação original com UID autorizado para a finalidade, sessão, operação, mundo, finalidade e base correspondentes à reserva. O banco confere dados e identidade autenticada. O supervisor confere processo, instalação local, elegibilidade, salvamento e objetos. O Worker não escreve no banco.
-- A remoção emergencial em RECOVERY mantém a fase e também incrementa a geração. A coluna de efeitos lista as demais mudanças permitidas. Preservar por padrão a identidade da reserva, os outros mundos, o histórico e o head. Recusar transições ausentes da matriz neste escopo.
+- A remoção emergencial em RECOVERY mantém a fase e também incrementa a geração. A coluna de efeitos lista as demais mudanças permitidas. Preservar por padrão a identidade da reserva, os outros mundos e a referência atual. As intervenções em RECOVERY da matriz permanecem planejadas, sem permissão nas regras C4. Recusar transições ausentes da matriz neste escopo.
 
 | Origem → destino | Autor e condição | Efeito adicional permitido | Caso que deve falhar |
 |---|---|---|---|
@@ -108,7 +108,7 @@ Proposta para C3–C5 baseada em [L03.3](../especificacao-minecraft-host-compart
 | STOPPING → PUBLISH_PENDING | Titular confirma cópia final segura e impedimento imediato ao envio | Sinalizar necessidade de intervenção sem expor cota pessoal | Tratar queda do Java como simples falta de cota |
 | UPLOADING → PUBLISH_PENDING | Titular esgotou tentativas ou identificou impedimento que exige intervenção | Manter objeto e operação para retomada | Liberar grupo ao esgotar tentativas |
 | PUBLISH_PENDING → UPLOADING | Titular reconciliou histórico, corrigiu a causa e recebeu solicitação explícita no PC original | Retomar a mesma operação | Criar outro envio se a revisão já foi publicada |
-| UPLOADING → FREE | Titular verificou identidade, leitura, tamanhos e hash do objeto e revalidou a base | Acrescentar uma revisão, avançar head e remover reserva no mesmo PUT. Na criação, inserir o mundo junto | Publicar parcialmente, substituir histórico ou alterar outro mundo |
+| UPLOADING → FREE | Titular verificou identidade, leitura, tamanhos e hash do objeto e revalidou a base | Substituir a referência atual, avançar head e remover reserva no mesmo PATCH. Na criação inicial, inserir o mundo no PUT com ETag | Publicar parcialmente, conservar referências antigas extras ou alterar outro mundo |
 | Fase reservada distinta de RECOVERY → RECOVERY | Titular confirma queda, controle divergente ou dúvida sobre gravação após possíveis escritas | Preservar bloqueio e evidências para recuperação assistida | Inferir queda apenas pela perda do canal |
 | RECOVERY → UPLOADING | Titular original ainda autorizado valida processo encerrado, diário, arquivos, cópia final segura e mesma reserva | Retomar publicação assistida sem substituir a sessão | Retomar sessão invalidada mesmo após readmissão |
 | Fase reservada → RECOVERY por RF68.3 | Somente OWNER, alvo ADMIN ou OPERATOR hospedando, sessão atual e risco confirmado | Revogar membro, invalidar vínculo e pedidos, bloquear sessão e auditar atomicamente, inclusive se já em RECOVERY | Alterar apenas a associação ou liberar o grupo |
@@ -116,7 +116,7 @@ Proposta para C3–C5 baseada em [L03.3](../especificacao-minecraft-host-compart
 
 ### Eventos que não autorizam uma transição por si só
 
-A perda de rede, o fechamento da CLI, a expiração do token, a ausência de ping e a queda do supervisor com Java saudável mantêm a reserva. Sem acesso ao Firebase, registrar a situação localmente e permitir parada local segura. Ao voltar, verificar o histórico antes de comunicar uma pendência. Se a revisão e a sessão já constarem no histórico, concluir apenas o diário, mesmo com head posterior. Checkpoints seguem RF23.1 fora de `state` e não liberam o grupo.
+A perda de rede, o fechamento da CLI, a expiração do token, a ausência de ping e a queda do supervisor com Java saudável mantêm a reserva. Sem acesso ao Firebase, registrar a situação localmente e permitir parada local segura. Ao voltar, verificar a publicação atual antes de comunicar uma pendência. Se revisão, sessão, base e objeto corresponderem, concluir apenas o diário. Depois de outra publicação, isolar sem afirmar confirmação. Checkpoints seguem RF23.1 fora de `state` e não liberam o grupo.
 
 ### Exemplo reproduzível para o emulador
 
@@ -124,32 +124,32 @@ Partir de FREE na geração 3 com revisão A. Os números abaixo são resultados
 
 | Ensaio | Sequência esperada | Verificação final |
 |---|---|---|
-| Primeira hospedagem | PREPARING 4 → RUNNING 5 → COUNTDOWN 6 → RUNNING 7 → COUNTDOWN 8 → STOPPING 9 → UPLOADING 10 → FREE 11 | Cancelar uma vez, publicar B uma vez e preservar A |
-| Segunda hospedagem | PREPARING 12 → RUNNING 13 → COUNTDOWN 14 → STOPPING 15 → PUBLISH_PENDING 16 → UPLOADING 17 → FREE 18 | Corrigir impedimento, retomar, perder a resposta final e reconhecer C sem repetir a escrita. Histórico A, B, C |
-| Escrita atrasada | Reapresentar a publicação da primeira sessão após C | Recusa, FREE 18 e head C. A reconciliação local de B encontra a publicação no histórico |
+| Primeira hospedagem | PREPARING 4 → RUNNING 5 → COUNTDOWN 6 → RUNNING 7 → COUNTDOWN 8 → STOPPING 9 → UPLOADING 10 → FREE 11 | Cancelar uma vez e publicar B uma vez. Trocar a referência A por B, sem apagar o arquivo anterior |
+| Segunda hospedagem | PREPARING 12 → RUNNING 13 → COUNTDOWN 14 → STOPPING 15 → PUBLISH_PENDING 16 → UPLOADING 17 → FREE 18 | Corrigir impedimento, retomar e publicar C. Manter somente C como referência atual |
+| Escrita atrasada | Reapresentar a publicação da primeira sessão após C | Recusa, FREE 18 e head C. Após nova reserva na geração 19, reconciliar B isolando seus dados sem alterar C ou a reserva |
 
 Antes de implementar, acordar o formato do pedido remoto, os campos da contagem, a unidade atômica das duas intervenções administrativas e a prova de invalidação após readmissão. A restauração está indicada como dependência de RF12 e RF78. O ensaio acima usa apenas hospedagem simulada.
 
-## C4 — Resultado da investigação
+## C4 — Investigação anterior ao ADR 013
 
-A implementação experimental permitiu duas hospedagens sucessivas no emulador, passando por RUNNING, COUNTDOWN, STOPPING, UPLOADING, PUBLISH_PENDING e FREE. Ao testar uma segunda publicação que omitia a revisão inicial, o banco aceitou o PUT e perdeu aquela entrada do histórico. O teste negativo falhou. Uma tentativa de exigir a contagem de revisões usou `numChildren()` e o emulador recusou carregar a regra porque esse método não existe no contexto das regras. As alterações experimentais foram revertidas. Portanto, C4 permanece **pendente**, sem aprovação dos dois ciclos.
+A implementação experimental permitiu duas hospedagens sucessivas no emulador, passando por RUNNING, COUNTDOWN, STOPPING, UPLOADING, PUBLISH_PENDING e FREE. Ao testar uma segunda publicação que omitia a revisão inicial, o banco aceitou o PUT e perdeu aquela entrada do histórico. O teste negativo falhou. Uma tentativa de exigir a contagem de revisões usou `numChildren()` e o emulador recusou carregar a regra porque esse método não existe no contexto das regras. As alterações experimentais foram revertidas. Naquela rodada, C4 permaneceu pendente, sem aprovação dos dois ciclos.
 
-O contrato atual grava o estado inteiro e o histórico no mesmo PUT condicional. A validação de cada revisão existente não é executada para filhos removidos. A próxima proposta precisa demonstrar uma forma de preservar todas as revisões anteriores mesmo quando um cliente autorizado envia um estado malicioso. A unidade atômica da publicação, o avanço do head e a liberação da reserva devem continuar juntos, conforme D04 e RF19.3. Considerar separar histórico imutável e ponteiro atual, com escrita condicional no ancestral comum, e comprovar a segurança de cada caminho direto no emulador antes de alterar os adaptadores. Não publicar a regra experimental.
+O contrato investigado gravava o estado inteiro e o histórico no mesmo PUT condicional. A validação de cada revisão existente não é executada para filhos removidos. Naquele escopo, a próxima proposta precisaria preservar todas as revisões anteriores contra estados maliciosos. O ADR 013 substituiu essa exigência pela referência atual, mantendo a proteção de mundos vizinhos. A unidade atômica da publicação, o avanço do head e a liberação da reserva devem continuar juntos, conforme D04 e RF19.3. Considerar separar histórico imutável e ponteiro atual, com escrita condicional no ancestral comum, e comprovar a segurança de cada caminho direto no emulador antes de alterar os adaptadores. Não publicar a regra experimental.
 
-## C4 — Reconciliação proposta após o ADR 013
+## C4 — Reconciliação após o ADR 013
 
-Usar a última publicação oficial como evidência remota. O diário conserva a operação local e seus identificadores. A proposta abaixo reaproveita o isolamento já previsto em `Publisher.Resume`, mas ainda precisa ser aplicada aos adaptadores e validada no emulador.
+Usar a última publicação oficial como evidência remota. O diário conserva a operação local e seus identificadores. O contrato abaixo reaproveita `Publisher.Resume`. A C4 exercita leituras do emulador por um adaptador de teste; a integração desse ciclo no controlador de produção permanece pendente.
 
-| Observação remota | Resultado local proposto |
+| Observação remota | Resultado local |
 |---|---|
 | A publicação atual corresponde à revisão, sessão e objeto da operação | Concluir a operação no diário sem novo envio |
 | A reserva original permanece válida e a base não mudou | Reconciliar o objeto e retomar a mesma publicação |
 | Outra sessão avançou a publicação ou invalidou a reserva | Preservar e isolar os dados locais. Recusar reenvio e liberação da reserva atual. Não afirmar que a operação antiga foi confirmada |
 | Consulta remota sem resultado conclusivo | Manter a pendência e suspender os efeitos |
 
-A terceira linha altera a garantia anterior de concluir automaticamente uma publicação antiga pelo histórico. O caso exige resolução local da pendência isolada, sem interferir na sessão remota. O controlador deixa essa operação em `Blocked / DIVERGENT` até o reconhecimento explícito descrito abaixo. A substituição da consulta histórica nos adaptadores continua dependente da validação C4.
+A terceira linha altera a garantia anterior de concluir automaticamente uma publicação antiga pelo histórico. O caso exige resolução local da pendência isolada, sem interferir na sessão remota. O controlador deixa essa operação em `Blocked / DIVERGENT` até o reconhecimento explícito descrito abaixo. O campo legado `history` passa a conter só a publicação atual, conforme o ADR 004.
 
-O próximo teste deve simular a publicação A sem resposta, o avanço para B por outro host e o retorno do host de A. Exigir que B continue oficial, nenhum upload de A seja repetido, nenhuma reserva de B seja liberada e os dados locais de A sejam preservados. A proposta permanece técnica e pendente de validação, sem introduzir um histórico permanente de versões.
+O ensaio C4 simula a publicação A sem confirmação local, o avanço para B por outro host e o retorno do host de A. Exigir que B continue oficial, nenhum upload de A seja repetido, nenhuma reserva de B seja liberada e os dados locais de A sejam preservados. Esse contrato não introduz um histórico permanente de versões.
 
 O cenário acima está coberto por `TestLatestPublicationIsolatesUnconfirmedPredecessor` em `tests/integration/journal_test.go`. Executar `go test -race -run '^TestLatestPublicationIsolatesUnconfirmedPredecessor$' ./tests/integration`. O coordenador é simulado e a consulta expõe somente a revisão atual. O teste não implementa o novo esquema Firebase nem remove o bloqueio local DIVERGENT.
 
@@ -160,3 +160,21 @@ Após isolar, reabrir o SQLite e tentar retomada automática e manual. Ambas dev
 `TestAcknowledgeIsolation` cobre o encerramento após parada segura, publicação de B e nova reserva de B. Recusar falta de confirmação, conta diferente, instalação diferente, acesso revogado e operação ainda não isolada. Pelo cliente Go e gRPC, reconhecer em estado `DEGRADED`: exigir `FAILED / ISOLATION_ACKNOWLEDGED`, sem upload, escrita remota, exclusão ou mudança da reserva de B. Repetir sem alterar a versão do diário e reabrir o SQLite mantendo o resultado. Após B liberar o grupo, a mesma instância de A deve poder hospedar novamente. Reconhecer A novamente não deve liberar o vínculo da nova sessão.
 
 `TestIsolationConfirmation` verifica confirmação, cancelamento e fim da entrada pela CLI. `TestAcknowledgeIsolationRequiresBlockedPublication` recusa outros estados, etapas, razões e intenções. Executar `go test -race -run 'Test(AcknowledgeIsolation|IsolationConfirmation|LatestPublication)' ./internal/session ./cmd/minehost ./tests/integration`. São testes locais com simuladores; não aprovam regras Firebase nem o ciclo completo C4.
+
+### Ensaio C4 reproduzível
+
+Executar `task test:bootstrap`; para detector de corrida, `GOFLAGS=-race task test:bootstrap`. O teste `TestBootstrapC4` usa exclusivamente o projeto `demo-minehost`, Auth e Realtime Database locais e identidades fictícias. Para repetir também a primeira publicação interrompida, executar o comando abaixo a partir da raiz:
+
+```sh
+npx --yes firebase-tools@14.27.0 emulators:exec --config firebase/m2a/firebase.json --project demo-minehost --only auth,database 'go test -count=1 -tags=firebase,bootstrap -run "^(TestBootstrap|TestL08Local)" -v ./tests/firebase'
+```
+
+**Hipótese.** Restringir a escrita aos campos da sessão e ao mundo reservado permite substituir a referência atual sem dar permissão de remover outros mundos. A geração validada pelo servidor preserva a exclusividade mesmo sem If-Match no PATCH.
+
+**Procedimento e critério.** Preparar um mundo publicado e um vizinho por acesso privilegiado somente no emulador. Disputar a reserva com duas instalações do mesmo UID e exigir um vencedor. Executar os ciclos até FREE 11 e FREE 18; verificar nome, base, sessão, objeto e geração. Recusar escritas parciais, geração antiga/fracionária, troca da identidade, PUT do ancestral, DELETE dos registros, publicação por terceiro ou após revogação e alterações/exclusão do vizinho. Uma cópia da sessão invalidada é preparada em RECOVERY; a publicação atrasada continua recusada mesmo com geração atualizada. Esse preparo não valida a recuperação administrativa real.
+
+A confirmação de A é ignorada localmente. Com SQLite reaberto, o publicador conclui o diário enquanto A permanece atual; após B e uma nova reserva, isola A e preserva os bytes, o estado remoto e o bloqueio após outro reinício. A indisponibilidade de consulta é simulada antes da retomada; nenhum upload nem nova publicação pode ocorrer nesses casos. `TestPublicationRejectsDifferentObject` acrescenta recusa de referência com objeto diferente.
+
+O ensaio do adaptador `ClaimHost` parte da referência posterior à segunda hospedagem, corta a resposta HTTP do PATCH aceito e impede temporariamente a releitura. Reabrir o SQLite e restaurar a consulta deve recuperar a reserva na geração 19 com uma única escrita. A elegibilidade e o Worker são simulados; não há JVM nem transferência Drive nessa C4.
+
+**Limites.** O coordenador de publicação usado pelo teste não é o adaptador de execução do supervisor. A criação inicial antiga (`PUBLISH_FIRST`) conserva a pendência se sua referência já sumiu; seu encerramento assistido está pendente. Checkpoints, cancelamento de preparação, intervenções administrativas, empacotamento e execução Windows continuam fora deste ensaio. Registrar resultados e commit somente na [entrega M3A](../plano-implementacao/m3/M3A-supervisor.md).

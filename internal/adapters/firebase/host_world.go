@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -34,8 +35,7 @@ type hostState struct {
 	Worlds     map[string]hostedWorld `json:"worlds"`
 }
 
-// O modelo atual admite somente o catálogo gerado pela publicação inicial.
-// Recusar estados mais novos antes de qualquer PUT que pudesse truncá-los.
+// O adaptador ainda limita a preparação a um mundo; as regras preservam os demais.
 func (r *Registry) readHost(ctx context.Context, i session.Intent) (hostState, string, error) {
 	var data hostState
 	if !session.ValidHostWorld(i) {
@@ -76,8 +76,14 @@ func (s hostState) published(i session.Intent) (session.PublishedWorld, error) {
 		return w, session.ErrMissing
 	}
 	rev, ok := record.History[record.Head]
-	if !ok || record.Head != l.Base || record.Name != l.Name || len(record.History) != 1 || rev.Parent != "" || rev.Author == "" || rev.SessionID == "" || rev.SessionID == l.SessionID {
+	if !ok || record.Head != l.Base || record.Name != l.Name || len(record.History) != 1 || rev.Author == "" || rev.SessionID == "" || rev.SessionID == l.SessionID {
 		return w, session.ErrBase
+	}
+	if rev.Parent != "" {
+		parent, err := uuid.Parse(rev.Parent)
+		if err != nil || parent.Version() != 7 || parent.Variant() != uuid.RFC4122 || parent.String() != rev.Parent || rev.Parent == record.Head {
+			return w, session.ErrBase
+		}
 	}
 	obj := rev.Object
 	id, err := uuid.Parse(obj.ID)
@@ -106,14 +112,14 @@ func (r *Registry) InspectHost(ctx context.Context, i session.Intent) (session.R
 		return state, world, err
 	}
 	state.Version = tag
-	if data.Phase == session.Free && data.Generation == 3 && data.Session == nil {
+	if data.Phase == session.Free && data.Generation >= 3 && data.Generation < 1<<53-1 && data.Session == nil {
 		state.Lease.Phase = session.Free
 		state.Lease.Generation = data.Generation
 		return state, world, nil
 	}
 	c := data.Session
 	var ms int64
-	if data.Phase != session.Preparing || data.Generation != 4 || c == nil || c.WorldID != i.Lease.WorldID || c.Base != world.Head || c.Name != world.Name || json.Unmarshal(c.StartedAt, &ms) != nil || ms <= 0 {
+	if data.Phase != session.Preparing || data.Generation < 4 || data.Generation >= 1<<53 || c == nil || c.WorldID != i.Lease.WorldID || c.Base != world.Head || c.Name != world.Name || json.Unmarshal(c.StartedAt, &ms) != nil || ms <= 0 {
 		return state, world, session.ErrInvalid
 	}
 	req := session.Request{Key: i.Lease.Key, Generation: data.Generation - 1, WorldID: c.WorldID, Name: c.Name, UID: c.UID, SessionID: c.SessionID, InstallationID: c.InstallationID, Purpose: c.Purpose, Base: c.Base}
@@ -133,7 +139,7 @@ func (r *Registry) ClaimHost(ctx context.Context, i session.Intent, version stri
 		return err
 	}
 	l := i.Lease
-	if tag != version || data.Generation != 3 || data.Generation != l.Generation || data.Phase != session.Free || data.Session != nil {
+	if tag != version || data.Generation != l.Generation || data.Phase != session.Free || data.Session != nil {
 		return session.ErrStale
 	}
 	if _, err = data.published(i); err != nil {
@@ -142,5 +148,20 @@ func (r *Registry) ClaimHost(ctx context.Context, i session.Intent, version stri
 	data.Generation++
 	data.Phase = session.Preparing
 	data.Session = &hostClaim{Base: l.Base, firstClaim: firstClaim{WorldID: l.WorldID, Name: l.Name, UID: l.UID, InstallationID: l.InstallationID, SessionID: l.SessionID, OperationID: i.ID, Purpose: session.Host, StartedAt: json.RawMessage(`{".sv":"timestamp"}`)}}
-	return r.putInitial(ctx, i, version, data)
+	// A geração é a condição atômica nas regras; PATCH não aceita If-Match.
+	body, err := json.Marshal(map[string]any{"generation": data.Generation, "phase": data.Phase, "session": data.Session})
+	if err != nil {
+		return session.ErrInvalid
+	}
+	err = r.exchange(ctx, firstCommand(i), http.MethodPatch, "groups/"+l.Key.GroupID+"/state", nil, body, nil, nil)
+	if errors.Is(err, session.ErrOffline) {
+		return session.ErrUncertain
+	}
+	if errors.Is(err, session.ErrDenied) {
+		current, _, readErr := r.readHost(ctx, i)
+		if readErr == nil && current.Generation != l.Generation {
+			return session.ErrStale
+		}
+	}
+	return err
 }

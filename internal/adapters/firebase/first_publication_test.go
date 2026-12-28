@@ -238,6 +238,19 @@ func testInitialPublication(t *testing.T, partial bool) (root, stored, content s
 		}
 	}
 	original := history
+	before, err := db.Get(intent.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	history = "null"
+	if err = pub.Resume(ctx, intent.ID, strings.NewReader(content)); err == nil {
+		t.Fatal("ausência da primeira referência foi tratada como confirmação")
+	}
+	after, err := db.Get(intent.ID)
+	if err != nil || after.Version != before.Version || after.Status.Terminal() || version != 3 || objects.uploads != wantUploads {
+		t.Fatal("ausência da referência repetiu efeitos ou perdeu a pendência", after, err)
+	}
+	history = original
 	history = strings.Replace(history, "fixture", "different", 1)
 	if err = pub.Resume(ctx, intent.ID, nil); err != session.ErrStale {
 		t.Fatal("histórico divergente aceito", err)

@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Augusto
 
-**Branch** `main` · **Anteriores** `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
+**Branch** `feat/m3a-c4-publicacao` (base `9aa209c`) · **Anteriores** `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -28,9 +28,11 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [x] Executar C1 no Fedora com Auth e banco emulados, incluindo isolamento da seleção por projeto e UID.
 - [x] Executar C2 no Fedora com decisões concorrentes de convite, edição simultânea de jogador e revogação entre leitura e escrita.
 - [x] Executar C3 no Fedora com reserva concorrente até PREPARING no emulador e exclusividade por instalação no simulador.
-- [ ] Revisar com a dupla as decisões abertas da matriz e ensaiar os dois ciclos no emulador.
-- [ ] Completar e validar o contrato de hospedagem além de PREPARING antes de usar as regras fora do emulador. A investigação C4 encontrou perda de revisão histórica em uma proposta experimental; regras e teste experimental revertidos.
-- [x] Encerrar explicitamente a pendência local DIVERGENT após isolamento e parada segura, preservando arquivos e estado remoto (ADR 013). Validado com controlador, cliente e CLI locais; contrato Firebase pendente.
+- [ ] Revisar com a dupla as decisões ainda abertas da matriz (recuperação administrativa e integração).
+- [x] Ensaiar dois ciclos C4 no emulador sob o ADR 013, com confirmação perdida e isolamento após avanço por outra sessão.
+- [x] Validar o contrato normal de hospedagem além de PREPARING no emulador. A investigação histórica abaixo foi substituída pelo contrato de referência atual do ADR 013.
+- [ ] Integrar o contrato C4 ao controlador e validar recuperação administrativa antes de usar as regras fora do emulador.
+- [x] Encerrar explicitamente a pendência local DIVERGENT após isolamento e parada segura, preservando arquivos e estado remoto (ADR 013). Validado com controlador, cliente e CLI locais; contrato Firebase C4 validado no emulador, integração de execução pendente.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
 - [ ] Executar L10 com Augusto e a dupla em dois PCs. Testar acesso pela tailnet do grupo, isolamento da LAN e de outro grupo, perda e retorno da rede.
@@ -111,3 +113,28 @@ Implementação registrada em `005162a` (`feat(session): encerrar pendência de 
 | Código integrado e validado | Sistema | Resultado | Limitações |
 |---|---|---|---|
 | `005162a` sobre `24f43a3`, sem alterações de código na integração | Fedora 45 amd64 · Augusto/Codex | `task check`, `go test -race ./...`, `task build` e `git diff --check` aprovados. Os testes reutilizaram o cache válido da implementação | Windows nativo, C4 e integrações externas não executados nesta rodada. Sem push; branch de implementação preservada |
+
+## C4 — Publicação atual com escrita restrita — 28/12/2026
+
+Responsável atual e inicial Augusto. Branch `feat/m3a-c4-publicacao`, base `9aa209c`. Em andamento. Escopo: regras M2A, reserva do adaptador Firebase, fixtures, testes de dois ciclos e reconciliação no emulador, contrato e documentos pertinentes. A escrita HOST passa de PUT do estado inteiro para PATCH atômico dos campos autorizados, com geração esperada validada nas regras. A criação inicial conserva ETag. Essa revisão técnica do ADR 004 evita conceder permissão de apagar mundos vizinhos. Sem limpeza de arquivos ou publicação de regras externas. Contrato normal aprovado no emulador; integração de execução pendente. Alterações sem commit.
+
+
+Dois ciclos encerraram nas gerações 11 e 18; uma nova reserva chegou à geração 19. Escritas diretas, exclusão de ancestrais ou mundos vizinhos, publicação incompleta, geração divergente e conta revogada foram recusadas sem mudar o estado. O primeiro ensaio detectou liberação sem publicação pelo ramo de criação inicial; restringir esse ramo à ausência de mundos corrigiu o problema e os ensaios seguintes passaram.
+
+A perda da resposta da reserva foi reproduzida com o adaptador Firebase real, resposta HTTP descartada e SQLite reaberto: a reconciliação recuperou a reserva sem segundo PATCH. A publicação atual foi confirmada por referência completa, incluindo objeto. Após avanço por outra sessão, a retomada isolou a cópia local sem novo upload ou publicação e preservou a nova reserva. O ensaio de publicação usa adaptador de leitura do emulador e efeitos locais controlados; não executa Minecraft nem o ciclo completo do controlador.
+
+| Base e alterações | Sistema e responsável | Validação e resultado | Pendências |
+|---|---|---|---|
+| `9aa209c` + alterações sem commit | Fedora 45 amd64 · Augusto/Codex · Go 1.27.5 | Aprovados `go fmt ./...`, gofmt dos testes com tags, `task check`, `go test -race ./...`, `go vet -tags=firebase,bootstrap ./tests/firebase`, `task build`, links locais e `git diff --check`. L07 aprovado após a mudança do auxiliar de concorrência compartilhado. Bootstrap e L08 local aprovados com e sem detector de corrida, Firebase CLI 14.27.0 e banco emulado 4.11.2. Testes focados de reserva, publicação e isolamento aprovados. A restrição inicial do sandbox a sockets foi contornada com execução autorizada | Integração no controlador, Minecraft real, recuperação administrativa e Firebase/Drive reais |
+| Mesma base e alterações | Windows amd64 · compilação cruzada no Fedora | Build dos executáveis CLI e supervisor aprovado | Execução nativa, IPC e cofre Windows não ensaiados |
+
+A publicação inicial `PUBLISH_FIRST` continua pendente se sua referência já foi substituída antes da confirmação; o teste exige preservar o diário sem repetir criação ou upload. O encerramento local dessa pendência ainda não está implementado. Identidade compartilhada não comprova qual máquina física enviou uma escrita. Nenhum commit, merge, push ou deploy nesta rodada. Próxima etapa: integrar o contrato validado ao controlador, mantendo explícitas essas limitações.
+
+
+### Integração local da C4 solicitada — 28/12/2026
+
+Responsável atual e inicial Augusto. Implementação registrada em `bc2b5fc` (`feat(firebase): validar publicação atual e reconciliação da C4`), na branch preservada `feat/m3a-c4-publicacao`. Após `git fetch origin main`, `git merge --ff-only origin/main` confirmou a main atualizada em `9aa209c`. Integração local com `--no-ff`, sem conflitos, incluindo este registro no commit de merge. C4 integrada ao código; M3A continua em andamento, com integração de execução no controlador pendente.
+
+| Código validado | Sistema | Resultado | Limitações |
+|---|---|---|---|
+| `bc2b5fc` sobre `9aa209c`, sem mudanças de código na integração | Fedora 45 amd64 · Augusto/Codex | `task check`, `go test -race ./...`, `task build` e `git diff --check` aprovados; testes reutilizaram cache válido da implementação | Emuladores e compilação Windows não repetidos nesta integração; resultados anteriores preservados. Windows nativo, Firebase/Drive reais e encerramento de PUBLISH_FIRST após substituição continuam pendentes. Sem push |

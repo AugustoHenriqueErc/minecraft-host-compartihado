@@ -348,3 +348,16 @@ func TestLatestPublicationIsolatesUnconfirmedPredecessor(t *testing.T) {
 		t.Fatal("reinício reabriu a operação divergente", saved)
 	}
 }
+
+func TestPublicationRejectsDifferentObject(t *testing.T) {
+	x := scenarioA(t)
+	wrong := x.pub.Revision
+	wrong.ObjectID = "outro-objeto"
+	check(t, x.c.Memory.Publish(x.pub.Lease, wrong))
+	check(t, expect(x.resume(false), session.ErrStale))
+	op, err := x.a.Get("pub")
+	check(t, err)
+	if op.Status != session.Blocked || op.Reason != "DIVERGENT" || x.f.uploads != 0 || x.c.publishes != 0 {
+		t.Fatal("objeto divergente foi confirmado", op)
+	}
+}

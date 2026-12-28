@@ -59,8 +59,8 @@ func (r *Registry) World(ctx context.Context, account auth.Account, w supervisor
 	return info, nil
 }
 
-// Prepare usa o catálogo limitado de M2A. Ainda não existe uma transição
-// remota para RUNNING nesse esquema, portanto ele não autoriza paradas.
+// Prepare verifica a base publicada. A execução de parada ainda depende
+// da integração do controlador com as transições remotas da C4.
 func (a *Authority) Prepare(ctx context.Context, p supervisor.Principal, cmd supervisor.Command) (session.Lease, error) {
 	var empty session.Lease
 	if p.UID != a.account.UID || p.InstallationID != a.installation || cmd.Key.ProjectID != a.account.ProjectID || (p.Role != session.Owner && p.Role != session.Admin && p.Role != session.Operator) {
@@ -77,7 +77,7 @@ func (a *Authority) Prepare(ctx context.Context, p supervisor.Principal, cmd sup
 	if data.Phase != session.Free || data.Session != nil {
 		return empty, session.ErrBusy
 	}
-	if data.Generation != 3 {
+	if data.Generation < 3 || data.Generation >= 1<<53-1 {
 		return empty, session.ErrStale
 	}
 	record, ok := data.Worlds[cmd.WorldID]
