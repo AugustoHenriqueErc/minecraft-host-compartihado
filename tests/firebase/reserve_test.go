@@ -65,7 +65,7 @@ func (s state) publish(id string) state {
 	return s.advance("FREE")
 }
 
-func compete(t *testing.T, run func(int) response) int {
+func compete(t *testing.T, run func(int) response, conflicts ...int) int {
 	t.Helper()
 	var ready, done sync.WaitGroup
 	ready.Add(2)
@@ -83,7 +83,10 @@ func compete(t *testing.T, run func(int) response) int {
 		winner = 1
 	}
 	results[winner].expect(t, 200)
-	results[1-winner].expect(t, 412)
+	if len(conflicts) == 0 {
+		conflicts = []int{412}
+	}
+	results[1-winner].expect(t, conflicts...)
 	return winner
 }
 

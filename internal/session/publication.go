@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// History consulta o histórico remoto mesmo quando o head já avançou.
+// History consulta evidências de publicação; ausência não prova que nunca ocorreu.
 type History interface {
 	Read(Key, string) (Snapshot, error)
 	Lookup(Key, string, string) (Revision, bool, error)
@@ -66,7 +66,7 @@ func (p Publisher) Resume(id string, manual bool) error {
 		return p.interrupt(o, err)
 	}
 	if found {
-		if known.SessionID != r.SessionID || known.Parent != r.Parent {
+		if known != o.Publication().Revision {
 			return p.isolate(o)
 		}
 		return p.complete(o)
@@ -85,7 +85,7 @@ func (p Publisher) Resume(id string, manual bool) error {
 		if err != nil {
 			return p.interrupt(o, err)
 		}
-		if found && known.SessionID == r.SessionID && known.Parent == r.Parent {
+		if found && known == o.Publication().Revision {
 			return p.complete(o)
 		}
 		return p.isolate(o)

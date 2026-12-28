@@ -72,7 +72,8 @@ func verifiedEntry(op session.Operation) (initialRevision, error) {
 		Digest: op.Digest, Size: op.Size, Uncompressed: op.UncompressedSize, Profile: op.ProfileHash, Published: op.PublishedAt}, nil
 }
 
-// InitialPublished confere a revisão imutável, mesmo se o head já avançou.
+// InitialPublished confere a referência atual. Ausência após avanço do mundo
+// mantém a pendência original; nunca autoriza repetir a primeira publicação.
 func (r *Registry) InitialPublished(ctx context.Context, op session.Operation) (bool, error) {
 	entry, err := verifiedEntry(op)
 	if err != nil {
