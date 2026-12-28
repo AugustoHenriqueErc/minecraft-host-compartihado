@@ -53,6 +53,12 @@ func execute(ctx context.Context, args []string, in io.Reader, out, diagnostic i
 	local.AddCommand(state)
 	setup := &cobra.Command{Use: "setup", Short: "Cole um link de grupo e confirme a decisão sobre o convite.", Args: cobra.NoArgs}
 	root.AddCommand(local, world, setup)
+	var isolationWorld supervisor.World
+	isolation := &cobra.Command{Use: "acknowledge-isolation ID", Short: "Reconheça uma pendência isolada, preservando seus arquivos.", Args: cobra.ExactArgs(1)}
+	isolation.Flags().StringVar(&isolationWorld.Key.ProjectID, "project", "", "`ID` do projeto Firebase")
+	isolation.Flags().StringVar(&isolationWorld.Key.GroupID, "group", "", "`ID` do grupo")
+	isolation.Flags().StringVar(&isolationWorld.WorldID, "world", "", "`ID` do mundo (UUIDv7)")
+	root.AddCommand(isolation)
 	addSelection := func(name, description, listHelp string) (*cobra.Command, *cobra.Command) {
 		parent := &cobra.Command{Use: name, Short: listHelp + " " + description, Args: cobra.NoArgs, RunE: local.RunE}
 		choose := &cobra.Command{Use: "select ID", Short: description, Args: cobra.ExactArgs(1)}
@@ -64,6 +70,13 @@ func execute(ctx context.Context, args []string, in io.Reader, out, diagnostic i
 	selectGroup, listGroups := addSelection("group", "Selecione o grupo do projeto autenticado.", "Liste os grupos conhecidos com acesso confirmado.")
 	selectWorld, listWorlds := addSelection("world", "Selecione um mundo do grupo atual.", "Liste os mundos do grupo atual.")
 	var attempted bool
+	isolation.RunE = func(cmd *cobra.Command, args []string) error {
+		if !filepath.IsAbs(dir) || !isolationWorld.Valid() || !group.ValidID(args[0]) {
+			return errors.New("argumentos inválidos")
+		}
+		attempted = true
+		return acknowledgeIsolation(cmd.Context(), dir, isolationWorld, args[0], in, out)
+	}
 	query := func(cmd *cobra.Command, args []string) error {
 		explicit := cmd.Flags().Changed("project") || cmd.Flags().Changed("group") || cmd.Flags().Changed("world")
 		if !filepath.IsAbs(dir) || cmd == world && explicit && !w.Valid() || cmd == selectGroup && !group.ValidID(args[0]) || cmd == selectWorld && !supervisor.ValidWorldID(args[0]) {
@@ -180,12 +193,16 @@ func help(cmd *cobra.Command, _ []string) {
 			}
 		}
 	} else {
-		if cmd.Name() == "select" {
+		if cmd.Name() == "select" || cmd.Name() == "acknowledge-isolation" {
 			fmt.Fprint(out, " ID")
 		}
 		fmt.Fprint(out, " --dir DIRETÓRIO")
 		if cmd.Flags().Lookup("world") != nil {
-			fmt.Fprint(out, " [--project ID --group ID --world ID]")
+			if cmd.Name() == "acknowledge-isolation" {
+				fmt.Fprint(out, " --project ID --group ID --world ID")
+			} else {
+				fmt.Fprint(out, " [--project ID --group ID --world ID]")
+			}
 		}
 		fmt.Fprintln(out)
 	}

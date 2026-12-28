@@ -16,6 +16,8 @@ Preservar IDs de sessão, instalação, operação, objeto, revisão base e gera
 
 A ausência de uma operação no registro atual não prova que ela nunca foi publicada. Antes de remover a consulta ao histórico dos adaptadores, definir e validar a confirmação de operações cuja resposta se perdeu e que já foram sucedidas por outra sessão. Um comprovante de publicação por operação é uma opção técnica a avaliar, com política de descarte própria. Não pressupor que ele possa ser eliminado junto com o ZIP anterior. Até essa definição, a reconciliação atual permanece implementada e a C4 fica pendente.
 
+Para uma operação já bloqueada em `DIVERGENT` após isolamento bem-sucedido, permitir reconhecimento explícito da pendência local pelo mesmo usuário e instalação, com papel ativo no grupo e evidência da parada segura. Encerrar como `FAILED`, resultado `ISOLATION_ACKNOWLEDGED`, mantendo a razão, a intenção e os arquivos isolados. Isso não confirma nem cancela uma publicação remota, não libera reservas e não autoriza limpeza. Repetir pelo mesmo ID é inócuo. O encerramento retira somente esse impedimento local; uma nova hospedagem continua sujeita às verificações normais. Esta resolução local não substitui o contrato remoto ainda pendente da C4.
+
 ## Substituição das decisões anteriores
 
 Esta decisão prevalece sobre RF12, RF76 e RF78 quanto à seleção de versões antigas e à retenção configurável de múltiplas revisões e checkpoints. Prevalece sobre a exigência de histórico permanente dos ADRs 004, 005 e 007 e da D26. Os trechos anteriores são mantidos como registro da decisão substituída até a implementação do novo contrato.

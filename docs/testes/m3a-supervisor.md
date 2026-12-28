@@ -2,6 +2,12 @@
 
 [Entrega](../plano-implementacao/m3/M3A-supervisor.md) · [ADR 009](../adr/009-comunicacao-entre-processos.md) · [Protobuf](../../proto/supervisor/v1/supervisor.proto)
 
+## L12 e L13 — Reconhecimento de isolamento
+
+O RPC aditivo `AcknowledgeIsolation` recebe mundo, ID da publicação e confirmação explícita. Usa a credencial local da instância e revalida papel, UID, instalação e contexto no controlador. Serializa com início, parada e reconciliação pelo mesmo mutex. Aceita operação isolada mesmo com supervisor degradado; não muda o estado global do supervisor. Exige parada segura no diário e só modifica a operação original por versão, sem nova solicitação ou migração SQLite. Após persistir o resultado terminal, remove apenas o vínculo volátil daquela sessão. Repetir após resposta perdida ou reinício revalida o acesso e devolve o resultado sem nova gravação.
+
+`DIVERGENT` identifica o bloqueio; `ISOLATION_ACKNOWLEDGED` identifica a falha reconhecida, sem sucesso de publicação. `INVALID_TRANSITION` recusa outra condição. Faltando confirmação, retorna `INVALID_WORLD`; acesso incompatível retorna `OPERATION_DENIED`. Servidor anterior sem o RPC retorna `NOT_READY` pelo cliente. Não registrar caminhos, credenciais ou conteúdo dos arquivos na resposta. O [roteiro C4](m3a-etapa-c.md#reconhecimento-explícito-da-pendência-local) cobre o contrato local; a integração Firebase permanece separada.
+
 ## L12 — Proposta inicial do canal do cliente
 
 O contrato `minehost.v1` separa o estado da instância local das operações por mundo. O canal do Worker será independente. As chamadas abaixo descrevem o comportamento esperado na integração. O executável de desenvolvimento oferece consulta e assinatura. Com um controlador injetado, o servidor também atende aos comandos e à consulta de operações.

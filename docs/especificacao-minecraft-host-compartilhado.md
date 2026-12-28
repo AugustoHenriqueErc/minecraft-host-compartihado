@@ -2,6 +2,8 @@
 
 > **Decisão posterior aprovada.** O [ADR 013](adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
 
+**Complemento local a RF19.3 e CA21.1 (ADR 013).** Quando a reconciliação deixar uma publicação em `BLOCKED / ISOLATE / DIVERGENT`, o mesmo usuário e instalação podem reconhecer explicitamente o isolamento, com papel ativo no grupo e parada segura registrada. O diário mantém a intenção, a razão e os arquivos, encerrando apenas a pendência local em `FAILED`, resultado `ISOLATION_ACKNOWLEDGED`. Não afirmar confirmação da publicação, repetir envio, alterar reserva remota ou excluir objetos. Reautorizar cada chamada, inclusive repetida; repetir o reconhecimento pelo ID original não altera o resultado. A nova hospedagem exige as verificações normais. A consulta histórica dos adaptadores permanece até validar o contrato remoto da C4.
+
 Especificação de requisitos v1.0 • 20/12/2026 • Entrega para implementação pelo Codex
 
 [Diagrama de responsabilidades do Minehost](diagramas/responsabilidades.md) · [Registros de decisões arquiteturais](adr/README.md)

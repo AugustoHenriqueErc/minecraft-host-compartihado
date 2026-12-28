@@ -31,6 +31,8 @@ func commandError(err error) error {
 		return failure(codes.PermissionDenied, "PERMISSION", "OPERATION_DENIED", "Acesso recusado.", "Confira o papel no grupo.", false)
 	case errors.Is(err, session.ErrBusy):
 		return failure(codes.FailedPrecondition, "CONFLICT", "SESSION_ALREADY_ACTIVE", "Há uma operação ou partida ativa.", "Consulte a partida atual.", false)
+	case errors.Is(err, session.ErrTransition):
+		return failure(codes.FailedPrecondition, "CONFLICT", "INVALID_TRANSITION", "Operação incompatível com esta ação.", "Consulte o estado da operação.", false)
 	case errors.Is(err, supervisor.ErrRequestMismatch):
 		return failure(codes.AlreadyExists, "CONFLICT", "REQUEST_MISMATCH", "Pedido reutilizado com outros parâmetros.", "Confira o pedido original.", false)
 	case errors.Is(err, session.ErrMissing):
@@ -53,7 +55,26 @@ func operation(op session.Operation) *v1.Operation {
 	if op.Status == session.Failed && op.Reason == "RESERVATION_REJECTED" {
 		result.Failure = &v1.Failure{Category: "CONFLICT", Code: op.Reason, Message: "Reserva recusada.", Action: "Confira o acesso e a partida atual."}
 	}
+	if op.Reason == "DIVERGENT" {
+		result.Failure = &v1.Failure{Category: "CONFLICT", Code: "DIVERGENT", Message: "Publicação não confirmada; dados locais isolados.", Action: "Confira a pendência antes de reconhecer o isolamento."}
+		if op.Status == session.Failed && op.Result == "ISOLATION_ACKNOWLEDGED" {
+			result.Failure.Code = op.Result
+			result.Failure.Message = "Pendência local encerrada; publicação não confirmada e dados isolados preservados."
+			result.Failure.Action = "Consulte a partida atual antes de hospedar novamente."
+		}
+	}
 	return result
+}
+
+func (s *service) AcknowledgeIsolation(ctx context.Context, r *v1.AcknowledgeIsolationRequest) (*v1.AcknowledgeIsolationResponse, error) {
+	if s.controller == nil {
+		return nil, status.Error(codes.Unimplemented, "controle de partida indisponível")
+	}
+	o, err := s.controller.AcknowledgeIsolation(ctx, world(r.World), r.OperationId, r.Confirmed)
+	if err != nil {
+		return nil, commandError(err)
+	}
+	return &v1.AcknowledgeIsolationResponse{Operation: operation(o)}, nil
 }
 
 func (s *service) submit(ctx context.Context, cmd supervisor.Command) (*v1.Operation, error) {

@@ -85,3 +85,23 @@ func (i *Installation) Reconcile() error {
 	i.pending = nil
 	return nil
 }
+
+// AcknowledgeIsolation esquece somente o vínculo da sessão isolada e encerrada.
+// O chamador deve verificar a parada segura e persistir o reconhecimento antes.
+func (i *Installation) AcknowledgeIsolation(o Operation) error {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if o.Lease.InstallationID != i.id || o.Status != Failed || o.Result != "ISOLATION_ACKNOWLEDGED" {
+		return ErrTransition
+	}
+	if err := o.AcknowledgeIsolation(); err != nil {
+		return err
+	}
+	if i.starting {
+		return ErrBusy
+	}
+	if i.pending != nil && o.Lease.SameSession(Lease{Request: *i.pending}) {
+		i.pending = nil
+	}
+	return nil
+}

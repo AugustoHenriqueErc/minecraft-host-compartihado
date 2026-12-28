@@ -24,6 +24,23 @@ const (
 // Terminal impede a reabertura de uma operação encerrada.
 func (s Status) Terminal() bool { return s == Completed || s == Cancelled || s == Failed }
 
+// AcknowledgeIsolation encerra apenas a pendência local, sem confirmar publicação.
+func (o *Operation) AcknowledgeIsolation() error {
+	if !o.Intent.ValidPublication() || o.Step != "ISOLATE" || o.Reason != "DIVERGENT" {
+		return ErrTransition
+	}
+	if o.Status == Failed && o.Result == "ISOLATION_ACKNOWLEDGED" {
+		return nil
+	}
+	if o.Status != Blocked {
+		return ErrTransition
+	}
+	o.Status = Failed
+	o.Result = "ISOLATION_ACKNOWLEDGED"
+	o.Next = time.Time{}
+	return nil
+}
+
 const (
 	RegisterPlayer    = "REGISTER_PLAYER"
 	RenamePlayer      = "RENAME_PLAYER"

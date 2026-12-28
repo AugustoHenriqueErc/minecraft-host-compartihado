@@ -308,6 +308,8 @@ Se o auxiliar falhar ou o controle continuar indisponível, avise os jogadores p
 
 Após uma queda, preserve a pasta de dados local, inclusive `minehost.db` e arquivos auxiliares. O SQLite guarda o diário e os eventos. Os arquivos do mundo ficam separados. Se houver erro de disco ou corrupção, interrompa as tentativas de hospedagem nessa máquina. Não apague o banco para remover uma pendência.
 
+Se uma publicação aparecer isolada com `DIVERGENT`, use `minehost acknowledge-isolation ID --dir DIRETÓRIO --project PROJETO --group GRUPO --world MUNDO` para consultar o contexto. Digitar `reconhecer` encerra somente aquela pendência local; Enter cancela. Isso não confirma a publicação nem modifica a partida atual. Os arquivos isolados são preservados. O comando exige a mesma conta e instalação, acesso ativo ao grupo e parada segura registrada. Se a resposta se perder, repita o mesmo comando e ID. Uma nova hospedagem ainda depende da disponibilidade do grupo e das demais verificações. O comando requer um supervisor com controlador de partida integrado; o executável de desenvolvimento ainda pode responder `NOT_READY`.
+
 | Situação | Como prosseguir |
 |---|---|
 | Encerramento programado (`COUNTDOWN`) | Acompanhe o tempo restante pela GUI, CLI ou pelos avisos no jogo. Só o host pode cancelar até começar a gravação final. Se a contagem zerar, aguarde a confirmação da publicação e da liberação antes de hospedar. |
