@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Augusto
 
-**Branch** `feat/m3a-validacao-firebase` (base `cf48787` da main) · **Anterior** `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
+**Branch** `main` · **Anteriores** `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -30,6 +30,7 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [x] Executar C3 no Fedora com reserva concorrente até PREPARING no emulador e exclusividade por instalação no simulador.
 - [ ] Revisar com a dupla as decisões abertas da matriz e ensaiar os dois ciclos no emulador.
 - [ ] Completar e validar o contrato de hospedagem além de PREPARING antes de usar as regras fora do emulador. A investigação C4 encontrou perda de revisão histórica em uma proposta experimental; regras e teste experimental revertidos.
+- [x] Encerrar explicitamente a pendência local DIVERGENT após isolamento e parada segura, preservando arquivos e estado remoto (ADR 013). Validado com controlador, cliente e CLI locais; contrato Firebase pendente.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
 - [ ] Executar L10 com Augusto e a dupla em dois PCs. Testar acesso pela tailnet do grupo, isolamento da LAN e de outro grupo, perda e retorno da rede.
@@ -89,3 +90,24 @@ Documentos do ADR 013 registrados no commit local `60ac8c9`. Proposta de reconci
 Validação parcial do ADR 013 no Fedora. `TestLatestPublicationIsolatesUnconfirmedPredecessor` usa SQLite e arquivos temporários com coordenador simulado expondo apenas a publicação atual. Após confirmação perdida de A e publicação de B, a retomada de A preserva os bytes locais isolados, mantém B intacta e bloqueia a operação em DIVERGENT sem repetir upload ou publicação. Teste focado com detector de corrida aprovado. Não valida Firebase nem encerramento da pendência local.
 
 O commit `4e0108b` registra a validação parcial do isolamento sob o ADR 013. Complemento do teste confere nova abertura do SQLite e recusa de retomada automática e manual, sem alterar versão do diário, bytes isolados, contadores de efeitos ou publicação atual. Execução focada com detector de corrida aprovada no Fedora. O encerramento explícito da pendência permanece por implementar, assim como o contrato Firebase da C4.
+
+## Encerramento local do isolamento — 28/12/2026
+
+Responsável atual e inicial Augusto. Branch `feat/m3a-encerramento-divergente`, base `24f43a3`, alterações ainda sem commit. Escopo: transição local, controlador, gRPC, cliente Go, confirmação na CLI e testes. Sem mudança de esquema SQLite, regras Firebase, dependências ou política de limpeza.
+
+O comando `acknowledge-isolation` reconhece a operação original por ID. Após reautorizar conta, instalação e mundo e conferir a parada segura, registra `FAILED / ISOLATE / ISOLATION_ACKNOWLEDGED`, preservando `DIVERGENT`, a intenção e os arquivos. A repetição consulta o mesmo resultado sem novo evento. O controlador remove somente o vínculo volátil da sessão correspondente. C4, integração do controlador no executável de desenvolvimento, Windows nativo e ensaios externos permanecem pendentes.
+
+| Base e alterações | Sistema e responsável | IDs | Resultado e validação | Pendências |
+|---|---|---|---|---|
+| `24f43a3` + alterações sem commit | Fedora 45 amd64 · Augusto/Codex · Go 1.27.5 | RF19.3, CA21.1 e CA48 parciais; L12 e L13 | Aprovados testes focados e suíte completa com detector de corrida, `go fmt ./...`, `task check` (inclui vet e testes), `task build`, Buf 1.50.0 build/lint/format e ajuda do binário. SQLite e canal Unix reais, coordenador e arquivos descartáveis. O sandbox recusou inicialmente o socket; repetição fora dessa restrição aprovada. Reconhecimento preserva B e sua reserva, recusa contexto divergente e cancelado, mantém resultado após reinício e permite novo início na mesma instância depois da liberação por B | C4 emulada, Firebase/Drive reais, Windows nativo e integração de execução no supervisor de desenvolvimento |
+| `24f43a3` + mesmas alterações sem commit | Windows amd64 · compilação cruzada no Fedora | L12 parcial | `GOOS=windows GOARCH=amd64 go build` dos dois executáveis aprovado | Execução nativa não realizada; IPC, cofre e fluxo completo no Windows continuam pendentes |
+
+Links locais, arquivos novos e `git diff --check` conferidos. Nenhum commit, merge, push ou publicação realizado nesta rodada. Próxima etapa: contrato remoto C4 sob o ADR 013, antes de integrar o ciclo real de hospedagem.
+
+### Integração local solicitada — 28/12/2026
+
+Implementação registrada em `005162a` (`feat(session): encerrar pendência de publicação isolada`), na branch `feat/m3a-encerramento-divergente`. Responsável atual e inicial preservado: Augusto. Após `git fetch origin main`, a main local já continha a referência remota; `git merge --ff-only origin/main` não exigiu atualização. Integração local com `--no-ff`, sem conflitos, incluindo este registro no commit de merge. A M3A permanece em andamento.
+
+| Código integrado e validado | Sistema | Resultado | Limitações |
+|---|---|---|---|
+| `005162a` sobre `24f43a3`, sem alterações de código na integração | Fedora 45 amd64 · Augusto/Codex | `task check`, `go test -race ./...`, `task build` e `git diff --check` aprovados. Os testes reutilizaram o cache válido da implementação | Windows nativo, C4 e integrações externas não executados nesta rodada. Sem push; branch de implementação preservada |

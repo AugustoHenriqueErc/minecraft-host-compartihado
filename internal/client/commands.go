@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	v1 "github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/grpc/supervisor/v1"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/group"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/supervisor"
 	"github.com/google/uuid"
@@ -71,6 +72,18 @@ func (c *Client) Lookup(ctx context.Context, w supervisor.World, requestID, oper
 		return Operation{}, commandError(ctx, err)
 	}
 	return receipt(r.Operation, requestID, operationID)
+}
+
+// AcknowledgeIsolation pode ser repetido pelo mesmo ID após resposta perdida.
+func (c *Client) AcknowledgeIsolation(ctx context.Context, w supervisor.World, id string, confirmed bool) (Operation, error) {
+	if !w.Valid() || !group.ValidID(id) || !confirmed {
+		return Operation{}, session.ErrInvalid
+	}
+	r, err := c.remote.AcknowledgeIsolation(ctx, &v1.AcknowledgeIsolationRequest{World: target(w), OperationId: id, Confirmed: confirmed})
+	if err != nil {
+		return Operation{}, commandError(ctx, err)
+	}
+	return receipt(r.Operation, "", id)
 }
 
 // Submit devolve o ID gerado mesmo quando o prazo termina. Se a resposta se

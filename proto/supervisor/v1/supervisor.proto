@@ -18,6 +18,7 @@ service SupervisorService {
   rpc Start(StartRequest) returns (StartResponse);
   rpc Stop(StopRequest) returns (StopResponse);
   rpc GetOperation(GetOperationRequest) returns (GetOperationResponse);
+  rpc AcknowledgeIsolation(AcknowledgeIsolationRequest) returns (AcknowledgeIsolationResponse);
 }
 
 enum SupervisorState {
@@ -112,6 +113,16 @@ message GetOperationRequest {
 }
 
 message GetOperationResponse {
+  Operation operation = 1;
+}
+
+message AcknowledgeIsolationRequest {
+  World world = 1;
+  string operation_id = 2;
+  bool confirmed = 3;
+}
+
+message AcknowledgeIsolationResponse {
   Operation operation = 1;
 }
 

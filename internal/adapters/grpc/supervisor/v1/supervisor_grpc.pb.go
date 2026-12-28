@@ -19,18 +19,19 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SupervisorService_GetStatus_FullMethodName         = "/minehost.v1.SupervisorService/GetStatus"
-	SupervisorService_GetWorld_FullMethodName          = "/minehost.v1.SupervisorService/GetWorld"
-	SupervisorService_ListGroups_FullMethodName        = "/minehost.v1.SupervisorService/ListGroups"
-	SupervisorService_ListWorlds_FullMethodName        = "/minehost.v1.SupervisorService/ListWorlds"
-	SupervisorService_PreviewInvitation_FullMethodName = "/minehost.v1.SupervisorService/PreviewInvitation"
-	SupervisorService_DecideInvitation_FullMethodName  = "/minehost.v1.SupervisorService/DecideInvitation"
-	SupervisorService_Select_FullMethodName            = "/minehost.v1.SupervisorService/Select"
-	SupervisorService_GetSelection_FullMethodName      = "/minehost.v1.SupervisorService/GetSelection"
-	SupervisorService_WatchStatus_FullMethodName       = "/minehost.v1.SupervisorService/WatchStatus"
-	SupervisorService_Start_FullMethodName             = "/minehost.v1.SupervisorService/Start"
-	SupervisorService_Stop_FullMethodName              = "/minehost.v1.SupervisorService/Stop"
-	SupervisorService_GetOperation_FullMethodName      = "/minehost.v1.SupervisorService/GetOperation"
+	SupervisorService_GetStatus_FullMethodName            = "/minehost.v1.SupervisorService/GetStatus"
+	SupervisorService_GetWorld_FullMethodName             = "/minehost.v1.SupervisorService/GetWorld"
+	SupervisorService_ListGroups_FullMethodName           = "/minehost.v1.SupervisorService/ListGroups"
+	SupervisorService_ListWorlds_FullMethodName           = "/minehost.v1.SupervisorService/ListWorlds"
+	SupervisorService_PreviewInvitation_FullMethodName    = "/minehost.v1.SupervisorService/PreviewInvitation"
+	SupervisorService_DecideInvitation_FullMethodName     = "/minehost.v1.SupervisorService/DecideInvitation"
+	SupervisorService_Select_FullMethodName               = "/minehost.v1.SupervisorService/Select"
+	SupervisorService_GetSelection_FullMethodName         = "/minehost.v1.SupervisorService/GetSelection"
+	SupervisorService_WatchStatus_FullMethodName          = "/minehost.v1.SupervisorService/WatchStatus"
+	SupervisorService_Start_FullMethodName                = "/minehost.v1.SupervisorService/Start"
+	SupervisorService_Stop_FullMethodName                 = "/minehost.v1.SupervisorService/Stop"
+	SupervisorService_GetOperation_FullMethodName         = "/minehost.v1.SupervisorService/GetOperation"
+	SupervisorService_AcknowledgeIsolation_FullMethodName = "/minehost.v1.SupervisorService/AcknowledgeIsolation"
 )
 
 // SupervisorServiceClient is the client API for SupervisorService service.
@@ -51,6 +52,7 @@ type SupervisorServiceClient interface {
 	Start(ctx context.Context, in *StartRequest, opts ...grpc.CallOption) (*StartResponse, error)
 	Stop(ctx context.Context, in *StopRequest, opts ...grpc.CallOption) (*StopResponse, error)
 	GetOperation(ctx context.Context, in *GetOperationRequest, opts ...grpc.CallOption) (*GetOperationResponse, error)
+	AcknowledgeIsolation(ctx context.Context, in *AcknowledgeIsolationRequest, opts ...grpc.CallOption) (*AcknowledgeIsolationResponse, error)
 }
 
 type supervisorServiceClient struct {
@@ -190,6 +192,16 @@ func (c *supervisorServiceClient) GetOperation(ctx context.Context, in *GetOpera
 	return out, nil
 }
 
+func (c *supervisorServiceClient) AcknowledgeIsolation(ctx context.Context, in *AcknowledgeIsolationRequest, opts ...grpc.CallOption) (*AcknowledgeIsolationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AcknowledgeIsolationResponse)
+	err := c.cc.Invoke(ctx, SupervisorService_AcknowledgeIsolation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SupervisorServiceServer is the server API for SupervisorService service.
 // All implementations must embed UnimplementedSupervisorServiceServer
 // for forward compatibility.
@@ -208,6 +220,7 @@ type SupervisorServiceServer interface {
 	Start(context.Context, *StartRequest) (*StartResponse, error)
 	Stop(context.Context, *StopRequest) (*StopResponse, error)
 	GetOperation(context.Context, *GetOperationRequest) (*GetOperationResponse, error)
+	AcknowledgeIsolation(context.Context, *AcknowledgeIsolationRequest) (*AcknowledgeIsolationResponse, error)
 	mustEmbedUnimplementedSupervisorServiceServer()
 }
 
@@ -253,6 +266,9 @@ func (UnimplementedSupervisorServiceServer) Stop(context.Context, *StopRequest) 
 }
 func (UnimplementedSupervisorServiceServer) GetOperation(context.Context, *GetOperationRequest) (*GetOperationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOperation not implemented")
+}
+func (UnimplementedSupervisorServiceServer) AcknowledgeIsolation(context.Context, *AcknowledgeIsolationRequest) (*AcknowledgeIsolationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AcknowledgeIsolation not implemented")
 }
 func (UnimplementedSupervisorServiceServer) mustEmbedUnimplementedSupervisorServiceServer() {}
 func (UnimplementedSupervisorServiceServer) testEmbeddedByValue()                           {}
@@ -484,6 +500,24 @@ func _SupervisorService_GetOperation_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SupervisorService_AcknowledgeIsolation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AcknowledgeIsolationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupervisorServiceServer).AcknowledgeIsolation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupervisorService_AcknowledgeIsolation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupervisorServiceServer).AcknowledgeIsolation(ctx, req.(*AcknowledgeIsolationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SupervisorService_ServiceDesc is the grpc.ServiceDesc for SupervisorService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -534,6 +568,10 @@ var SupervisorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetOperation",
 			Handler:    _SupervisorService_GetOperation_Handler,
+		},
+		{
+			MethodName: "AcknowledgeIsolation",
+			Handler:    _SupervisorService_AcknowledgeIsolation_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

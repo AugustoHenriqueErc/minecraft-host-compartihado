@@ -147,10 +147,16 @@ Usar a última publicação oficial como evidência remota. O diário conserva a
 | Outra sessão avançou a publicação ou invalidou a reserva | Preservar e isolar os dados locais. Recusar reenvio e liberação da reserva atual. Não afirmar que a operação antiga foi confirmada |
 | Consulta remota sem resultado conclusivo | Manter a pendência e suspender os efeitos |
 
-A terceira linha altera a garantia anterior de concluir automaticamente uma publicação antiga pelo histórico. O caso passa a exigir resolução local da pendência isolada, sem interferir na sessão remota. O controlador atual deixa essa operação em `Blocked / DIVERGENT`. É necessário definir e testar o encerramento dessa pendência antes de prometer que o PC poderá voltar a hospedar normalmente.
+A terceira linha altera a garantia anterior de concluir automaticamente uma publicação antiga pelo histórico. O caso exige resolução local da pendência isolada, sem interferir na sessão remota. O controlador deixa essa operação em `Blocked / DIVERGENT` até o reconhecimento explícito descrito abaixo. A substituição da consulta histórica nos adaptadores continua dependente da validação C4.
 
 O próximo teste deve simular a publicação A sem resposta, o avanço para B por outro host e o retorno do host de A. Exigir que B continue oficial, nenhum upload de A seja repetido, nenhuma reserva de B seja liberada e os dados locais de A sejam preservados. A proposta permanece técnica e pendente de validação, sem introduzir um histórico permanente de versões.
 
 O cenário acima está coberto por `TestLatestPublicationIsolatesUnconfirmedPredecessor` em `tests/integration/journal_test.go`. Executar `go test -race -run '^TestLatestPublicationIsolatesUnconfirmedPredecessor$' ./tests/integration`. O coordenador é simulado e a consulta expõe somente a revisão atual. O teste não implementa o novo esquema Firebase nem remove o bloqueio local DIVERGENT.
 
 Após isolar, reabrir o SQLite e tentar retomada automática e manual. Ambas devem retornar ErrTransition sem mudar a versão da operação, o arquivo isolado ou o estado remoto. Esse bloqueio não equivale a uma conclusão de publicação nem libera automaticamente a instalação.
+
+### Reconhecimento explícito da pendência local
+
+`TestAcknowledgeIsolation` cobre o encerramento após parada segura, publicação de B e nova reserva de B. Recusar falta de confirmação, conta diferente, instalação diferente, acesso revogado e operação ainda não isolada. Pelo cliente Go e gRPC, reconhecer em estado `DEGRADED`: exigir `FAILED / ISOLATION_ACKNOWLEDGED`, sem upload, escrita remota, exclusão ou mudança da reserva de B. Repetir sem alterar a versão do diário e reabrir o SQLite mantendo o resultado. Após B liberar o grupo, a mesma instância de A deve poder hospedar novamente. Reconhecer A novamente não deve liberar o vínculo da nova sessão.
+
+`TestIsolationConfirmation` verifica confirmação, cancelamento e fim da entrada pela CLI. `TestAcknowledgeIsolationRequiresBlockedPublication` recusa outros estados, etapas, razões e intenções. Executar `go test -race -run 'Test(AcknowledgeIsolation|IsolationConfirmation|LatestPublication)' ./internal/session ./cmd/minehost ./tests/integration`. São testes locais com simuladores; não aprovam regras Firebase nem o ciclo completo C4.
