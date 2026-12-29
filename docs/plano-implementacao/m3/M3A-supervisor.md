@@ -43,6 +43,7 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [x] Registrar e consultar pedidos de início e parada com reautorização simulada e deduplicação no SQLite.
 - [x] Exercitar início, parada e consulta pelo cliente Go e gRPC com Worker simulado e reconciliação da publicação após reabrir o diário.
 - [x] Implementar leitura do papel e do mundo no adaptador Firebase com transporte simulado. Agendar retomada de publicação com controlador injetado após reinício do canal.
+- [x] Expor início, parada e consulta de operação na CLI e validar o binário pelo IPC com Firebase emulado, SQLite e armazenamento verificado.
 - [ ] Conectar os comandos gRPC à autorização real, ao diário e à execução. Validar recuperação de instância e reconciliação dos efeitos. Manter Rede e Partida independentes no supervisor.
 - [x] Adicionar login opcional e renovação pelo cofre na inicialização de desenvolvimento. Preparar a primeira hospedagem no adaptador Firebase com elegibilidade injetada.
 - [x] Consultar a revisão atual e o papel por IDs no cliente Go e no canal gRPC, reutilizando a sessão Firebase do supervisor.
@@ -171,3 +172,21 @@ As intenções antigas sem conta, perfil ou tamanho descompactado completos não
 ### Registro em commit solicitado — 28/12/2026
 
 Responsável atual e inicial Augusto. Entrega registrada na branch `feat/m3a-controlador-firebase`, sobre `dc6f5e3`, no commit que contém esta seção, com mensagem `feat(supervisor): integrar Firebase e publicação de capturas verificadas`. Código e testes preservam a versão validada acima; esta rodada acrescenta somente o registro documental e a conferência do diff preparado. M3A permanece em andamento, com as pendências de execução e compatibilidade já registradas. Sem merge, push ou deploy nesta rodada.
+
+### Comandos de hospedagem na CLI — 28/12/2026
+
+Responsável atual e inicial Augusto. Mesma branch `feat/m3a-controlador-firebase`, base desta continuação `b11eb3a`. Em andamento; merge com main adiado por solicitação do usuário. M3B segue não iniciada sob responsabilidade de Vitor; não habilitar JVM real antes dos ensaios L06/L09 e do contrato do Worker. Próxima parte da M3A: expor início, parada e consulta de operação pela CLI usando o cliente Go e o gRPC existentes. Exigir contexto explícito, base para início, sessão para parada e identificador estável de solicitação; apresentar esse ID antes do envio. Consultar a publicação separadamente da confirmação da parada. Validar argumentos, indisponibilidade e integração com Firebase emulado e capturas descartáveis. Sem mudança de protocolo ou regra Firebase. Comandos e ensaio CLI aprovados no Fedora conforme o registro abaixo.
+
+
+| Base e alterações | Sistema e responsável | IDs e resultado | Pendências |
+|---|---|---|---|
+| `b11eb3a` + alterações sem commit | Fedora 45 amd64 · Augusto/Codex · Go 1.27.5 | RF44, RF45, RF49.1 e CA48 parciais; L12. `start`, `stop` e `operation` usam o cliente Go existente, contexto explícito e solicitação estável. Aprovados testes de argumentos e NOT_READY, ajuda do binário, `go fmt ./...`, `task check`, `go test -race ./...`, `task build`, vet com tags, links locais, arquivos novos e `git diff --check`. Ensaio focado com detector de corrida aprovou cinco partidas (a quinta pelo binário CLI), 30 PATCHes, cinco inícios, cinco paradas e cinco uploads. Repetição sem efeitos, REQUEST_MISMATCH, WAITING_RETRY, reinício IPC/SQLite e revogação aprovados. Bootstrap/L08 completos com detector de corrida aprovados em 15,205 s | Composição no executável de supervisor, Worker real, rede e Drive/Firebase reais. Operações pendentes exigem acompanhar o estado, mesmo quando a consulta retorna código zero |
+| Mesma base e alterações | Windows amd64 · compilação cruzada no Fedora | CLI e supervisor compilados | Execução nativa e ciclo por named pipe não realizados |
+
+Guia e roteiro atualizados para distinguir parada concluída de publicação concluída e esclarecer a disponibilidade dos comandos no supervisor de desenvolvimento. Sem commit, merge, push ou deploy nesta continuação. A branch foi preservada e o merge com main permanece adiado conforme solicitado.
+
+### Commit e integração local solicitados — 29/12/2026
+
+Augusto permanece responsável atual e inicial. O usuário autorizou o commit e o merge local da branch `feat/m3a-controlador-firebase` na `main`, substituindo o adiamento registrado acima. M3A permanece em andamento. Alterações da CLI registradas no commit com mensagem `feat(cli): expor início, parada e consulta de operações`, sobre `b11eb3a`.
+
+Validação no Fedora: aprovados `go fmt ./...`, `task check` (formatação, vet e testes), `go test -race ./...`, `task build`, `go vet -tags=firebase,bootstrap ./tests/firebase` e `git diff --check`. Escopo: RF44, RF45, RF49.1 e CA48 parciais, L12. Ensaios Firebase emulado não repetidos nesta rodada; preservadas as evidências anteriores. Windows nativo e serviços reais não executados. Integração local prevista com atualização da `main` por fast-forward e merge `--no-ff`; sem push.

@@ -278,6 +278,21 @@ Na interface gráfica do MVP, abra **Rede** para ver quem está acessível e **P
 
 ## Se algo der errado
 
+### Comandos de hospedagem na CLI de desenvolvimento
+
+A CLI atual oferece os comandos abaixo quando o supervisor tem um controlador de partida integrado. O executável de desenvolvimento ainda pode responder `NOT_READY`, pois a composição com Worker, rede e Drive reais permanece pendente. Os exemplos simplificados das demais seções descrevem o fluxo planejado do produto.
+
+```text
+minehost start --base REVISAO --request-id PEDIDO --dir DIRETORIO --project PROJETO --group GRUPO --world MUNDO
+minehost stop SESSAO --request-id PEDIDO --dir DIRETORIO --project PROJETO --group GRUPO --world MUNDO
+minehost operation PEDIDO --request --dir DIRETORIO --project PROJETO --group GRUPO --world MUNDO
+minehost operation OPERACAO --dir DIRETORIO --project PROJETO --group GRUPO --world MUNDO
+```
+
+Use a revisão publicada mostrada por `status` para iniciar. Use a sessão retornada pelo início para parar. Projeto, grupo e mundo são explícitos nesses comandos; a seleção local não os substitui. `--request-id` é opcional: quando omitido, a CLI gera e exibe o identificador antes do envio. Guarde esse ID. Após uma resposta incerta, consulte o pedido e reutilize o mesmo ID e parâmetros; um novo ID representa outro pedido.
+
+A conclusão da operação de parada não confirma a publicação. Consulte também a operação indicada na linha **Publicação**. `operation` retorna código zero quando conseguiu consultar o registro, mesmo que ele esteja pendente ou bloqueado; confira o estado mostrado. Argumentos inválidos retornam código 2 e falhas de acesso ou comunicação retornam 1. Fechar a CLI não cancela uma ação já aceita pelo supervisor.
+
 ### Como interpretar uma operação pendente
 
 A **etapa** mostra o trabalho em curso, como enviar um ZIP. O **estado** indica o que o Minehost está fazendo e se precisa da sua intervenção.
@@ -296,7 +311,7 @@ A **etapa** mostra o trabalho em curso, como enviar um ZIP. O **estado** indica 
 
 Os prazos de inicialização, comandos, salvamento, captura e parada são configuráveis por PC. Se o prazo expirar, consulte o diagnóstico antes de tentar novamente. Aguarde a confirmação de que a partida está disponível antes de compartilhar o endereço.
 
-Se a CLI ou GUI mostrar `UNKNOWN`, ela perdeu a confirmação do estado atual do supervisor. Confira o último estado conhecido e o horário da comunicação, quando disponíveis. O supervisor pode continuar ativo. Se aparecer `RECOVERING`, o supervisor está reconstruindo o estado local e verificando se pode reassumir a partida. Aguarde a sincronização antes de solicitar outra alteração. Se a resposta de um comando se perder, consulte `minehost status` antes de repeti-lo. Fechar a janela ou interromper o acompanhamento não cancela uma operação já aceita.
+Se a CLI ou GUI mostrar `UNKNOWN`, ela perdeu a confirmação do estado atual do supervisor. Confira o último estado conhecido e o horário da comunicação, quando disponíveis. O supervisor pode continuar ativo. Se aparecer `RECOVERING`, o supervisor está reconstruindo o estado local e verificando se pode reassumir a partida. Aguarde a sincronização antes de solicitar outra alteração. Se a resposta de um comando se perder, consulte a solicitação com `minehost operation PEDIDO --request` e o mesmo contexto antes de repeti-lo. Fechar a janela ou interromper o acompanhamento não cancela uma operação já aceita.
 
 Se a comunicação com o Drive ou o Firebase falhar durante a publicação, o Minehost verifica o que já foi concluído antes de tentar novamente. São até três novas tentativas, com esperas de **5, 15 e 45 segundos**. Se o problema persistir, a conexão continuará sendo monitorada. No PC original, corrija a causa e retome a publicação pela GUI ou com `minehost retry`. Aguarde a confirmação da liberação do mundo antes de trocar de host.
 
