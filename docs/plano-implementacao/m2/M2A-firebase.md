@@ -43,10 +43,10 @@ Autenticação com cofre, criação do grupo, emissão e aceite explícito de co
 - [x] Disputar a [primeira reserva](../../testes/m2a-bootstrap.md#primeira-reserva) no Firebase e reconciliar a confirmação perdida com o diário em simulação.
 - [x] Testar a [publicação inicial](../../testes/m2a-bootstrap.md#publicacao-inicial) com armazenamento simulado, histórico e liberação atômica após verificação. Recusar escritas diretas inválidas.
 - [x] [Reservar o primeiro mundo publicado](../../testes/m2a-bootstrap.md#reserva-hospedagem) com ETag, revisão base, elegibilidade simulada e bloqueio local compartilhado com a criação.
-- [ ] Validar proteção contra exclusão de mundos e revisões anteriores antes de ampliar o catálogo.
+- [ ] Validar proteção contra exclusão de mundos e da publicação atual antes de ampliar o catálogo, conforme o ADR 013.
 - [ ] Concluir a substituição do coordenador simulado para mundos existentes, revisões posteriores e demais transições. Testar geração interrompida, cancelamento e recuperação.
 
-**Condição de conclusão** — Somente o vencedor autorizado publica. A confirmação perdida não duplica o histórico. Acesso de outro grupo e elevação indevida de papel são recusados.
+**Condição de conclusão** — Somente o vencedor autorizado publica. A confirmação perdida não duplica a publicação; o avanço por outra sessão segue o ADR 013. Acesso de outro grupo e elevação indevida de papel são recusados.
 
 ## Registro de execução
 

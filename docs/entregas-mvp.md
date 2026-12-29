@@ -11,10 +11,10 @@ Construir uma base mínima testável e integrar cedo a troca de host. Depois ent
 | Marco | Depende de | Demonstração necessária para concluir |
 |---|---|---|
 | M1 — Troca simulada | Contrato de sessão, esquema inicial do diário (L11) e serialização local (L13) | Dois hosts simulados usam SQLite separado, arquivos temporários e adaptadores simulados para coordenador, armazenamento e Minecraft. Demonstrar a disputa e as duas falhas descritas abaixo. |
-| M2 — Publicação remota | M1, L07 em M2A e L08 em M2B | Criar grupo, aceitar convite com outra conta e confirmar acesso separado ao Drive. Com arquivos de teste, reservar no Firebase, enviar ao Drive, verificar e publicar. O segundo host lê a revisão. Recuperar uma interrupção sem duplicar o histórico. |
+| M2 — Publicação remota | M1, L07 em M2A e L08 em M2B | Criar grupo, aceitar convite com outra conta e confirmar acesso separado ao Drive. Com arquivos de teste, reservar no Firebase, enviar ao Drive, verificar e publicar. O segundo host lê a revisão. Recuperar uma interrupção sem duplicar a publicação. |
 | M3 — Primeira partida real | M1, M2, L06, L09, L10 e contrato local L12 | Pela CLI, criar um mundo descartável em grupo sem mundos como OWNER ou ADMIN. Verificar prontidão e whitelist na rede privada, capturar checkpoint e encerrar com publicação. Recuperar o supervisor sem criar outra JVM. |
 | M4 — Troca real | M3 e ensaio de Wails antes de M4B (D11.3) | Executar a troca nos dois sentidos entre Fedora e Windows. Alternar CLI e GUI, interromper o envio, retomar e comparar mundo e inventários. |
-| M5 — MVP distribuível | M4, funcionalidades restantes, D27 e tarefas de empacotamento da D28.6 | Validar instalação limpa, administração, restauração, retenção, recuperação e paridade. Executar a CLI sem GUI e repetir a troca com os artefatos de distribuição. |
+| M5 — MVP distribuível | M4, funcionalidades restantes, D27 e tarefas de empacotamento da D28.6 | Validar instalação limpa, administração, recuperação da última partida, limpeza autorizada e paridade. Executar a CLI sem GUI e repetir a troca com os artefatos de distribuição. |
 
 **Prova de M1.** Disputar a reserva em 100 rodadas com início sincronizado. Em cada uma, só um host vence e inicia o servidor simulado. Interromper um envio antes da publicação e confirmar que B permanece bloqueado. Em outro teste, perder a resposta depois da publicação de A. B pode reservar após a liberação confirmada no coordenador. Ao reiniciar, A reconhece a publicação sem repetir efeitos nem alterar a reserva de B.
 
@@ -48,10 +48,10 @@ Aplicar as [convenções de código e commits](organizacao-do-codigo.md#convenco
 | M2B · `feat/drive` | Vitor | Download e verificação do rclone privado, integração com o cofre de M2A, acesso à pasta, cotas, espaço, integridade e retomada. Integrar com M2A e publicar a referência somente após verificar o objeto. Proteger a última cópia válida. |
 | M3A · `feat/supervisor` | Augusto | Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor pela CLI a configuração de M2, inclusive colagem do convite. Permitir criar e selecionar mundo por ID com perfil padrão. Verificar elegibilidade e espaço antes da reserva. Testar a parada e a publicação de M2 com o Worker simulado até a integração em M3B. |
 | M3B · `feat/jvm-worker` | Vitor | Java gerenciado, Worker, salvamento e recuperação do controle. Integrar com M3A para gerar o mundo, aplicar o perfil e a whitelist do grupo e verificar o espaço após a geração. Testar entrada autorizada e recusa de jogador fora da lista. Publicar a primeira revisão e testar a reabertura. |
-| M4A · `feat/troca-host` | Augusto | Troca pela CLI, recuperação, restauração e falhas entre PCs. Usar a cota do novo host, preservar os inventários e reaplicar a whitelist atual após restauração. Expor progresso e comandos pelo cliente Go. |
+| M4A · `feat/troca-host` | Augusto | Troca pela CLI, recuperação da última partida e falhas entre PCs (ADR 013). Usar a cota do novo host, preservar os inventários e reaplicar a whitelist atual após restauração. Expor progresso e comandos pelo cliente Go. |
 | M4B · `feat/gui-partida` | Vitor | Usar o grupo e o mundo preparados pela CLI. Implementar Início, Rede, Partida, logs e acompanhamento de operações em SvelteKit com TypeScript no Wails (D28.5). Usar o mesmo cliente de M4A. Aplicar D28.5.1–D28.5.4 e validar a instalação com `npm ci` nas duas plataformas. |
 | M5A · `feat/administracao` | Augusto | Completar a gestão de convites, jogadores e papéis de M2A. Integrar auditoria administrativa, assistente de partida, remoção e encerramento remoto. Integrar com os controles do Worker e testar escritas diretas. |
-| M5B · `feat/mundos-armazenamento` | Vitor | Completar perfis de mundo e gestão de cotas. Implementar administração da retenção, migração e limpeza. Integrar com as permissões de M5A e o armazenamento de M2B. |
+| M5B · `feat/mundos-armazenamento` | Vitor | Completar perfis de mundo e gestão de cotas. Implementar proteção da cópia oficial atual e do último checkpoint válido, migração e limpeza autorizada conforme o ADR 013. Integrar com as permissões de M5A e o armazenamento de M2B. |
 | M5C · `feat/paridade` | Vitor | Completar fluxos GUI e equivalentes CLI com M5A e M5B. Conferir D11 e CA43. |
 | M5D · `feat/distribuicao` | Augusto | Após M5C, preparar os pacotes por plataforma e validar a instalação integrada e o modo portátil. Integrar protocolo de convite, guia e validação final. |
 
@@ -77,7 +77,7 @@ Para o ensaio de distribuição, usar compilação nativa do mesmo commit nos do
 
 ## L05.4 — Cobertura planejada
 
-Cada linha indica quem conduz a verificação. Os IDs indicam responsabilidade, não testes já executados. Nos cenários que atravessam marcos, automatizar primeiro as regras isoladas e concluir a verificação após integrar todas as dependências. SEC03 permanece após o MVP.
+Cada linha indica quem conduz a verificação. CA81 conserva a atribuição histórica, mas seus limites configuráveis foram retirados do MVP pelo ADR 013; CA82 passa a verificar substituição segura e limpeza de cópias desprotegidas. Os IDs indicam responsabilidade, não testes já executados. Nos cenários que atravessam marcos, automatizar primeiro as regras isoladas e concluir a verificação após integrar todas as dependências. SEC03 permanece após o MVP.
 
 - Em M2A, verificar convites e cadastro nas regras do Firebase. Repetir pela CLI em M3 e concluir os cenários de remoção, mudança de papel e GUI em M5A–M5C.
 - Em M2B, testar os cálculos de capacidade com arquivos de teste. Em M3B, validar o tamanho real da primeira publicação. Em M4A, alternar o titular da cota. Completar a gestão e a limpeza em M5B.

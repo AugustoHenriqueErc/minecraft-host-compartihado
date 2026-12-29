@@ -146,7 +146,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **L03.4 — [Atomicidade por serviço com reconciliação](especificacao-minecraft-host-compartilhado.md#l034) (B aprovada).** O SQLite registra intenção e resultado em transações curtas. O Drive guarda os arquivos verificados e o Firebase confirma conjuntamente as alterações de cada operação. Validar no emulador conforme CA21.2.
 
-**L03.3 — [Fontes oficiais e reconciliação pelo diário](especificacao-minecraft-host-compartilhado.md#l033) (B aprovada).** Conferir a pendência local contra o histórico e a reserva do Firebase e verificar o arquivo no Drive antes de retomar. Isolar progresso divergente sem sobrescrever a revisão oficial (RF19.3 e CA21.1).
+**L03.3 — [Fontes oficiais e reconciliação pelo diário](especificacao-minecraft-host-compartilhado.md#l033) (B aprovada).** Conferir a pendência local contra a publicação atual e a reserva do Firebase conforme o ADR 013 e verificar o arquivo no Drive antes de retomar. Isolar progresso divergente sem sobrescrever a revisão oficial (RF19.3 e CA21.1).
 
 **L03.2.4 — Operações independentes vinculadas à sessão (B aprovada).** Inicialização, cada checkpoint, encerramento e publicação têm identidades e estados próprios. O diário registra as etapas de cada operação para retomar apenas o trabalho pendente (RF19.1–RF19.2, RF49.1 e CA48.1).
 
@@ -236,7 +236,7 @@ Consultar o [registro SEC01–SEC12](riscos-seguranca.md) junto às decisões co
 
 **D25.5 — Canal do JVM Worker (aprovada).** Um Worker por sessão usa gRPC e Protobuf em IPC nativo dedicado, token independente por sessão e operações tipadas. A reassociação exige validação completa e controle exclusivo. Em modo degradado, o Worker protege o salvamento e pode reiniciar o supervisor mesmo sem interfaces abertas (alternativa B do MVP). Isso reduz o período sem checkpoints sem transferir a gestão do mundo ao Worker. Ver RF51–RF55, CA50–CA53 e [SEC06](riscos-seguranca.md#sec06). Ensaios pendentes.
 
-**D26 — Retenção configurável por mundo (alternativa D aprovada).** O OWNER ajusta separadamente checkpoints e revisões oficiais para adequar a recuperação ao espaço disponível. Padrões de três checkpoints e duas revisões, com mínimo de um de cada tipo. Limpeza adiada por titular no MVP (A) e centralizada após o MVP (C). Ver [política de armazenamento](armazenamento-e-elegibilidade.md), RF76 e CA81–CA82.
+**D26 — Retenção configurável por mundo (decisão substituída).** O [ADR 013](adr/013-recuperacao-ultima-partida.md) retirou os limites configuráveis e os padrões de três checkpoints e duas revisões. Preservar a cópia oficial atual e o último checkpoint remoto válido, com substituição verificada e limpeza autorizada adiada por titular. CA81 permanece histórico; aplicar CA82 à proteção na substituição e limpeza. Ver [política de armazenamento](armazenamento-e-elegibilidade.md).
 
 **D31 — Assistente de partida (aprovada).** No MVP, combinar avisos, atalhos públicos `!mh` e menu privado clicável (alternativa C) para consultar a partida e solicitar backup ou troca de host sem sair do jogo. Vincular UUID Minecraft e UID Firebase por grupo para pedidos e aprovações. Preservar a decisão do host e a exclusividade da sessão. Administração completa pelo chat fica fora do MVP. Ver RF09–RF09.5 e CA60–CA63. Validar os fluxos no Vanilla 26.4 antes da entrega.
 

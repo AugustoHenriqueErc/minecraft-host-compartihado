@@ -1,6 +1,6 @@
 # Armazenamento e elegibilidade para hospedar
 
-> **Decisão posterior aprovada.** O [ADR 013](adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O novo contrato técnico ainda está pendente.
+> **Decisão posterior aprovada.** O [ADR 013](adr/013-recuperacao-ultima-partida.md) substitui a restauração seletiva e a retenção de versões antigas pelo objetivo de recuperar apenas a última partida. Os trechos anteriores afetados permanecem como histórico documental. O contrato de publicação C4 está no ADR 004. Integração de checkpoints, limpeza e validação real permanecem pendentes.
 
 ## D20 — Alternativa A no MVP
 
@@ -70,38 +70,17 @@ Para liberar espaço manualmente, conferir o recurso limitante e a propriedade d
 
 ## D26 — Retenção por mundo e limpeza dos arquivos
 
-Um checkpoint é uma cópia de recuperação durante a partida. A revisão oficial é a publicação verificada que servirá de base à próxima hospedagem. O OWNER configura dois limites independentes por mundo pela CLI ou GUI (alternativa D). Cada limite conta as cópias válidas mais recentes de todos os hosts.
+O [ADR 013](adr/013-recuperacao-ultima-partida.md) substituiu os limites configuráveis da D26. O MVP mantém como referências de recuperação a cópia oficial atual e o último checkpoint remoto válido da sessão pertinente. Não há catálogo permanente para escolher versões antigas.
 
-| Tipo | Padrão | Mínimo | Proteção |
-|---|---:|---:|---|
-| Checkpoint | 3 | 1 | Preservar a última captura válida até validar a próxima |
-| Revisão oficial | 2 | 1 | Incluir sempre a revisão atual na contagem |
+1. Antes de substituir qualquer cópia, preparar, enviar e verificar o novo objeto. Preservar a anterior até confirmar a nova referência. Uma falha ou resposta incerta mantém a proteção.
+2. Para a publicação oficial, confirmar a referência atual, o avanço de `head` e a liberação da reserva atomicamente pelo contrato C4. Para checkpoints, preservar `head` e a reserva; a integração remota desse fluxo permanece pendente.
+3. Uma cópia substituída não é automaticamente descartável. Conferir conta, grupo, mundo, objeto, referências atuais, uso e pendências antes de cada exclusão. Na dúvida, preservar e reconciliar.
+4. A limpeza continua adiada por titular, com seu próprio OAuth e consentimento. A autorização de OWNER para exclusão manual não dispensa o consentimento do titular nem permite excluir uma cópia protegida.
+5. Só contabilizar espaço liberado após confirmação. Cópias de terceiros podem continuar consumindo suas contas até a limpeza autorizada. Não manter histórico permanente adicional para permitir restauração seletiva.
 
-Com arquivos de 3 GB, o padrão representa 15 GB de cópias ativas quando os dois limites estão preenchidos. O pico pode ser maior durante a publicação ou enquanto houver arquivos protegidos e pendências de limpeza. A D09 continua exigindo capacidade para o próximo checkpoint e a revisão final.
+**Capacidade.** Duas cópias de 3 GB representam 6 GB de referências ativas. O consumo real pode ser maior: preservar espaço para substituição, publicação final, arquivos protegidos e pendências de limpeza. Esta conta não substitui as estimativas de pico da D09 nem autoriza apagar arquivos existentes.
 
-Ao reduzir um limite, recalcular os excedentes e registrar pendências por titular. Antes da exclusão, cancelar pendências de arquivos que voltaram a ser protegidos após aumento do limite. Aumentar a retenção não recupera arquivos já apagados.
-
-**MVP aprovado · Alternativa A — Limpeza automática adiada por proprietário**
-
-A retenção vale para as cópias ativas. Os arquivos pendentes continuam ocupando espaço na conta do proprietário até a confirmação da liberação da cota. Pendências de limpeza de terceiros não bloqueiam a hospedagem.
-
-1. Para checkpoints, ao atingir a retenção, preparar e validar a nova cópia local. Se o checkpoint mais antigo for do host atual e houver pelo menos dois válidos, excluir o mais antigo elegível antes do envio, preservando o mais recente. Se a retenção for um ou só restar uma cópia válida, enviar e validar a nova antes de descartar a anterior.
-2. Se o mais antigo pertencer a outro host, enviar com a cota do host atual. Só após validar o novo checkpoint, atualizar a lista ativa e registrar a pendência do proprietário no Firebase em uma única transação. Se faltar espaço, adiar o envio e alertar o host.
-3. Para revisões oficiais, verificar o arquivo substituto no Drive e confirmar a publicação no Firebase antes de tornar a anterior elegível, mesmo com limite um. Em falha ou resultado incerto, preservar a revisão anterior. Manter o histórico de metadados e indicar a disponibilidade do arquivo separadamente. Não oferecer restauração de arquivos excluídos.
-4. Ao abrir o Minehost, mesmo sem hospedar, ou ao solicitar limpeza, o aplicativo do titular processa as pendências com seu próprio OAuth e consentimento prévio. As credenciais ficam no dispositivo.
-5. Antes de qualquer exclusão definitiva, conferir a conta, o identificador do arquivo, o grupo, o mundo e a retenção atual. Confirmar o tipo e a origem do arquivo do Minehost e impedir que seja selecionado para recuperação durante a exclusão. Preservar a revisão atual, arquivos protegidos ou em uso e a última cópia válida de cada tipo. Se houver dúvida, suspender a exclusão e reconciliar antes de tentar novamente.
-
-**Exclusão manual (D19.8).** Somente o OWNER autoriza a exclusão individual de um backup elegível. O titular executa a limpeza com sua conta e consentimento, aplicando as verificações acima. Manter os metadados e atualizar a disponibilidade após confirmação. A autorização manual não é exigida para cada execução da limpeza automática da D26.
-
-**Exemplo de consumo distribuído.** Dez contas com três arquivos de 3 GB cada ocupam 90 GB no total. São 9 GB ativos e 81 GB pendentes, com 9 GB por conta apenas para checkpoints.
-
-**Pós-MVP aprovado · Alternativa C — Serviço centralizado de limpeza**
-
-O serviço poderá processar pendências com o dispositivo do proprietário desligado, mediante autorização OAuth individual e revogável. Prever proteção das credenciais, auditoria das exclusões e as mesmas verificações de segurança do MVP.
-
-### Exemplo de troca de host
-
-- Exemplo da proposta, contando apenas checkpoints de 3 GB por mundo. Se A possui três e B envia mais dois, A continua usando 9 GB e B usa 6 GB. Se os dois mais antigos de A forem descartáveis, após a exclusão definitiva pelo titular e a atualização da cota, A passa a usar 3 GB. Os [itens na lixeira ainda consomem espaço](https://support.google.com/drive/answer/6374270?hl=pt-BR). A revisão publicada, outras cópias e os arquivos temporários são contabilizados à parte.
+**Pós-MVP.** A limpeza centralizada permanece uma evolução separada, dependente de autorização individual revogável e das mesmas proteções.
 
 ### Interface
 
