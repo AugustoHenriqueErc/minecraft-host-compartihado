@@ -138,7 +138,7 @@ O contrato investigado gravava o estado inteiro e o histórico no mesmo PUT cond
 
 ## C4 — Reconciliação após o ADR 013
 
-Usar a última publicação oficial como evidência remota. O diário conserva a operação local e seus identificadores. O contrato abaixo reaproveita `Publisher.Resume`. A C4 exercita leituras do emulador por um adaptador de teste; a integração desse ciclo no controlador de produção permanece pendente.
+Usar a última publicação oficial como evidência remota. O diário conserva a operação local e seus identificadores. O contrato abaixo reaproveita `Publisher.Resume`. O ensaio original C4 exercita leituras por um adaptador de teste. O ensaio do controlador descrito abaixo usa o adaptador Firebase de execução, ainda com Worker e objetos simulados.
 
 | Observação remota | Resultado local |
 |---|---|
@@ -178,3 +178,29 @@ A confirmação de A é ignorada localmente. Com SQLite reaberto, o publicador c
 O ensaio do adaptador `ClaimHost` parte da referência posterior à segunda hospedagem, corta a resposta HTTP do PATCH aceito e impede temporariamente a releitura. Reabrir o SQLite e restaurar a consulta deve recuperar a reserva na geração 19 com uma única escrita. A elegibilidade e o Worker são simulados; não há JVM nem transferência Drive nessa C4.
 
 **Limites.** O coordenador de publicação usado pelo teste não é o adaptador de execução do supervisor. A criação inicial antiga (`PUBLISH_FIRST`) conserva a pendência se sua referência já sumiu; seu encerramento assistido está pendente. Checkpoints, cancelamento de preparação, intervenções administrativas, empacotamento e execução Windows continuam fora deste ensaio. Registrar resultados e commit somente na [entrega M3A](../plano-implementacao/m3/M3A-supervisor.md).
+
+
+### Controlador com o adaptador Firebase
+
+`TestBootstrapController`, incluído no mesmo comando bootstrap, injeta `firebase.Match` e `firebase.Authority` no controlador existente. O teste usa SQLite reaberto, Auth e banco emulados. Não usa a CLI nem o executável do supervisor; os testes locais anteriores continuam cobrindo gRPC e cliente.
+
+**Hipótese e critério.** O contrato C4 suporta início, parada e publicação pelo controlador sem duplicar efeitos após perda de resposta. Executar duas partidas cortando a resposta da reserva e da publicação depois de o banco aceitá-las. Exigir releitura da reserva antes de iniciar o Worker, parada em STOPPING, publicação atômica e diário em espera quando sua resposta se perde. Reabrir SQLite, avançar o relógio ao prazo persistido e retomar somente a consulta. A conclusão não pode repetir PATCH, parada ou upload. Executar mais duas partidas sem cortes na mesma instância, comprovando a liberação do vínculo local. Recusar sessão errada na parada e novos comandos após revogação.
+
+O adaptador recebe a conta e a instalação da composição local, e usa o contexto de vida do supervisor para seus efeitos. A sessão do START, já persistida antes da reserva, é usada como chave estável em `operationId`. As transições conferem a reserva completa e a base, e usam a geração seguinte. Uma transição já observada na geração seguinte é reconciliada sem escrita. Criação e recuperação administrativa não são oferecidas por esse adaptador.
+
+`PublicationObjects.VerifiedWorld` é a fronteira para obter os metadados físicos: sua implementação deve conferir objeto, tamanho, hash, conteúdo descompactado e perfil contra a captura registrada. O Firebase confere forma, vínculo e geração, não os bytes no Drive. O ensaio usa `PublicationStorage` com ZIPs reais e armazenamento local descartável. O Worker gera `level.dat` fictício e fornece um perfil local de teste; tamanho, hash e conteúdo ZIP são conferidos antes da publicação. `TestMatchPublicationMetadata` recusa arquivo, objeto, caminho, tamanho, hash, perfil e nome divergentes antes do PATCH. Também verifica a confirmação perdida, a consulta da referência atual e a recusa de uma publicação atrasada.
+
+**Limites.** A composição no executável, a composição autorizada com Drive, Worker real, rede, checkpoints e retomada de START/STOP interrompidos antes da confirmação da parada permanecem pendentes. Nenhuma regra remota é publicada por este ensaio. Registrar os resultados somente na entrega M3A.
+
+
+### Captura final e objetos verificados
+
+A interface Go interna `Worker.Stop` devolve `session.Capture`: tamanho compactado, tamanho descompactado, SHA-256, hash do perfil e conta Drive fornecida pela composição local. O controlador recusa metadados incompletos antes de avançar para UPLOADING e registra esses valores na intenção PUBLISH junto da confirmação da parada. Isso não altera o protocolo gRPC público nem define o futuro canal do processo Worker.
+
+`PublicationStorage` implementa os objetos do publicador e o fornecedor de metadados de `firebase.Match`. Reutiliza `Complete`, `Read`, `Upload` e `DriveSpace`, disponíveis no adaptador rclone. Antes do upload, valida a captura e reserva os bytes no SQLite. Antes de publicar, relê e confere o objeto, verifica todo o ZIP, confirma os bytes como consumo e persiste FileID no diário. Na retomada, mudança da identidade física bloqueia a publicação. A implementação não depende de um cache de metadados em memória e não remove objetos.
+
+`ziparchive.Captures` recebe uma raiz privada, contexto de conta/mundo e o perfil local com caminhos permitidos e limites. Lê somente `ID.zip`, confere tamanho, hash, nomes, tipos, limites, arquivos obrigatórios e CRC. O produtor precisa fechar e sincronizar o ZIP final antes de confirmar a parada. O isolamento cria `ID.isolated.zip` sem substituir arquivo existente e depois remove apenas o nome original; interrupção entre essas etapas preserva a mesma captura pelos dois nomes. Sistemas sem suporte a hard links recusam o isolamento e preservam a origem.
+
+Executar `go test -race -run 'TestCaptures|TestPublicationStorage' ./internal/adapters/ziparchive ./tests/integration`. Exigir recusa antes do envio para cota ausente, ZIP inseguro e conta divergente; confirmação de upload perdido sem novo envio após reabrir SQLite; preservação do objeto parcial e sua reserva quando um novo objeto o substitui; recusa de FileID trocado; e confirmação de publicação perdida mesmo sem a captura local, quando a referência atual já comprova o efeito. O ensaio no emulador acima exercita também esta composição. Não valida autenticação Drive real, Minecraft nem execução Windows nativa.
+
+Intenções antigas sem conta Drive, perfil ou tamanho descompactado permanecem bloqueadas para envio. `TestPublicationStorage/legacy` exige recusa antes de qualquer upload. Não inventar esses metadados nem alterar silenciosamente a intenção existente; uma referência atual que comprove a publicação pode concluir somente o diário pelo fluxo normal.

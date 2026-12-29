@@ -252,3 +252,8 @@ O formato inicial da CLI é `minehost://group/PROJETO/GRUPO`. Usar apenas os doi
 O identificador persistente da instalação fica em `installation.id` no diretório privado. A CLI recebe uma referência da emissão e o vencimento. A consulta por e-mail verificado fica no supervisor. O link permanente pode ser reutilizado em nova emissão. O pedido anterior não autoriza decidir sobre ela.
 
 Sem recursos externos, executar `go test -race -run 'TestSetup|TestLoginRestart|TestInvites|TestLink|TestInvitationJournal' ./cmd/... ./internal/group ./internal/supervisor ./internal/adapters/firebase`. Os testes usam respostas simuladas inclusive para o vencimento. A abertura pelo sistema operacional e o login integrado ao assistente ainda não fazem parte do ensaio.
+
+
+## Coordenador Firebase da hospedagem
+
+O [ensaio do controlador C4](m3a-etapa-c.md#controlador-com-o-adaptador-firebase) substitui o coordenador e a autoridade simulados por adaptadores Firebase contra o emulador. Mantém o contrato L12 e a serialização do controlador, usando START/STOP/PUBLISH já persistidos no diário. O executável de desenvolvimento permanece em consulta; não habilitar hospedagem até compor Worker, rede e armazenamento verificado. O adaptador não recupera automaticamente início ou parada interrompidos antes da confirmação local. A captura final e o armazenamento verificado seguem o [contrato interno de captura](m3a-etapa-c.md#captura-final-e-objetos-verificados), sem alterações no gRPC público.

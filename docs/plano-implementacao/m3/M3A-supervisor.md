@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Augusto
 
-**Branch** `feat/m3a-c4-publicacao` (base `9aa209c`) · **Anteriores** `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
+**Branch** `feat/m3a-controlador-firebase` (base `dc6f5e3`) · **Anteriores** `feat/m3a-c4-publicacao` (base `9aa209c`), `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -31,7 +31,8 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [ ] Revisar com a dupla as decisões ainda abertas da matriz (recuperação administrativa e integração).
 - [x] Ensaiar dois ciclos C4 no emulador sob o ADR 013, com confirmação perdida e isolamento após avanço por outra sessão.
 - [x] Validar o contrato normal de hospedagem além de PREPARING no emulador. A investigação histórica abaixo foi substituída pelo contrato de referência atual do ADR 013.
-- [ ] Integrar o contrato C4 ao controlador e validar recuperação administrativa antes de usar as regras fora do emulador.
+- [x] Integrar o contrato normal C4 ao controlador em ensaio com Firebase emulado e Worker/objetos simulados.
+- [ ] Compor a execução no supervisor e validar recuperação administrativa antes de usar as regras fora do emulador.
 - [x] Encerrar explicitamente a pendência local DIVERGENT após isolamento e parada segura, preservando arquivos e estado remoto (ADR 013). Validado com controlador, cliente e CLI locais; contrato Firebase C4 validado no emulador, integração de execução pendente.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
@@ -138,3 +139,35 @@ Responsável atual e inicial Augusto. Implementação registrada em `bc2b5fc` (`
 | Código validado | Sistema | Resultado | Limitações |
 |---|---|---|---|
 | `bc2b5fc` sobre `9aa209c`, sem mudanças de código na integração | Fedora 45 amd64 · Augusto/Codex | `task check`, `go test -race ./...`, `task build` e `git diff --check` aprovados; testes reutilizaram cache válido da implementação | Emuladores e compilação Windows não repetidos nesta integração; resultados anteriores preservados. Windows nativo, Firebase/Drive reais e encerramento de PUBLISH_FIRST após substituição continuam pendentes. Sem push |
+
+
+## Controlador com Firebase — 28/12/2026
+
+Responsável atual e inicial Augusto. Branch `feat/m3a-controlador-firebase`, base `dc6f5e3`. Em andamento, sem commit. Escopo: adaptador do coordenador HOST consumido pelo controlador, autorização da parada, metadados de publicação verificada e ensaio integrado com SQLite e Firebase emulado. Reutilizar o diário START/STOP/PUBLISH e o contrato C4, sem alterar regras ou protocolo gRPC. L11: sessão persistida pelo START identifica a reserva remota; L12: os comandos e códigos existentes permanecem; L13: o controlador serializa os efeitos e o contexto do supervisor, não o da chamada IPC, controla a comunicação remota. A referência física vem de um fornecedor injetado que deve verificar objeto, captura e perfil; no ensaio esse fornecedor e o Worker são simulados. O executável continua sem hospedagem até integrar Worker, rede e armazenamento reais. Integração normal do controlador aprovada no emulador; composição no executável pendente.
+
+
+| Base e alterações | Sistema e responsável | IDs e resultado | Pendências |
+|---|---|---|---|
+| `dc6f5e3` + alterações sem commit | Fedora 45 amd64 · Augusto/Codex · Go 1.27.5 | RF05, RF19.3, RF49.1, CA02, CA21.1 e CA48 parciais; L11–L13. `TestBootstrapController` validou quatro partidas, duas com resposta perdida da reserva e da publicação, SQLite reaberto e retomada sem repetir efeitos; duas sem cortes na mesma instância. Sessão errada e conta revogada recusadas. Bootstrap e L08 local completos aprovados com detector de corrida. Testes unitários recusam metadados inválidos, contexto divergente, reserva antiga e recuperação administrativa; confirmam repetição sem escrita de transição já observada e publicação já atual. Aprovados `go fmt ./...`, gofmt dos arquivos com tags, `task check`, `go test -race ./...`, vet com tags, `task build`, links locais e `git diff --check` | Worker, Drive, rede e composição no executável; recuperação de START/STOP antes da parada confirmada; recuperação administrativa; limitação de PUBLISH_FIRST após substituição preservada |
+| Mesma base e alterações | Windows amd64 · compilação cruzada no Fedora | CLI e supervisor compilados | Execução nativa, IPC, cofre e ciclo no Windows não realizados |
+
+Nenhum commit, merge, push ou deploy nesta rodada. O contrato de regras C4 e o protocolo gRPC permanecem sem alterações. Próxima etapa: integrar a captura e os metadados verificados do armazenamento ao controlador, antes de habilitar hospedagem no executável. O ensaio usa arquivos descartáveis, perfil e tamanho descompactado fictícios; não comprova conteúdo ZIP, Minecraft ou Drive reais.
+
+
+### Captura e armazenamento verificados — continuação de 28/12/2026
+
+Responsável atual e inicial Augusto, mesma branch `feat/m3a-controlador-firebase` e base `dc6f5e3`, sem commit. Escopo ampliado após pedido de continuidade: preencher os metadados da captura no controlador, verificar ZIPs finais e conectar o publicador ao contrato de objetos já usado por rclone, com reserva de bytes SQLite. L11 preserva conta Drive, perfil, tamanho descompactado e FileID nos campos existentes; sem migração. L12 altera somente a interface Go interna do Worker, ainda simulada: a parada devolve `Capture` completo. O gRPC público permanece igual. L13 conserva a serialização dos efeitos no controlador. O adaptador de captura é limitado a projeto, grupo, mundo, UID, instalação e perfil; não inicia Java nem acessa mundos reais.
+
+O ensaio do controlador agora usa ZIPs reais com `level.dat` fictício, `PublicationStorage`, validação de conteúdo e armazenamento local descartável. O primeiro ensaio dessa composição aprovou quatro partidas com 24 PATCHes, quatro inicializações, quatro paradas e quatro uploads. O teste de armazenamento inicialmente tentou criar PUBLISH diretamente e foi recusado pelo SQLite; a fixture foi corrigida para registrar STOP e confirmar a parada pela transação existente. Após a correção, passaram os cenários de confirmação perdida do upload e da publicação com reabertura do diário, falta de cota, ZIP inseguro, conta divergente, mudança de FileID e objeto incompleto. A substituição mantém os bytes parciais e sua reserva pendente; nenhum objeto anterior é apagado. Validação completa desta continuação aprovada no Fedora conforme o registro abaixo.
+
+
+| Base e alterações | Sistema e responsável | Resultado da continuação | Pendências |
+|---|---|---|---|
+| `dc6f5e3` + alterações sem commit | Fedora 45 amd64 · Augusto/Codex · Go 1.27.5 | Aprovados `go fmt ./...`, gofmt dos testes com tags, `task check`, `go test -race ./...`, `task build`, vet com tags e `git diff --check`. Bootstrap/L08 completos com detector de corrida aprovados em 17,535 s. `TestBootstrapController` com ZIPs reais aprovado também sem detector: quatro partidas e 24 PATCHes, sem duplicação. Capturas recusaram CRC inválido, hash divergente, caminho indevido, symlink, perfil, escopo e tamanho divergentes; isolamento não sobrescreveu destino e retomou a interrupção entre link e remoção | Drive, Minecraft, rede e composição no executável continuam pendentes. A verificação usa um `level.dat` fictício, sem validar o formato NBT ou a prontidão do Minecraft |
+| Mesma base e alterações | Windows amd64 · compilação cruzada no Fedora | Build da CLI, supervisor e binário de testes de ziparchive aprovado | Execução nativa não realizada; hard links e sincronização no Windows não validados por inferência |
+
+As intenções antigas sem conta, perfil ou tamanho descompactado completos não podem enviar por `PublicationStorage`: são bloqueadas, preservando diário e captura, e precisam de reconciliação assistida. Uma publicação já comprovada pela referência atual ainda pode concluir somente o diário. Nenhuma migração implícita, limpeza, commit, merge, push ou publicação externa realizada. Próxima etapa: compor o armazenamento autorizado e o Worker no supervisor, respeitando as dependências L06, L09, L10 e L12 da M3A/M3B.
+
+### Registro em commit solicitado — 28/12/2026
+
+Responsável atual e inicial Augusto. Entrega registrada na branch `feat/m3a-controlador-firebase`, sobre `dc6f5e3`, no commit que contém esta seção, com mensagem `feat(supervisor): integrar Firebase e publicação de capturas verificadas`. Código e testes preservam a versão validada acima; esta rodada acrescenta somente o registro documental e a conferência do diff preparado. M3A permanece em andamento, com as pendências de execução e compatibilidade já registradas. Sem merge, push ou deploy nesta rodada.

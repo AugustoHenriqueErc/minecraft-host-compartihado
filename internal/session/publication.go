@@ -3,6 +3,8 @@ package session
 import (
 	"errors"
 	"time"
+
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 )
 
 // History consulta evidências de publicação; ausência não prova que nunca ocorreu.
@@ -26,7 +28,7 @@ const (
 // Objects verifica tamanho e hash antes de reaproveitar uma captura.
 // Upload nunca sobrescreve o objeto indicado na intenção.
 type Objects interface {
-	Inspect(Intent) (ObjectState, error)
+	Inspect(Intent) (ObjectState, storage.ObjectReference, error)
 	Upload(Intent) error
 	Isolate(Intent) error
 }
@@ -91,7 +93,7 @@ func (p Publisher) Resume(id string, manual bool) error {
 		return p.isolate(o)
 	}
 	r = o.Publication().Revision
-	state, err := p.Storage.Inspect(o.Publication())
+	state, ref, err := p.Storage.Inspect(o.Publication())
 	if err != nil {
 		return p.interrupt(o, err)
 	}
@@ -113,7 +115,7 @@ func (p Publisher) Resume(id string, manual bool) error {
 		if err = p.Storage.Upload(o.Publication()); err != nil {
 			return p.interrupt(o, err)
 		}
-		state, err = p.Storage.Inspect(o.Publication())
+		state, ref, err = p.Storage.Inspect(o.Publication())
 		if err != nil {
 			return p.interrupt(o, err)
 		}
@@ -127,6 +129,10 @@ func (p Publisher) Resume(id string, manual bool) error {
 	o.Status = Executing
 	o.Step = "PUBLISH"
 	o.Result = "VERIFIED"
+	if o.FileID != "" && o.FileID != ref.FileID {
+		return p.interrupt(o, ErrStale)
+	}
+	o.FileID = ref.FileID
 	if o, err = p.Journal.Save(o); err != nil {
 		return err
 	}

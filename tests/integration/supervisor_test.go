@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -69,13 +70,13 @@ func (m *match) Start(r session.Request) error {
 	return nil
 }
 
-func (m *match) Stop(l session.Lease, id string) (int64, string, error) {
+func (m *match) Stop(l session.Lease, id string) (session.Capture, error) {
 	m.stops++
 	if l.Phase != session.Stopping {
-		return 0, "", session.ErrStale
+		return session.Capture{}, session.ErrStale
 	}
 	b := []byte("captura")
-	return int64(len(b)), fmt.Sprintf("%x", sha256.Sum256(b)), os.WriteFile(filepath.Join(m.local, id), b, 0600)
+	return session.Capture{Size: int64(len(b)), UncompressedSize: int64(len(b)), Digest: fmt.Sprintf("%x", sha256.Sum256(b)), ProfileHash: strings.Repeat("b", 64), DriveAccount: "drive"}, os.WriteFile(filepath.Join(m.local, id), b, 0600)
 }
 
 func TestSupervisorMatch(t *testing.T) {
