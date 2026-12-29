@@ -22,7 +22,7 @@ type MatchJournal interface {
 // A captura local permanece disponível pelo ID da publicação.
 type Worker interface {
 	Start(session.Request) error
-	Stop(session.Lease, string) (size int64, digest string, err error)
+	Stop(session.Lease, string) (session.Capture, error)
 }
 
 type MatchCoordinator interface {
@@ -130,15 +130,19 @@ func (c *Controller) stop(op session.Operation) error {
 		return err
 	}
 	id := op.PublicationID
-	size, digest, err := c.worker.Stop(lease, id)
+	capture, err := c.worker.Stop(lease, id)
 	if err != nil {
 		return err
+	}
+	if !capture.Valid() {
+		return session.ErrInvalid
 	}
 	lease, err = c.coordinator.Advance(lease, session.Uploading)
 	if err != nil {
 		return err
 	}
-	pub := session.Intent{ID: id, Kind: "PUBLISH", Lease: lease, Size: size, Digest: digest,
+	pub := session.Intent{ID: id, Kind: "PUBLISH", Lease: lease, Size: capture.Size, Digest: capture.Digest,
+		UncompressedSize: capture.UncompressedSize, ProfileHash: capture.ProfileHash, DriveAccount: capture.DriveAccount,
 		Revision: session.Revision{ID: uuid.Must(uuid.NewV7()).String(), ObjectID: uuid.NewString(), Parent: lease.Base, SessionID: lease.SessionID}}
 	if _, err = c.journal.ConfirmStop(op, pub); err != nil {
 		return err

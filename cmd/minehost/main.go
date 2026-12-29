@@ -1,4 +1,4 @@
-// Comandos de consulta da CLI independente do Minehost.
+// CLI independente do Minehost para consulta e controle pelo supervisor.
 package main
 
 import (
@@ -27,7 +27,7 @@ func main() {
 func execute(ctx context.Context, args []string, in io.Reader, out, diagnostic io.Writer) int {
 	var dir string
 	var w supervisor.World
-	root := &cobra.Command{Use: "minehost", Short: "Consulte o supervisor local e o mundo publicado.", SilenceErrors: true, SilenceUsage: true}
+	root := &cobra.Command{Use: "minehost", Short: "Consulte o supervisor e controle a hospedagem local.", SilenceErrors: true, SilenceUsage: true}
 	root.SetOut(out)
 	root.SetErr(diagnostic)
 	root.SetArgs(args)
@@ -70,6 +70,7 @@ func execute(ctx context.Context, args []string, in io.Reader, out, diagnostic i
 	selectGroup, listGroups := addSelection("group", "Selecione o grupo do projeto autenticado.", "Liste os grupos conhecidos com acesso confirmado.")
 	selectWorld, listWorlds := addSelection("world", "Selecione um mundo do grupo atual.", "Liste os mundos do grupo atual.")
 	var attempted bool
+	addMatchCommands(root, &dir, &attempted, out)
 	isolation.RunE = func(cmd *cobra.Command, args []string) error {
 		if !filepath.IsAbs(dir) || !isolationWorld.Valid() || !group.ValidID(args[0]) {
 			return errors.New("argumentos inválidos")
@@ -193,12 +194,18 @@ func help(cmd *cobra.Command, _ []string) {
 			}
 		}
 	} else {
-		if cmd.Name() == "select" || cmd.Name() == "acknowledge-isolation" {
+		if cmd.Name() == "select" || cmd.Name() == "acknowledge-isolation" || cmd.Name() == "operation" {
 			fmt.Fprint(out, " ID")
+		}
+		if cmd.Name() == "stop" {
+			fmt.Fprint(out, " SESSÃO")
+		}
+		if cmd.Name() == "start" {
+			fmt.Fprint(out, " --base ID")
 		}
 		fmt.Fprint(out, " --dir DIRETÓRIO")
 		if cmd.Flags().Lookup("world") != nil {
-			if cmd.Name() == "acknowledge-isolation" {
+			if cmd.Name() == "acknowledge-isolation" || cmd.Name() == "start" || cmd.Name() == "stop" || cmd.Name() == "operation" {
 				fmt.Fprint(out, " --project ID --group ID --world ID")
 			} else {
 				fmt.Fprint(out, " [--project ID --group ID --world ID]")

@@ -252,3 +252,19 @@ O formato inicial da CLI é `minehost://group/PROJETO/GRUPO`. Usar apenas os doi
 O identificador persistente da instalação fica em `installation.id` no diretório privado. A CLI recebe uma referência da emissão e o vencimento. A consulta por e-mail verificado fica no supervisor. O link permanente pode ser reutilizado em nova emissão. O pedido anterior não autoriza decidir sobre ela.
 
 Sem recursos externos, executar `go test -race -run 'TestSetup|TestLoginRestart|TestInvites|TestLink|TestInvitationJournal' ./cmd/... ./internal/group ./internal/supervisor ./internal/adapters/firebase`. Os testes usam respostas simuladas inclusive para o vencimento. A abertura pelo sistema operacional e o login integrado ao assistente ainda não fazem parte do ensaio.
+
+
+## Coordenador Firebase da hospedagem
+
+O [ensaio do controlador C4](m3a-etapa-c.md#controlador-com-o-adaptador-firebase) substitui o coordenador e a autoridade simulados por adaptadores Firebase contra o emulador. Mantém o contrato L12 e a serialização do controlador, usando START/STOP/PUBLISH já persistidos no diário. O executável de desenvolvimento permanece em consulta; não habilitar hospedagem até compor Worker, rede e armazenamento verificado. O adaptador não recupera automaticamente início ou parada interrompidos antes da confirmação local. A captura final e o armazenamento verificado seguem o [contrato interno de captura](m3a-etapa-c.md#captura-final-e-objetos-verificados), sem alterações no gRPC público.
+
+
+## Início, parada e consulta pela CLI
+
+A CLI usa `Client.Submit` e `Client.Lookup`, com `start --base`, `stop SESSÃO` e `operation ID [--request]`. Exigir diretório absoluto, projeto, grupo e mundo explícitos. O início exige revisão UUIDv7; a parada exige sessão UUIDv4. Validar antes de acessar o canal. `--request-id` permite repetição segura: imprimir o ID antes do envio e recusar reutilização com parâmetros divergentes no supervisor. O prazo da CLI limita o acompanhamento, sem cancelar efeitos aceitos.
+
+`TestMatchCommandValidation` cobre argumentos, identificadores e ajuda; `TestMatchCommandsUnavailable` confere NOT_READY e a orientação de consulta. `operation` é uma leitura: código zero significa registro encontrado, não sucesso da operação. A parada apresenta o ID de publicação separadamente para evitar confundir STOP concluído com PUBLISH concluído.
+
+O trecho CLI de `TestBootstrapController` compila o executável, abre IPC autenticado com controlador injetado e usa os adaptadores Firebase e de armazenamento verificado. Iniciar, repetir o mesmo pedido e consultar por solicitação deve produzir uma única inicialização. Trocar a base mantendo o pedido deve retornar REQUEST_MISMATCH sem escrita. Perder a resposta da publicação deve permitir consultar WAITING_RETRY pelo ID da publicação; repetir STOP não deve salvar nem enviar novamente. Fechar o canal, reabrir SQLite e reconstruir o controlador deve concluir somente o diário. Revogar o operador deve impedir tanto a consulta quanto um novo início. Executar pelo comando bootstrap do [roteiro C4](m3a-etapa-c.md#ensaio-c4-reproduzível), com detector de corrida.
+
+Esse ensaio usa o binário CLI, mas o supervisor fica composto no processo de teste. Não habilita hospedagem no executável de desenvolvimento, não cria JVM e não aprova Windows nativo ou serviços externos reais.

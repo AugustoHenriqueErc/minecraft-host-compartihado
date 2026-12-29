@@ -15,6 +15,7 @@ import (
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/firebase"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 	"github.com/google/uuid"
 )
 
@@ -133,9 +134,9 @@ type isolatedCapture struct {
 	effects int
 }
 
-func (f *isolatedCapture) Inspect(session.Intent) (session.ObjectState, error) {
+func (f *isolatedCapture) Inspect(session.Intent) (session.ObjectState, storage.ObjectReference, error) {
 	f.effects++
-	return "", session.ErrInvalid
+	return "", storage.ObjectReference{}, session.ErrInvalid
 }
 func (f *isolatedCapture) Upload(session.Intent) error  { f.effects++; return session.ErrInvalid }
 func (f *isolatedCapture) Isolate(session.Intent) error { return os.Rename(f.path, f.path+".isolated") }

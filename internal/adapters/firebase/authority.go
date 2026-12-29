@@ -59,20 +59,30 @@ func (r *Registry) World(ctx context.Context, account auth.Account, w supervisor
 	return info, nil
 }
 
-// Prepare verifica a base publicada. A execução de parada ainda depende
-// da integração do controlador com as transições remotas da C4.
+// Prepare verifica a base publicada ou a reserva ativa da mesma instalação.
 func (a *Authority) Prepare(ctx context.Context, p supervisor.Principal, cmd supervisor.Command) (session.Lease, error) {
 	var empty session.Lease
 	if p.UID != a.account.UID || p.InstallationID != a.installation || cmd.Key.ProjectID != a.account.ProjectID || (p.Role != session.Owner && p.Role != session.Admin && p.Role != session.Operator) {
 		return empty, session.ErrDenied
 	}
-	if cmd.SessionID != "" {
-		return empty, session.ErrTransition
-	}
 	c := group.Command{Key: cmd.Key, UID: p.UID, InstallationID: p.InstallationID, OperationID: cmd.RequestID}
 	data, _, err := a.registry.readCatalog(ctx, c)
 	if err != nil {
 		return empty, err
+	}
+	if cmd.SessionID != "" {
+		s, err := data.snapshot(cmd.Key, cmd.WorldID)
+		if err != nil {
+			return empty, err
+		}
+		l := s.Active
+		if l.UID != p.UID || l.InstallationID != p.InstallationID {
+			return empty, session.ErrDenied
+		}
+		if cmd.BaseRevisionID != "" || l.SessionID != cmd.SessionID || l.Phase != session.Running {
+			return empty, session.ErrStale
+		}
+		return l, nil
 	}
 	if data.Phase != session.Free || data.Session != nil {
 		return empty, session.ErrBusy

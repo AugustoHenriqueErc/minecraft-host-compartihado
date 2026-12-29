@@ -11,6 +11,7 @@ import (
 
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/adapters/sqlite"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/storage"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/testkit/coordinator"
 	"github.com/google/uuid"
 )
@@ -22,18 +23,18 @@ type files struct {
 	uploads       int
 }
 
-func (f *files) Inspect(i session.Intent) (session.ObjectState, error) {
+func (f *files) Inspect(i session.Intent) (session.ObjectState, storage.ObjectReference, error) {
 	b, err := os.ReadFile(filepath.Join(f.remote, i.Revision.ObjectID))
 	if os.IsNotExist(err) {
-		return session.ObjectMissing, nil
+		return session.ObjectMissing, storage.ObjectReference{}, nil
 	}
 	if err != nil {
-		return "", err
+		return "", storage.ObjectReference{}, err
 	}
 	if int64(len(b)) != i.Size || fmt.Sprintf("%x", sha256.Sum256(b)) != i.Digest {
-		return session.ObjectIncomplete, nil
+		return session.ObjectIncomplete, storage.ObjectReference{}, nil
 	}
-	return session.ObjectVerified, nil
+	return session.ObjectVerified, storage.ObjectReference{}, nil
 }
 func (f *files) Upload(i session.Intent) error {
 	if f.failure != nil {

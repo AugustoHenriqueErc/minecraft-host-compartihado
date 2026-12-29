@@ -102,17 +102,17 @@ func (b objects) ref(i session.Intent) storage.ObjectReference {
 		Size: i.Size, UncompressedSize: i.Size, SHA256: i.Digest}
 }
 
-func (b objects) Inspect(i session.Intent) (session.ObjectState, error) {
+func (b objects) Inspect(i session.Intent) (session.ObjectState, storage.ObjectReference, error) {
 	_, err := b.store.Complete(context.Background(), b.ref(i))
 	switch {
 	case err == nil:
-		return session.ObjectVerified, nil
+		return session.ObjectVerified, storage.ObjectReference{}, nil
 	case errors.Is(err, storage.ErrMissing):
-		return session.ObjectMissing, nil
+		return session.ObjectMissing, storage.ObjectReference{}, nil
 	case errors.Is(err, storage.ErrChanged):
-		return session.ObjectIncomplete, nil
+		return session.ObjectIncomplete, storage.ObjectReference{}, nil
 	}
-	return "", err
+	return "", storage.ObjectReference{}, err
 }
 
 func (b objects) Upload(i session.Intent) error {
@@ -139,7 +139,7 @@ func TestPublishThroughObjectStore(t *testing.T) {
 	published(t, x, x.ids[0])
 	i := x.pub
 	i.Revision.ObjectID = x.ids[0]
-	if state, err := b.Inspect(i); err != nil || state != session.ObjectVerified {
+	if state, _, err := b.Inspect(i); err != nil || state != session.ObjectVerified {
 		t.Fatal(state, err)
 	}
 }
