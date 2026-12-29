@@ -56,9 +56,22 @@ Proposta de códigos para os primeiros casos de L12. O adaptador deve traduzir c
 | Credencial local rejeitada | `AUTHENTICATION / INSTANCE_UNAUTHORIZED` | Conferir a instância e renovar a credencial | Não repetir com a mesma credencial |
 | `session.ErrDenied` | `PERMISSION / OPERATION_DENIED` | Conferir o papel no grupo | Não |
 | `session.ErrUncertain` | `NETWORK / RESULT_UNCERTAIN` | Consultar e reconciliar antes de repetir | Somente a consulta |
+| Login Firebase ausente ou inválido | `AUTHENTICATION / LOGIN_REQUIRED` | Entrar na mesma conta e consultar o pedido | Sem repetição automática |
+| Cofre indisponível | `AUTHENTICATION / VAULT_UNAVAILABLE` | Desbloquear o cofre e consultar o pedido | Após correção, consultar antes de reenviar |
+| Falha transitória na renovação | `NETWORK / AUTH_UNAVAILABLE` | Conferir conexão e consultar o pedido | Após correção, consultar antes de reenviar |
 | Causa desconhecida | `INTERNAL / INTERNAL_ERROR` | Consultar o diagnóstico local | Não |
 
+Esses erros de autenticação são traduzidos por `commandError` quando a autoridade recusa aceite, consulta ou reconhecimento de isolamento. O catálogo reutiliza a tradução, preservando `WORLD_UNAVAILABLE` para a falha transitória de consulta já publicada. A recusa do token IPC permanece distinta da sessão Firebase. O campo `retryable` não autoriza repetir efeitos sem consulta. Depois do aceite, uma falha de execução permanece `RESULT_UNCERTAIN` até reconciliação; não inferir ausência de efeitos a partir de falha de login posterior.
+
+`TestAuthenticationFailures` confere códigos, categorias, ação, repetibilidade e ausência de segredo fictício mesmo em erros encapsulados. `TestSupervisorMatch` exercita pelo IPC real e SQLite a recusa antes do registro, a preservação do ID, a consulta após reautorização e a repetição de STOP concluído sem alterar sua versão nem repetir parada, upload ou publicação. A autoridade e o Worker são simulados. Executar `go test -race -run 'TestAuthenticationFailures|TestSupervisorMatch' ./internal/ipc ./tests/integration`.
+
 Manter os números dos campos e dos valores publicados. Reservar nomes e números removidos. Adicionar campos opcionais sem mudar o sentido dos antigos. Estados desconhecidos não habilitam comandos. Mudanças incompatíveis exigem outra versão do pacote e validação com cliente anterior.
+
+### Fronteira da composição e L13
+
+O controlador serializa início, parada, publicação e reconhecimento pelo mesmo mutex da instalação. A consulta de operações usa autorização e diário sem adquirir esse mutex; não deve aguardar upload. O canal mantém o estado da instância separado do estado remoto da partida. A intenção precede os efeitos, e fechar o cliente não cancela o trabalho aceito.
+
+A composição no executável continua pendente: antes de habilitar hospedagem, fornecer autoridade com elegibilidade real, coordenador da mesma conta/instalação, Worker com prontidão e parada segura, capturas e armazenamento autorizado. O catálogo de consultas sozinho não satisfaz essas condições. Não usar Worker simulado como alternativa no executável nem marcar RUNNING por haver login. Concluir L06/L09 e o canal restrito com Vitor, L10 para rede, compatibilidade entre binários em L12 e logs/limpeza em L13. A verificação em simuladores não encerra esses ensaios.
 
 ## Como verificar
 

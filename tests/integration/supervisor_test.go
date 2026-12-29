@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/auth"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/client"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/ipc"
 	"github.com/AugustoHenriqueErc/minecraft-host-compartihado/internal/session"
@@ -38,10 +39,14 @@ type match struct {
 	remote        *remote
 	local         string
 	denied        atomic.Bool
+	reauth        atomic.Bool
 	starts, stops int
 }
 
 func (m *match) Authorize(_ context.Context, w supervisor.World) (supervisor.Principal, error) {
+	if m.reauth.Load() {
+		return supervisor.Principal{}, auth.ErrReauth
+	}
 	if m.denied.Load() || w.Key != m.r.Key || w.WorldID != m.r.WorldID {
 		return supervisor.Principal{}, session.ErrDenied
 	}
@@ -115,11 +120,23 @@ func TestSupervisorMatch(t *testing.T) {
 	_, err = c.Submit(ctx, cmd)
 	expect(err, "NOT_READY")
 	check(t, server.Events.Publish(supervisor.Running))
+	m.reauth.Store(true)
+	unauthorized, err := c.Submit(ctx, cmd)
+	expect(err, "LOGIN_REQUIRED")
+	if unauthorized.RequestID == "" {
+		t.Fatal("identificador perdido na recusa de autenticação")
+	}
+	if _, err = j.LookupOperation(unauthorized.RequestID, ""); !errors.Is(err, session.ErrMissing) {
+		t.Fatal("pedido registrado sem autenticação", err)
+	}
+	m.reauth.Store(false)
+	cmd.RequestID = unauthorized.RequestID
 	rejected, err := c.Submit(ctx, cmd)
 	check(t, err)
 	if rejected.Status != session.Failed || rejected.Failure == nil || rejected.Failure.Code != "RESERVATION_REJECTED" {
 		t.Fatal(rejected)
 	}
+	cmd.RequestID = ""
 	start, err := c.Submit(ctx, cmd)
 	check(t, err)
 	if start.Status != session.Completed || start.SessionID == "" {
@@ -145,10 +162,28 @@ func TestSupervisorMatch(t *testing.T) {
 		t.Fatal(stop)
 	}
 	cmd.RequestID = stop.RequestID
+	before, err := j.LookupOperation(stop.RequestID, "")
+	check(t, err)
+	m.reauth.Store(true)
+	_, err = c.Submit(ctx, cmd)
+	expect(err, "LOGIN_REQUIRED")
+	_, err = c.Lookup(ctx, w, stop.RequestID, "")
+	expect(err, "LOGIN_REQUIRED")
+	m.reauth.Store(false)
+	found, err := c.Lookup(ctx, w, stop.RequestID, "")
+	check(t, err)
+	if found != stop {
+		t.Fatal("resultado perdido após reautorização", found)
+	}
 	again, err = c.Submit(ctx, cmd)
 	check(t, err)
 	if again != stop {
 		t.Fatal(again)
+	}
+	after, err := j.LookupOperation(stop.RequestID, "")
+	check(t, err)
+	if after.Version != before.Version {
+		t.Fatal("reautorização alterou a operação concluída")
 	}
 	pub, err := c.Lookup(ctx, w, "", stop.PublicationID)
 	check(t, err)

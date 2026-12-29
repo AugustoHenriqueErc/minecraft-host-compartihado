@@ -25,6 +25,12 @@ func commandError(err error) error {
 	switch {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return status.FromContextError(err).Err()
+	case errors.Is(err, auth.ErrReauth), errors.Is(err, auth.ErrSignedOut):
+		return failure(codes.Unauthenticated, "AUTHENTICATION", "LOGIN_REQUIRED", "Sessão Firebase inválida.", "Entre novamente na mesma conta e consulte o pedido antes de repetir.", false)
+	case errors.Is(err, auth.ErrVault):
+		return failure(codes.FailedPrecondition, "AUTHENTICATION", "VAULT_UNAVAILABLE", "Cofre indisponível.", "Desbloqueie o cofre e consulte o pedido antes de repetir.", true)
+	case errors.Is(err, auth.ErrRefresh):
+		return failure(codes.Unavailable, "NETWORK", "AUTH_UNAVAILABLE", "Renovação da sessão indisponível.", "Confira a conexão e consulte o pedido antes de repetir.", true)
 	case errors.Is(err, session.ErrInvalid):
 		return failure(codes.InvalidArgument, "VALIDATION", "INVALID_WORLD", "Pedido ou mundo inválido.", "Confira os identificadores.", false)
 	case errors.Is(err, session.ErrDenied):
@@ -151,12 +157,6 @@ func catalogError(err error) error {
 	}
 	if errors.Is(err, session.ErrOffline) || errors.Is(err, auth.ErrRefresh) {
 		return failure(codes.Unavailable, "NETWORK", "WORLD_UNAVAILABLE", "Consulta indisponível.", "Confira a conexão.", true)
-	}
-	if errors.Is(err, auth.ErrReauth) || errors.Is(err, auth.ErrSignedOut) {
-		return failure(codes.Unauthenticated, "AUTHENTICATION", "LOGIN_REQUIRED", "Sessão Firebase inválida.", "Entre novamente.", false)
-	}
-	if errors.Is(err, auth.ErrVault) {
-		return failure(codes.FailedPrecondition, "AUTHENTICATION", "VAULT_UNAVAILABLE", "Cofre indisponível.", "Desbloqueie o cofre.", true)
 	}
 	return commandError(err)
 }

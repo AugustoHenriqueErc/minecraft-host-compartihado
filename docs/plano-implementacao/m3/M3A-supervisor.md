@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Augusto
 
-**Branch** `feat/m3a-controlador-firebase` (base `dc6f5e3`) · **Anteriores** `feat/m3a-c4-publicacao` (base `9aa209c`), `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
+**Branch** `feat/m3a-contratos-autenticacao` (base `4d36ff8`) · **Anteriores** `feat/m3a-controlador-firebase` (base `dc6f5e3`), `feat/m3a-c4-publicacao` (base `9aa209c`), `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -35,6 +35,7 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [ ] Compor a execução no supervisor e validar recuperação administrativa antes de usar as regras fora do emulador.
 - [x] Encerrar explicitamente a pendência local DIVERGENT após isolamento e parada segura, preservando arquivos e estado remoto (ADR 013). Validado com controlador, cliente e CLI locais; contrato Firebase C4 validado no emulador, integração de execução pendente.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
+- [x] Traduzir falhas de login, cofre e renovação nos comandos de partida e validar consulta/repetição após reautorização pelo IPC, sem duplicar efeitos. Autoridade simulada; login real e compatibilidade entre binários continuam pendentes.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
 - [ ] Executar L10 com Augusto e a dupla em dois PCs. Testar acesso pela tailnet do grupo, isolamento da LAN e de outro grupo, perda e retorno da rede.
 - [x] Implementar consulta e assinatura do estado por gRPC com token por instância e verificar o socket Unix entre processos da mesma conta.
@@ -192,3 +193,27 @@ Augusto permanece responsável atual e inicial. O usuário autorizou o commit e 
 Validação no Fedora: aprovados `go fmt ./...`, `task check` (formatação, vet e testes), `go test -race ./...`, `task build`, `go vet -tags=firebase,bootstrap ./tests/firebase` e `git diff --check`. Escopo: RF44, RF45, RF49.1 e CA48 parciais, L12. Ensaios Firebase emulado não repetidos nesta rodada; preservadas as evidências anteriores. Windows nativo e serviços reais não executados. Integração local prevista com atualização da `main` por fast-forward e merge `--no-ff`; sem push.
 
 Integração: commit `cf95e5f`, somado ao precursor `b11eb3a`, integrado sem conflitos pelo merge que contém este registro. `main` já estava atualizada com `origin/main` (`dc6f5e3`); conferência por `--ff-only` aprovada. Árvore integrada conferida como idêntica a `cf95e5f` antes deste registro; `task check`, `task build` e conferência do diff preparado aprovados na integração no Fedora. Branch de origem preservada; sem push. As pendências por plataforma e a composição real continuam abertas.
+
+
+### Continuação L12 e alinhamento documental — 29/12/2026
+
+Responsável atual e inicial Augusto. Branch `feat/m3a-contratos-autenticacao`, base `4d36ff8`, alterações sem commit. M3A permanece em andamento. Escopo desta rodada: tradução de erros na fronteira IPC, reutilização no catálogo, testes de reautorização e alinhamento dos documentos ao ADR 013. Sem alteração de Protobuf, esquema SQLite, regras Firebase ou habilitação de hospedagem no executável.
+
+`LOGIN_REQUIRED`, `VAULT_UNAVAILABLE` e `AUTH_UNAVAILABLE` distinguem falhas de autenticação remota do erro interno e da credencial IPC. `WORLD_UNAVAILABLE` permanece no catálogo para compatibilidade. A consulta e a repetição após reautorização preservam ID, versão e efeitos. Erros depois do aceite continuam exigindo reconciliação. A composição foi examinada: o executável dispõe apenas do catálogo e não pode habilitar hospedagem sem elegibilidade, Worker, rede e armazenamento autorizados. As condições estão detalhadas no roteiro L12/L13.
+
+| Base e alterações | Sistema | Validação | Pendências |
+|---|---|---|---|
+| `4d36ff8` + alterações desta rodada | Fedora · Augusto/Codex | Aprovados testes focados de autenticação/repetição pelo IPC com detector de corrida, `go fmt ./...`, `task check`, `go test -race ./...` e `task build`; `git diff --check`, links/âncoras locais dos documentos alterados e preservação dos IDs RF/CA conferidos. Autoridade e Worker simulados; SQLite e transporte local reais | Compatibilidade com binário anterior, login prolongado real, composição de execução e ensaios L06/L09/L10 |
+| Mesma base e alterações | Windows amd64 · compilação cruzada no Fedora | CLI, supervisor e teste IPC compilados; execução nativa não realizada | Named pipe, cofre e recuperação nativa continuam pendentes |
+
+Guia, especificação, matriz L05, política de armazenamento e tarefas de M2/M4/M5 alinhados à recuperação da última partida. IDs preservados: CA81 identificado como critério histórico substituído, CA82 e critérios de reconciliação ajustados ao ADR 013. Os registros antigos de execução permanecem como evidências históricas; não são aprovação automática do novo escopo. Corrigida também a descrição do ensaio C4 que já usa a CLI compilada.
+
+Próximo passo: concluir com Vitor o canal e as evidências de prontidão/parada do Worker (L12, L06/L09) e validar a rede em L10 antes de compor o ciclo real. Logs e limpeza de L13, recuperação administrativa e `PUBLISH_FIRST` antigo continuam pendentes. Sem ensaios externos, commit, merge ou push nesta rodada.
+
+### Registro em commit solicitado — 29/12/2026
+
+Por solicitação do usuário, alterações da continuação acima registradas no commit que contém esta seção, com mensagem `fix(ipc): distinguir falhas de autenticação e alinhar documentação ao ADR 013`. Branch `feat/m3a-contratos-autenticacao` preservada; Augusto permanece responsável atual e inicial. Mantidas as validações registradas acima, sem mudança posterior no código. Conferência do diff preparado, incluindo o teste novo, aprovada. M3A continua em andamento; sem merge ou push nesta rodada.
+
+### Integração local solicitada — 29/12/2026
+
+Commit `b226d0c` integrado na `main` pelo merge `--no-ff` que contém este registro, sem conflitos. Após `git fetch origin`, a atualização `--ff-only` confirmou a `main` já atualizada. Aprovados na árvore integrada no Fedora: `task check`, `go test -race ./...`, `task build` e `git diff --cached --check`. Windows nativo e serviços externos não executados. Augusto permanece responsável atual e inicial; M3A em andamento. Branch de origem preservada, sem push. A continuação autorizada será o detalhamento do contrato do Worker em L12, respeitando a responsabilidade de Vitor pela M3B e os ensaios pendentes.

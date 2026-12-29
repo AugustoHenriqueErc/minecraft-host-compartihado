@@ -28,7 +28,7 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 - [x] Exigir no adaptador do Drive o cliente OAuth indicado pelo proprietário, segredo configurado e autorização individual presente.
 - [x] Interromper a entrada do rclone e descartar a resposta da primeira publicação no emulador. Reabrir o SQLite após cada falha e conferir o resultado pela segunda conta.
 - [x] Exercitar o corte TCP local e a perda de confirmação com revisão anterior, dois checkpoints locais e objeto parcial visível.
-- [ ] Executar L08 com Augusto em arquivos descartáveis. Interromper o Drive antes do envio completo e o Firebase após a gravação. Registrar a referência e o histórico antes e depois da retomada.
+- [ ] Executar L08 com Augusto em arquivos descartáveis. Interromper o Drive antes do envio completo e o Firebase após a gravação. Registrar a publicação atual, a reserva e o diário antes e depois da retomada, conforme o ADR 013.
 - [x] Consultar o saldo livre pelo rclone e testar a leitura no cálculo do SQLite com respostas simuladas.
 - [x] Testar com rclone simulado a conferência do ID configurado e a escrita, releitura e remoção de um objeto descartável.
 - [x] Registrar a prova por projeto, grupo, conta e pasta no diário e reconciliar a limpeza após interrupção com rclone simulado.
@@ -43,7 +43,7 @@ Download e verificação do rclone privado, integração com o cofre de M2A, ace
 - [x] Implementar cálculo de espaço, cota pessoal, reservas de bytes e verificação da cópia por releitura, tamanho e SHA-256. Separar revisão lógica e objeto físico.
 - [x] Integrar em simulação local o envio, a publicação condicional, leitura pelo segundo host e recuperação pelo diário. Simular disco cheio, objeto corrompido e autorização revogada. Proteger a última cópia válida.
 - [x] Registrar a prova local em docs/testes/m2-publicacao-remota.md.
-- [ ] Retestar migração e retenção completas em M5B, inclusive CA23.2 e CA82.
+- [ ] Retestar migração, substituição da última cópia e limpeza autorizada em M5B, inclusive CA23.2 e CA82 sob o ADR 013.
 
 **Condição de conclusão** — O segundo host obtém os mesmos bytes da revisão confirmada. A retomada não duplica revisão nem checkpoint e a reserva só é liberada após confirmação válida.
 

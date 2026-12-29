@@ -19,7 +19,7 @@ Completar fluxos GUI e equivalentes CLI com M5A e M5B. Conferir D11 e CA43.
 - [Critérios sob responsabilidade da entrega](../../entregas-mvp.md) — CA43
 - [Riscos](../../riscos-seguranca.md) — SEC04, SEC10
 
-- [ ] Montar uma tabela de operações da GUI com comando ou opção equivalente, papel, entradas, efeito, evento e erro esperado. Incluir administração, restauração, retenção e recuperação.
+- [ ] Montar uma tabela de operações da GUI com comando ou opção equivalente, papel, entradas, efeito, evento e erro esperado. Incluir administração, recuperação da última partida e limpeza autorizada conforme o [ADR 013](../../adr/013-recuperacao-ultima-partida.md), sem histórico selecionável ou limites de quantidade.
 - [ ] Completar lacunas das interfaces com o cliente compartilhado. Repetir convites, permissões e os fluxos de M5A e M5B inteiramente pela GUI e depois pela CLI.
 - [ ] Repetir CA86.1 com parada remota, cancelamento e perda de rede. Conferir a CLI sem GUI e as mesmas preferências após edição manual.
 - [ ] Criar task test:e2e para cenários automatizados sob demanda. Relacionar os cenários restantes aos roteiros manuais e identificar pendências por sistema.

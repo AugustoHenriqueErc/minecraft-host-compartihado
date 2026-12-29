@@ -182,7 +182,7 @@ O ensaio do adaptador `ClaimHost` parte da referência posterior à segunda hosp
 
 ### Controlador com o adaptador Firebase
 
-`TestBootstrapController`, incluído no mesmo comando bootstrap, injeta `firebase.Match` e `firebase.Authority` no controlador existente. O teste usa SQLite reaberto, Auth e banco emulados. Não usa a CLI nem o executável do supervisor; os testes locais anteriores continuam cobrindo gRPC e cliente.
+`TestBootstrapController`, incluído no mesmo comando bootstrap, injeta `firebase.Match` e `firebase.Authority` no controlador existente. O teste usa SQLite reaberto, Auth e banco emulados. Também executa a CLI compilada pelo IPC, com o supervisor composto no processo de teste. Não executa o binário do supervisor nem o Worker real.
 
 **Hipótese e critério.** O contrato C4 suporta início, parada e publicação pelo controlador sem duplicar efeitos após perda de resposta. Executar duas partidas cortando a resposta da reserva e da publicação depois de o banco aceitá-las. Exigir releitura da reserva antes de iniciar o Worker, parada em STOPPING, publicação atômica e diário em espera quando sua resposta se perde. Reabrir SQLite, avançar o relógio ao prazo persistido e retomar somente a consulta. A conclusão não pode repetir PATCH, parada ou upload. Executar mais duas partidas sem cortes na mesma instância, comprovando a liberação do vínculo local. Recusar sessão errada na parada e novos comandos após revogação.
 

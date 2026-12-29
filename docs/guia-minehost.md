@@ -1,8 +1,8 @@
 # Minehost — Como iniciar o servidor e trocar de host
 
-Este guia descreve os comandos previstos na [especificação do Minehost](especificacao-minecraft-host-compartilhado.md). A aplicação ainda está em fase de planejamento. Os comandos dependem da implementação e disponibilidade do pacote `minehost` nos dois PCs.
+Este guia descreve os comandos previstos na [especificação do Minehost](especificacao-minecraft-host-compartilhado.md). A aplicação está em desenvolvimento; a disponibilidade atual da CLI está descrita em [Comandos de hospedagem](#comandos-de-hospedagem-na-cli-de-desenvolvimento). Os comandos dependem da implementação e disponibilidade do pacote `minehost` nos dois PCs.
 
-Pela interface gráfica, você poderá administrar o grupo, hospedar, ajustar cotas, retomar envios e restaurar backups. Ela também orientará a recuperação de sessões órfãs. O terminal oferecerá todas essas operações, diagnósticos mais detalhados e controle avançado dos supervisores. Você poderá usar a CLI sem instalar a interface gráfica.
+Pela interface gráfica, você poderá administrar o grupo, hospedar, ajustar cotas, retomar envios e recuperar a última partida. Ela também orientará a recuperação de sessões órfãs. O terminal oferecerá todas essas operações, diagnósticos mais detalhados e controle avançado dos supervisores. Você poderá usar a CLI sem instalar a interface gráfica.
 
 O **host** é o PC que executa o servidor de Minecraft Java. Durante a partida, o mundo fica salvo nesse PC. Ao encerrar a sessão, o Minehost publica uma cópia verificada no Google Drive. Cada publicação recebe um identificador de revisão.
 
@@ -24,7 +24,7 @@ Se você só joga, pode entrar sem instalar o Minehost ou fazer login no Firebas
 
 ## Arquivar ou excluir um mundo
 
-Em **Mundos**, OWNER e ADMIN podem arquivar um mundo fora de uso. Ele sai da lista padrão e não pode ser hospedado até ser desarquivado. As cópias continuam sujeitas à retenção.
+Em **Mundos**, OWNER e ADMIN podem arquivar um mundo fora de uso. Ele sai da lista padrão e não pode ser hospedado até ser desarquivado. A última cópia oficial e o último checkpoint válido continuam protegidos conforme o ADR 013.
 
 **A exclusão de um grupo ou mundo é permanente após a confirmação do OWNER.** Confira o nome e os mundos afetados antes de confirmar. O grupo precisa estar livre, sem publicação ou recuperação pendente. A exclusão do cadastro não apaga automaticamente arquivos no Drive.
 
@@ -83,7 +83,7 @@ O aviso está previsto na configuração inicial e no diagnóstico da GUI e da C
 
 O convite individual vale **sete dias** desde a emissão. Se o convidado recusar ou o prazo acabar, emita outro convite para a mesma conta. Reenviar o link antigo, por si só, não reinicia o prazo. Se o administrador que convidou sair ou perder o papel, o convite continua válido até o vencimento.
 
-O MVP aceita apenas uma pasta compartilhada do Meu Drive. Se a conta for institucional, confira as regras de compartilhamento da instituição. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. O envio de um novo checkpoint por outro host não libera espaço na sua conta. Com sua autorização, ao abrir o Minehost, o aplicativo verifica e exclui automaticamente seus checkpoints e revisões oficiais excedentes que atendem à política de retenção, mesmo se você só for jogar. Você também pode solicitar a limpeza. Só conte com o espaço após a atualização da cota.
+O MVP aceita apenas uma pasta compartilhada do Meu Drive. Se a conta for institucional, confira as regras de compartilhamento da instituição. Use apenas hosts de confiança, pois editores podem modificar backups diretamente. Cada host deve conferir a própria cota e testar se os demais conseguem baixar um arquivo enviado por ele. O envio de um novo checkpoint por outro host não libera espaço na sua conta. Com sua autorização, ao abrir o Minehost, o aplicativo verifica e exclui automaticamente suas cópias substituídas que já não estejam protegidas, em uso ou vinculadas a pendências, mesmo se você só for jogar. Você também pode solicitar a limpeza. Só conte com o espaço após a atualização da cota.
 
 Consulte a [matriz de permissões e o roteiro de revogação](matriz-permissoes.md) antes de mudar o acesso de um membro.
 
@@ -127,8 +127,8 @@ Encerre a partida antes de atualizar ou reverter o Java em uso. A reversão do J
 ## Como planejar a saída de um membro?
 
 1. Se o membro estiver hospedando, aguarde a publicação final e a liberação do mundo. Invalidar uma sessão em recuperação não remove o membro.
-2. Confira os arquivos que precisam continuar disponíveis em cada mundo. Com a autorização do titular da conta de destino, acompanhe a migração e a verificação das cópias. Os originais permanecem com o antigo titular. Mesmo que o arquivo mude, a revisão mantém o ID, o autor e a data de publicação. Reenviar a mesma revisão após uma falha também não duplica a entrada no histórico.
-3. Se faltar espaço, aguarde a liberação de cota ou peça ao OWNER para rever a retenção. Confira o novo espaço necessário antes de retomar.
+2. Confira os arquivos que precisam continuar disponíveis em cada mundo. Com a autorização do titular da conta de destino, acompanhe a migração e a verificação das cópias. Os originais permanecem com o antigo titular. Mesmo que o arquivo mude, a revisão mantém o ID, o autor e a data de publicação. Reenviar a mesma revisão após uma falha também não cria outra publicação.
+3. Se faltar espaço, aguarde a liberação de cota ou ajuste os limites pessoais, preservando as cópias protegidas. Confira o novo espaço necessário antes de retomar.
 4. Se a pessoa continuar jogando, preserve o cadastro de jogador e o acesso à rede. Se também sair do jogo, remova o cadastro para que o host atualize a whitelist e peça ao administrador para retirar o acesso ao Tailscale. Confira OP separadamente.
 5. Retire manualmente o acesso à pasta e aos arquivos compartilhados diretamente no Drive. Confira as pendências por serviço mesmo depois da remoção no Firebase. Cópias já baixadas podem continuar no PC da pessoa.
 
@@ -146,7 +146,7 @@ O Minehost mantém o login após reiniciar o computador. A CLI e a GUI compartil
 
 Se estiver hospedando, escolha cancelar ou encerrar a partida e sair. Se a publicação falhar, corrija o problema e use `minehost retry` no PC original. Aguarde a confirmação da publicação e da liberação da reserva antes de sair ou remover o host pelo fluxo normal.
 
-Sem conexão, a GUI e a CLI podem mostrar os dados que você já consultou neste PC. Confira a hora da última atualização. Um histórico parcial pode omitir revisões, e um mundo nunca consultado aparece sem dados locais. Mesmo que a última consulta tenha mostrado o grupo livre, aguarde a confirmação online antes de iniciar uma partida.
+Sem conexão, a GUI e a CLI podem mostrar os dados que você já consultou neste PC. Confira a hora da última atualização. Uma consulta parcial pode omitir mundos ou operações, e um mundo nunca consultado aparece sem dados locais. Mesmo que a última consulta tenha mostrado o grupo livre, aguarde a confirmação online antes de iniciar uma partida.
 
 No diagnóstico de conectividade, confira quais ações continuam disponíveis e a última verificação do Tailscale, do Firebase e do Google Drive. Se apenas o Tailscale cair, o acesso dos jogadores pela rede privada fica indisponível, mas o host ainda pode publicar o mundo. Se apenas o Drive cair, a partida pode continuar com salvamento local seguro. Após encerrar, aguarde a publicação e a liberação do mundo antes de trocar de host.
 
@@ -177,7 +177,7 @@ Substitua `ID` pelo grupo. O exemplo limita o Minehost a 150 GB no total, dos qu
 
 Após selecionar um mundo, consulte `minehost storage usage --world ID` com o identificador do mundo. Use `minehost doctor` para verificar se pode hospedar. Se faltar espaço, confira qual limite foi atingido antes de alterá-lo. Outra pessoa com capacidade pode iniciar quando o grupo estiver livre. Se já houver uma publicação pendente, resolva-a no host original com `minehost retry` antes de trocar.
 
-O OWNER escolhe quantos checkpoints e revisões oficiais manter em cada mundo. O padrão é **3 checkpoints e 2 revisões**, incluindo a atual. O mínimo é um de cada. Com apenas uma revisão, a anterior pode ser excluída após a publicação verificada da próxima. Aumentar o limite depois não recupera arquivos apagados. Consulte `minehost history` para saber quais revisões ainda podem ser restauradas.
+O MVP preserva **a cópia oficial atual e o último checkpoint remoto válido da sessão pertinente**, conforme o [ADR 013](adr/013-recuperacao-ultima-partida.md). A cópia anterior permanece protegida até verificar e confirmar a substituta. Arquivos antigos podem continuar ocupando espaço até a limpeza autorizada. Não há escolha de versões históricas, comando `minehost history` ou limites configuráveis de quantidade de cópias no MVP.
 
 Veja o [cálculo da capacidade e exemplos](armazenamento-e-elegibilidade.md).
 
@@ -189,11 +189,11 @@ Você pode ajustar preferências, caminhos, memória e prazos pela GUI, pela CLI
 
 Em cada PC, escolha um [perfil de memória](especificacao-minecraft-host-compartilhado.md#primeira-partida-e-configurações-d10) que deixe espaço para jogar e hospedar ao mesmo tempo. A escolha vale para todos os mundos daquele computador.
 
-Execute `minehost status` e confira se existe uma revisão publicada e o estado é `FREE` (livre). Se outro PC reservar o grupo primeiro, aguarde a liberação e confira a lista de mundos antes de tentar novamente. Se a inicialização falhar, siga a orientação de retomada no PC que a iniciou. Se o grupo aparecer sem estado válido, use a recuperação assistida e preserve o histórico. **O segundo PC nunca precisa executar `init` para receber o mundo.**
+Execute `minehost status` e confira se existe uma revisão publicada e o estado é `FREE` (livre). Se outro PC reservar o grupo primeiro, aguarde a liberação e confira a lista de mundos antes de tentar novamente. Se a inicialização falhar, siga a orientação de retomada no PC que a iniciou. Se o grupo aparecer sem estado válido, use a recuperação assistida e preserve os dados e o diário. **O segundo PC nunca precisa executar `init` para receber o mundo.**
 
 ## Alternar entre mundos
 
-Cada mundo tem um nome para exibição e um ID permanente. Se o nome mudar, use o mesmo ID para selecionar o mundo e consultar seu histórico. Confira também o grupo, pois grupos diferentes podem ter mundos com o mesmo nome. Por exemplo, configure `criativo_amigos_MPMG` em modo criativo e `hardcore_amigos_faculdade` com hardcore ativado. No MVP, ambos usam a versão 26.4.
+Cada mundo tem um nome para exibição e um ID permanente. Se o nome mudar, use o mesmo ID para selecionar o mundo e consultar a publicação atual. Confira também o grupo, pois grupos diferentes podem ter mundos com o mesmo nome. Por exemplo, configure `criativo_amigos_MPMG` em modo criativo e `hardcore_amigos_faculdade` com hardcore ativado. No MVP, ambos usam a versão 26.4.
 
 1. Encerre a partida com `minehost stop` no host e aguarde a publicação. Se houver envio pendente, resolva-o antes da troca.
 2. Execute `minehost world list` e confira o nome, o ID e a versão do mundo desejado.
@@ -235,11 +235,11 @@ O Minehost verifica o disco a cada 30 segundos e o Drive a cada 5 minutos. Se vo
 
 Ao encerrar a partida, o host publica uma revisão oficial para o próximo host baixar. Ela ocupa espaço além dos checkpoints. Se faltar cota para publicar, preserve os arquivos e a reserva, corrija o saldo e execute `minehost retry` no PC original.
 
-A cada 15 minutos de partida, o host tenta salvar uma cópia de recuperação no Drive. Confira em `minehost status` o horário da última captura remota verificada. Uma conexão lenta ou falta de espaço pode aumentar o intervalo entre cópias válidas. Por padrão, o grupo mantém os três checkpoints válidos mais recentes do mundo. Cópias antigas de outros hosts podem continuar ocupando espaço nas contas deles até a próxima limpeza.
+A cada 15 minutos de partida, o host tenta salvar uma cópia de recuperação no Drive. Confira em `minehost status` o horário da última captura remota verificada. Uma conexão lenta ou falta de espaço pode aumentar o intervalo entre cópias válidas. O grupo mantém como referência de recuperação o último checkpoint remoto válido da sessão pertinente. Cópias antigas de outros hosts podem continuar ocupando espaço nas contas deles até a próxima limpeza.
 
-Mesmo em Hardcore, o OWNER ou ADMIN pode restaurar uma cópia verificada. O Minehost pede uma confirmação adicional porque a restauração pode desfazer mortes. O grupo decide quando usar esse recurso.
+Mesmo em Hardcore, o OWNER ou ADMIN pode recuperar a última partida a partir da cópia verificada aplicável. O Minehost pede uma confirmação adicional porque a restauração pode desfazer mortes. O grupo decide quando usar esse recurso.
 
-Se o PC cair, prefira executar `minehost recover` no host original. Compare o progresso local com as cópias verificadas antes de confirmar a restauração. Um checkpoint não libera o servidor para outro host. Para uma troca planejada, aprove a troca pelo assistente ou use `minehost stop`.
+Se o PC cair, prefira executar `minehost recover` no host original. Prefira o salvamento local quando identidade e integridade puderem ser verificadas. Se o host original estiver inacessível, a recuperação assistida usa o último checkpoint remoto verificado e exige confirmação da possível perda de progresso posterior. Um checkpoint não libera o servidor para outro host. Para uma troca planejada, aprove a troca pelo assistente ou use `minehost stop`.
 
 ## Trocar o host do PC A para o PC B
 
