@@ -56,7 +56,7 @@ func TestIsolationConfirmation(t *testing.T) {
 			if _, err = j.Save(op); err != nil {
 				t.Fatal(err)
 			}
-			controller := supervisor.NewController("pc", j, isolationAuthority{}, nil, nil, nil, time.Now)
+			controller := supervisor.NewController("pc", j, isolationAuthority{}, nil, nil, nil, nil, time.Now)
 			server, err := ipc.ListenWithController(filepath.Join(dir, "run"), 8, controller)
 			if err != nil {
 				t.Fatal(err)

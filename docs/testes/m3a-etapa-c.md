@@ -195,7 +195,9 @@ O adaptador recebe a conta e a instalação da composição local, e usa o conte
 
 ### Captura final e objetos verificados
 
-A interface Go interna `Worker.Stop` devolve `session.Capture`: tamanho compactado, tamanho descompactado, SHA-256, hash do perfil e conta Drive fornecida pela composição local. O controlador recusa metadados incompletos antes de avançar para UPLOADING e registra esses valores na intenção PUBLISH junto da confirmação da parada. Isso não altera o protocolo gRPC público nem define o futuro canal do processo Worker.
+A interface Go interna `Worker.Stop` recebe o ID da operação STOP e retorna sem erro somente após parada segura. O controlador então chama `FinalCaptures.Capture` com o ID da publicação para obter `session.Capture`: tamanho compactado, tamanho descompactado, SHA-256, hash do perfil e conta Drive fornecida pela composição local. O controlador recusa metadados incompletos antes de avançar para UPLOADING e registra esses valores na intenção PUBLISH junto da confirmação da parada. Isso não altera o protocolo gRPC público nem define o futuro canal do processo Worker.
+
+Executar `go test -race -run '^TestFinalCaptureRequiresSafeStop$' ./tests/integration` para conferir as fronteiras. Parada incerta impede captura; falha de captura ou metadados inválidos preservam STOP em execução e a reserva em STOPPING, sem PUBLISH ou upload. Reabrir o diário e repetir o pedido não repete efeitos. O ciclo válido confirma STOP e PUBLISH distintos. A retomada assistida de uma parada interrompida antes de `ConfirmStop` continua pendente.
 
 `PublicationStorage` implementa os objetos do publicador e o fornecedor de metadados de `firebase.Match`. Reutiliza `Complete`, `Read`, `Upload` e `DriveSpace`, disponíveis no adaptador rclone. Antes do upload, valida a captura e reserva os bytes no SQLite. Antes de publicar, relê e confere o objeto, verifica todo o ZIP, confirma os bytes como consumo e persiste FileID no diário. Na retomada, mudança da identidade física bloqueia a publicação. A implementação não depende de um cache de metadados em memória e não remove objetos.
 

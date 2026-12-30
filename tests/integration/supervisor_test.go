@@ -41,6 +41,7 @@ type match struct {
 	denied        atomic.Bool
 	reauth        atomic.Bool
 	starts, stops int
+	stopped       session.Lease
 }
 
 func (m *match) Authorize(_ context.Context, w supervisor.World) (supervisor.Principal, error) {
@@ -75,9 +76,17 @@ func (m *match) Start(r session.Request) error {
 	return nil
 }
 
-func (m *match) Stop(l session.Lease, id string) (session.Capture, error) {
+func (m *match) Stop(l session.Lease, _ string) error {
 	m.stops++
 	if l.Phase != session.Stopping {
+		return session.ErrStale
+	}
+	m.stopped = l
+	return nil
+}
+
+func (m *match) Capture(l session.Lease, id string) (session.Capture, error) {
+	if l != m.stopped || l.Phase != session.Stopping {
 		return session.Capture{}, session.ErrStale
 	}
 	b := []byte("captura")
@@ -100,7 +109,7 @@ func TestSupervisorMatch(t *testing.T) {
 	m := &match{r: r, remote: &remote{Memory: memory, lose: true}, local: f.local}
 	dir := t.TempDir()
 	j := db(t, dir)
-	controller := supervisor.NewController(r.InstallationID, j, m, &busyOnce{remote: m.remote}, m, f, time.Now)
+	controller := supervisor.NewController(r.InstallationID, j, m, &busyOnce{remote: m.remote}, m, m, f, time.Now)
 	run := filepath.Join(t.TempDir(), "run")
 	server, err := ipc.ListenWithController(run, 8, controller)
 	check(t, err)
@@ -196,7 +205,7 @@ func TestSupervisorMatch(t *testing.T) {
 	j = db(t, dir)
 	pending, err := j.LookupOperation("", stop.PublicationID)
 	check(t, err)
-	controller = supervisor.NewController(r.InstallationID, j, m, m.remote, m, f, func() time.Time { return pending.Next })
+	controller = supervisor.NewController(r.InstallationID, j, m, m.remote, m, m, f, func() time.Time { return pending.Next })
 	_, err = controller.Submit(ctx, supervisor.Command{World: w, RequestID: uuid.NewString(), BaseRevisionID: pending.Revision.ID})
 	if !errors.Is(err, session.ErrBusy) {
 		t.Fatal("início permitido durante publicação", err)
@@ -213,7 +222,7 @@ func TestSupervisorMatch(t *testing.T) {
 	m.denied.Store(false)
 	// O relógio da nova instância começa pouco antes do prazo persistido.
 	origin := time.Now()
-	controller = supervisor.NewController(r.InstallationID, j, m, m.remote, m, f, func() time.Time { return pending.Next.Add(time.Since(origin) - 50*time.Millisecond) })
+	controller = supervisor.NewController(r.InstallationID, j, m, m.remote, m, m, f, func() time.Time { return pending.Next.Add(time.Since(origin) - 50*time.Millisecond) })
 	restarted, err := ipc.ListenWithController(run, 8, controller)
 	check(t, err)
 	defer restarted.Close()

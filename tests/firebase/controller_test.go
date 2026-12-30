@@ -60,6 +60,7 @@ type matchFiles struct {
 	root          string
 	remote        *firebase.Match
 	starts, stops atomic.Int32
+	stopped       atomic.Pointer[session.Lease]
 }
 
 func (f *matchFiles) Start(r session.Request) error {
@@ -73,15 +74,23 @@ func (f *matchFiles) Start(r session.Request) error {
 	f.starts.Add(1)
 	return nil
 }
-func (f *matchFiles) Stop(l session.Lease, id string) (session.Capture, error) {
+func (f *matchFiles) Stop(l session.Lease, _ string) error {
 	s, err := f.remote.Read(l.Key, l.WorldID)
 	if err != nil {
-		return session.Capture{}, err
+		return err
 	}
 	if s.Active != l || l.Phase != session.Stopping {
-		return session.Capture{}, session.ErrStale
+		return session.ErrStale
 	}
 	f.stops.Add(1)
+	f.stopped.Store(&l)
+	return nil
+}
+
+func (f *matchFiles) Capture(l session.Lease, id string) (session.Capture, error) {
+	if stopped := f.stopped.Load(); stopped == nil || *stopped != l || l.Phase != session.Stopping {
+		return session.Capture{}, session.ErrStale
+	}
 	data := []byte(fmt.Sprintf("captura descartável %d", f.stops.Load()))
 	var packed bytes.Buffer
 	z := zip.NewWriter(&packed)
@@ -163,7 +172,7 @@ func TestBootstrapController(t *testing.T) {
 		must(err)
 		files.remote = remote
 		cut.Match = remote
-		controller = supervisor.NewController(installation, db, authority, cut, files, stored, func() time.Time { return now })
+		controller = supervisor.NewController(installation, db, authority, cut, files, files, stored, func() time.Time { return now })
 	}
 	compose()
 	for cycle := 0; cycle < 2; cycle++ {

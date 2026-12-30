@@ -69,6 +69,8 @@ Manter os números dos campos e dos valores publicados. Reservar nomes e número
 
 ### Fronteira da composição e L13
 
+O [contrato proposto do Worker](m3-worker-contrato.md) detalha identidades, chamadas, reassociação exclusiva, resultados duráveis e os casos de L06/L09 para revisão com Vitor. A interface Go interna `Worker.Stop` não define o conteúdo do RPC: recebe o ID de STOP e confirma somente a parada segura. O controlador chama `FinalCaptures.Capture` separadamente com o ID da publicação. A composição local deve produzir o ZIP após obter a evidência de parada do processo Worker.
+
 O controlador serializa início, parada, publicação e reconhecimento pelo mesmo mutex da instalação. A consulta de operações usa autorização e diário sem adquirir esse mutex; não deve aguardar upload. O canal mantém o estado da instância separado do estado remoto da partida. A intenção precede os efeitos, e fechar o cliente não cancela o trabalho aceito.
 
 A composição no executável continua pendente: antes de habilitar hospedagem, fornecer autoridade com elegibilidade real, coordenador da mesma conta/instalação, Worker com prontidão e parada segura, capturas e armazenamento autorizado. O catálogo de consultas sozinho não satisfaz essas condições. Não usar Worker simulado como alternativa no executável nem marcar RUNNING por haver login. Concluir L06/L09 e o canal restrito com Vitor, L10 para rede, compatibilidade entre binários em L12 e logs/limpeza em L13. A verificação em simuladores não encerra esses ensaios.

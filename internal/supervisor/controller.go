@@ -18,11 +18,17 @@ type MatchJournal interface {
 	ConfirmStop(session.Operation, session.Intent) (session.Operation, error)
 }
 
-// Worker só confirma a parada depois de salvar e fechar o mundo.
-// A captura local permanece disponível pelo ID da publicação.
+// Worker confirma início somente após RF07 e parada somente após salvamento
+// final e saída segura do processo correto. O ID de Stop é o da operação STOP.
 type Worker interface {
 	Start(session.Request) error
-	Stop(session.Lease, string) (session.Capture, error)
+	Stop(session.Lease, string) error
+}
+
+// FinalCaptures produz e verifica o ZIP após a parada segura. Perfil e conta
+// Drive pertencem à composição local; o ZIP permanece pelo ID da publicação.
+type FinalCaptures interface {
+	Capture(session.Lease, string) (session.Capture, error)
 }
 
 type MatchCoordinator interface {
@@ -37,17 +43,18 @@ type Controller struct {
 	journal      MatchJournal
 	coordinator  session.Coordinator
 	worker       Worker
+	captures     FinalCaptures
 	publisher    session.Publisher
 	wake         chan struct{}
 }
 
-func NewController(installationID string, j MatchJournal, a CommandAuthority, remote MatchCoordinator, w Worker, objects session.Objects, now func() time.Time) *Controller {
+func NewController(installationID string, j MatchJournal, a CommandAuthority, remote MatchCoordinator, w Worker, captures FinalCaptures, objects session.Objects, now func() time.Time) *Controller {
 	p := session.Publisher{Journal: j, Remote: remote, Storage: objects, Now: now, NewObjectID: uuid.NewString}
 	commands := NewCommands(j, a)
 	commands.installationID = installationID
 	return &Controller{
 		installation: session.NewInstallation(installationID, remote),
-		commands:     commands, journal: j, coordinator: remote, worker: w, publisher: p, wake: make(chan struct{}, 1),
+		commands:     commands, journal: j, coordinator: remote, worker: w, captures: captures, publisher: p, wake: make(chan struct{}, 1),
 	}
 }
 
@@ -130,7 +137,10 @@ func (c *Controller) stop(op session.Operation) error {
 		return err
 	}
 	id := op.PublicationID
-	capture, err := c.worker.Stop(lease, id)
+	if err = c.worker.Stop(lease, op.ID); err != nil {
+		return err
+	}
+	capture, err := c.captures.Capture(lease, id)
 	if err != nil {
 		return err
 	}
