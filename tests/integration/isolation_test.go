@@ -32,7 +32,7 @@ func TestAcknowledgeIsolation(t *testing.T) {
 	j := db(t, dir)
 	now := time.Now()
 	remote := currentPublication{m.remote}
-	c := supervisor.NewController(r.InstallationID, j, m, remote, m, f, func() time.Time { return now })
+	c := supervisor.NewController(r.InstallationID, j, m, remote, m, m, f, func() time.Time { return now })
 	w := supervisor.World{Key: key, WorldID: r.WorldID}
 	start, err := c.Submit(ctx, supervisor.Command{World: w, RequestID: uuid.NewString(), BaseRevisionID: base})
 	check(t, err)
@@ -150,7 +150,7 @@ func TestAcknowledgeIsolation(t *testing.T) {
 	check(t, server.Close())
 	check(t, j.Close())
 	j = db(t, dir)
-	c = supervisor.NewController(r.InstallationID, j, m, remote, m, f, time.Now)
+	c = supervisor.NewController(r.InstallationID, j, m, remote, m, m, f, time.Now)
 	_, err = c.AcknowledgeIsolation(ctx, w, id, true)
 	check(t, err)
 	again, err = j.Get(id)

@@ -4,7 +4,7 @@
 
 **Estado** Em andamento · **Responsável atual** Augusto · **Inicial** Augusto
 
-**Branch** `feat/m3a-contratos-autenticacao` (base `4d36ff8`) · **Anteriores** `feat/m3a-controlador-firebase` (base `dc6f5e3`), `feat/m3a-c4-publicacao` (base `9aa209c`), `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
+**Branch** `feat/m3a-contrato-worker` (base `9969264`) · **Anteriores** `feat/m3a-contratos-autenticacao` (base `4d36ff8`), `feat/m3a-controlador-firebase` (base `dc6f5e3`), `feat/m3a-c4-publicacao` (base `9aa209c`), `feat/m3a-encerramento-divergente` (base local `24f43a3`), `feat/m3a-validacao-firebase` (base `cf48787`), `feat/supervisor` (base local `9b12e33` de `feat/acesso-pasta-drive`) · **Depende de** [M2B](../m2/M2B-drive.md)
 
 | Ambiente | Validação |
 |---|---|
@@ -35,7 +35,10 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [ ] Compor a execução no supervisor e validar recuperação administrativa antes de usar as regras fora do emulador.
 - [x] Encerrar explicitamente a pendência local DIVERGENT após isolamento e parada segura, preservando arquivos e estado remoto (ADR 013). Validado com controlador, cliente e CLI locais; contrato Firebase C4 validado no emulador, integração de execução pendente.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
-- [x] Traduzir falhas de login, cofre e renovação nos comandos de partida e validar consulta/repetição após reautorização pelo IPC, sem duplicar efeitos. Autoridade simulada; login real e compatibilidade entre binários continuam pendentes.
+- [x] Traduzir falhas de login, cofre e renovação nos comandos de partida e validar consulta/repetição após reautorização pelo IPC, sem duplicar efeitos. Autoridade simulada; login real continua pendente. Compatibilidade parcial registrada abaixo.
+- [x] Preparar a [proposta de contrato restrito do Worker](../../testes/m3-worker-contrato.md), com fronteiras da composição, repetição, reassociação e roteiro dos ensaios; definição conjunta e implementação continuam pendentes.
+- [x] Separar no controlador a confirmação da parada pelo Worker da produção da captura final. Usar IDs distintos de STOP e PUBLISH e testar falhas antes da publicação, preservando reserva e dados. Processo Worker real continua pendente.
+- [x] Validar no Fedora o cliente/IPC do snapshot `7316fa9` contra a versão atual nos dois sentidos, com campos aditivos e RPC indisponível. Preservar o pedido após resposta inválida e recusar estados desconhecidos. Outras versões, Worker e Windows nativo permanecem pendentes.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
 - [ ] Executar L10 com Augusto e a dupla em dois PCs. Testar acesso pela tailnet do grupo, isolamento da LAN e de outro grupo, perda e retorno da rede.
 - [x] Implementar consulta e assinatura do estado por gRPC com token por instância e verificar o socket Unix entre processos da mesma conta.
@@ -217,3 +220,51 @@ Por solicitação do usuário, alterações da continuação acima registradas n
 ### Integração local solicitada — 29/12/2026
 
 Commit `b226d0c` integrado na `main` pelo merge `--no-ff` que contém este registro, sem conflitos. Após `git fetch origin`, a atualização `--ff-only` confirmou a `main` já atualizada. Aprovados na árvore integrada no Fedora: `task check`, `go test -race ./...`, `task build` e `git diff --cached --check`. Windows nativo e serviços externos não executados. Augusto permanece responsável atual e inicial; M3A em andamento. Branch de origem preservada, sem push. A continuação autorizada será o detalhamento do contrato do Worker em L12, respeitando a responsabilidade de Vitor pela M3B e os ensaios pendentes.
+
+### Proposta do canal do Worker — 29/12/2026
+
+Responsável atual e inicial Augusto. Branch `feat/m3a-contrato-worker`, base `9969264`, continuação documental sem commit. M3A em andamento; M3B permanece não iniciada, sob responsabilidade de Vitor. Preparada a proposta de mensagens, comandos, vínculo exclusivo, erros e ensaios no roteiro do Worker, cobrindo RF07, RF09, RF19, RF22 e RF52–RF55.1, L11/L12/L13 e CA48, CA48.1, CA51–CA53.3, CA56.
+
+A leitura da composição identificou que `supervisor.Worker.Stop` retorna `session.Capture`, enquanto RF53 atribui cópia e compactação a Partida. A proposta resolve a fronteira por composição: o processo Worker fornece evidência de parada; o adaptador local produz e verifica o ZIP, sem passar conta Drive ao Worker. Não foi alterada a interface nem habilitada a execução real. Persistência dos resultados usa a direção do ADR 003, sem criar diário paralelo; esquema e concorrência no SQLite ainda precisam de definição com Vitor.
+
+Validação documental no Fedora aprovada: 54 links locais nos três documentos, âncoras, IDs RF/CA e whitespace conferidos, inclusive do arquivo novo; `git diff --check` aprovado. Nenhum teste de Worker executado; L06/L09/L10 e compatibilidade entre binários permanecem pendentes em Fedora e Windows. Os testes aprovados no merge `9969264` não validam o protocolo proposto. Próximo passo: revisar os pontos concretos do roteiro com Vitor antes de gerar Protobuf ou integrar o Worker. Sem mensagem externa, push ou aceite de EULA nesta continuação.
+
+### Separação de parada e captura final — 29/12/2026
+
+Responsável atual e inicial Augusto. Continuação autorizada na branch `feat/m3a-contrato-worker`, base `9969264`, alterações sem commit. M3A permanece em andamento e M3B não iniciada, com Vitor. Escopo: concretizar no consumidor Go a divisão de responsabilidades aprovada em RF09/RF53, sem definir o transporte do Worker.
+
+`Worker.Stop` passa a receber o ID da operação STOP e confirmar somente salvamento e saída seguros. `FinalCaptures.Capture`, injetado separadamente no construtor, recebe o ID da publicação e produz os metadados do ZIP. Todos os chamadores internos e simuladores foram atualizados. O controlador só chama a captura após retorno seguro de Stop e só avança para UPLOADING após metadados válidos. Mantidos Protobuf público, esquema SQLite e regras Firebase. L11 conserva os IDs já persistidos; L12 separa as interfaces internas; L13 mantém a serialização existente.
+
+`TestFinalCaptureRequiresSafeStop` cobre sucesso, parada incerta, erro de captura e metadados incompletos, com SQLite real e dados descartáveis. Confere intenção anterior ao efeito, IDs distintos, ausência de upload/publicação nas falhas, reserva preservada em STOPPING e repetição após reabrir o diário sem novos efeitos. A chamada `Stop` sem erro é um contrato exigido do adaptador: esta rodada não implementa a coleta de evidências do Java.
+
+| Base e alterações | Sistema | Resultado | Pendências |
+|---|---|---|---|
+| `9969264` + alterações desta rodada | Fedora · Augusto/Codex | Aprovados testes focados com detector de corrida, `go fmt ./...`, `task check`, `go test -race ./...`, `task build`, vet e compilação com tags firebase/bootstrap. `TestBootstrapController` aprovado com detector de corrida no Auth/Database local de `demo-minehost`: cinco partidas, 30 PATCHes, cinco inícios, cinco paradas e cinco uploads, incluindo CLI compilada (3,69 s no teste) | Worker real, consistência do mundo e L06/L09/L10 não validados |
+| Mesma base e alterações | Windows amd64 · compilação cruzada no Fedora | CLI, supervisor e binário dos testes de integração compilados | Execução nativa não realizada |
+
+A proposta anterior de combinar parada e captura em um único adaptador foi detalhada como duas dependências do controlador, mantendo a mesma divisão aprovada de responsabilidades. Proposta do Worker e roteiros atualizados; os registros históricos acima descrevem a interface anterior. STOP interrompido antes de `ConfirmStop` ainda exige reconciliação assistida; repetir o pedido apenas consulta o registro e não retoma a captura automaticamente. Sem alteração de mundos reais, commit, merge ou push nesta continuação.
+
+Conferência final aprovada: 70 links locais nos quatro documentos alterados/novos, âncoras, IDs RF/CA, whitespace dos arquivos novos e `git diff --check`.
+
+### Registro em commit solicitado — 29/12/2026
+
+Por solicitação do usuário, proposta do Worker e separação de parada/captura registradas no commit que contém esta seção, com mensagem `refactor(supervisor): separar parada segura da captura final`. Branch `feat/m3a-contrato-worker` preservada; Augusto permanece responsável atual e inicial, com M3A em andamento. Código e testes mantêm a versão validada acima; esta rodada acrescenta apenas o registro e a conferência do diff preparado, incluindo os arquivos novos. Sem merge ou push; ensaios reais e Windows nativo continuam pendentes.
+
+### Compatibilidade parcial do cliente — 29/12/2026
+
+Responsável atual e inicial Augusto. Branch `feat/m3a-contrato-worker` preservada, base `d77168e`, alterações sem commit. M3A em andamento; M3B permanece com Vitor, não iniciada. O usuário fará posteriormente o merge com main. Escopo L12, RF44/RF46/RF50 e CA49 parciais: ensaio local do contrato público com snapshot anterior, sem alterar Protobuf, SQLite ou interface do Worker.
+
+O cliente preserva o identificador do pedido diante de recibo inválido e recusa estados de operação desconhecidos, sem repetir efeitos. Testes unitários cobrem Start/Stop, identificador gerado, correlação, ausência de operação e evolução aditiva. O ensaio optativo compila os pacotes originais de `7316fa9593e1bc7c190cf5f4ad8995844eb33cb2` fora da árvore de trabalho e verifica cliente anterior/servidor atual e cliente atual/servidor anterior. Consulta e assinatura funcionam; campos adicionais são ignorados pelo leitor anterior; RPC indisponível resulta em NOT_READY. Coordenador, Worker e objetos simulados; SQLite e socket Unix reais. O roteiro registra comando, pré-requisitos e limites.
+
+| Base e alterações | Sistema | Resultado | Pendências |
+|---|---|---|---|
+| `d77168e` + alterações desta rodada | Fedora · Augusto/Codex | Aprovados testes do cliente com detector de corrida, ensaio `TestPreviousClientProtocol` com tag compatibility (1,44 s), `go fmt ./...`, `task check`, `go test -race ./...`, `task build` e vet com tag compatibility. A primeira tentativa do ensaio falhou por executar git archive fora da raiz; corrigido o diretório e fixado o hash completo antes da aprovação | Outras versões e canal do Worker não exercitados; Firebase/Drive e JVM reais não executados |
+| Mesma base e alterações | Windows amd64 · compilação cruzada no Fedora | CLI, supervisor e binário de integração com tag compatibility compilados | Execução nativa, named pipe e compatibilidade entre processos no Windows não realizados |
+
+Links locais, âncoras, whitespace dos arquivos novos e `git diff --check` conferidos. Sem commit, merge ou push. L12 permanece parcial; este ensaio não encerra a integração real nem valida todas as versões anteriores.
+
+### Commit e integração autorizados — 29/12/2026
+
+O usuário solicitou agora o merge local com main, substituindo o adiamento anterior. Augusto permanece responsável atual e inicial; M3A em andamento. Compatibilidade e correção do cliente registradas no commit que contém esta seção, com mensagem `fix(client): preservar pedido inválido e validar compatibilidade`. Mantidas as evidências de validação acima. Integração da branch `feat/m3a-contrato-worker`, incluindo `d77168e`, prevista por merge `--no-ff` após fetch e atualização por `--ff-only`. Branch de origem preservada, sem push.
+
+Integração local: `90dd489` e `d77168e` integrados sem conflitos pelo merge que contém este registro. Fetch de origin concluído; main já continha origin/main e a conferência `--ff-only` foi aprovada. Árvore integrada idêntica a `90dd489` antes deste registro. No Fedora, `task check`, `task build` e o ensaio de compatibilidade com detector de corrida passaram na integração. A suíte completa com detector de corrida mantém a evidência anterior, sem repetição nesta rodada. Windows nativo e Worker real continuam pendentes. Branch de origem preservada; sem push.

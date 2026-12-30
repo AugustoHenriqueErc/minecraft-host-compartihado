@@ -50,6 +50,11 @@ func receipt(op *v1.Operation, requestID, operationID string) (Operation, error)
 	if op.GetOperationId() == "" || op.Status == "" || requestID != "" && op.RequestId != requestID || operationID != "" && op.OperationId != operationID {
 		return Operation{}, ErrInvalidStatus
 	}
+	switch session.Status(op.Status) {
+	case session.Pending, session.Executing, session.Waiting, session.Reconciling, session.Blocked, session.Cancelling, session.Cancelled, session.Completed, session.Failed:
+	default:
+		return Operation{}, ErrInvalidStatus
+	}
 	result := Operation{RequestID: op.RequestId, OperationID: op.OperationId, SessionID: op.SessionId, PublicationID: op.PublicationId, Status: session.Status(op.Status)}
 	if f := op.Failure; f != nil {
 		result.Failure = &CommandError{f.Category, f.Code, f.Message, f.Action, f.Retryable}
@@ -114,7 +119,11 @@ func (c *Client) Submit(ctx context.Context, cmd supervisor.Command) (Operation,
 		op = r.GetOperation()
 	}
 	if err == nil {
-		return receipt(op, cmd.RequestID, "")
+		result, receiptErr := receipt(op, cmd.RequestID, "")
+		if receiptErr != nil {
+			return pending, receiptErr
+		}
+		return result, nil
 	}
 	err = commandError(ctx, err)
 	var failure *CommandError
