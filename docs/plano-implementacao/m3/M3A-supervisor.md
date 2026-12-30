@@ -35,9 +35,10 @@ Supervisor, cliente Go, CLI com Cobra (D28.4), Tailscale e diagnóstico. Expor p
 - [ ] Compor a execução no supervisor e validar recuperação administrativa antes de usar as regras fora do emulador.
 - [x] Encerrar explicitamente a pendência local DIVERGENT após isolamento e parada segura, preservando arquivos e estado remoto (ADR 013). Validado com controlador, cliente e CLI locais; contrato Firebase C4 validado no emulador, integração de execução pendente.
 - [x] Preparar a [proposta inicial de L12](../../testes/m3a-supervisor.md) para o cliente e testar a retomada em memória do estado da instância.
-- [x] Traduzir falhas de login, cofre e renovação nos comandos de partida e validar consulta/repetição após reautorização pelo IPC, sem duplicar efeitos. Autoridade simulada; login real e compatibilidade entre binários continuam pendentes.
+- [x] Traduzir falhas de login, cofre e renovação nos comandos de partida e validar consulta/repetição após reautorização pelo IPC, sem duplicar efeitos. Autoridade simulada; login real continua pendente. Compatibilidade parcial registrada abaixo.
 - [x] Preparar a [proposta de contrato restrito do Worker](../../testes/m3-worker-contrato.md), com fronteiras da composição, repetição, reassociação e roteiro dos ensaios; definição conjunta e implementação continuam pendentes.
 - [x] Separar no controlador a confirmação da parada pelo Worker da produção da captura final. Usar IDs distintos de STOP e PUBLISH e testar falhas antes da publicação, preservando reserva e dados. Processo Worker real continua pendente.
+- [x] Validar no Fedora o cliente/IPC do snapshot `7316fa9` contra a versão atual nos dois sentidos, com campos aditivos e RPC indisponível. Preservar o pedido após resposta inválida e recusar estados desconhecidos. Outras versões, Worker e Windows nativo permanecem pendentes.
 - [ ] Completar L12 com adaptadores, mapeamento de erros, repetição após reautorização, compatibilidade e canal separado do Worker com Vitor. Detalhar concorrência e logs em L13.
 - [ ] Executar L10 com Augusto e a dupla em dois PCs. Testar acesso pela tailnet do grupo, isolamento da LAN e de outro grupo, perda e retorno da rede.
 - [x] Implementar consulta e assinatura do estado por gRPC com token por instância e verificar o socket Unix entre processos da mesma conta.
@@ -248,3 +249,20 @@ Conferência final aprovada: 70 links locais nos quatro documentos alterados/nov
 ### Registro em commit solicitado — 29/12/2026
 
 Por solicitação do usuário, proposta do Worker e separação de parada/captura registradas no commit que contém esta seção, com mensagem `refactor(supervisor): separar parada segura da captura final`. Branch `feat/m3a-contrato-worker` preservada; Augusto permanece responsável atual e inicial, com M3A em andamento. Código e testes mantêm a versão validada acima; esta rodada acrescenta apenas o registro e a conferência do diff preparado, incluindo os arquivos novos. Sem merge ou push; ensaios reais e Windows nativo continuam pendentes.
+
+### Compatibilidade parcial do cliente — 29/12/2026
+
+Responsável atual e inicial Augusto. Branch `feat/m3a-contrato-worker` preservada, base `d77168e`, alterações sem commit. M3A em andamento; M3B permanece com Vitor, não iniciada. O usuário fará posteriormente o merge com main. Escopo L12, RF44/RF46/RF50 e CA49 parciais: ensaio local do contrato público com snapshot anterior, sem alterar Protobuf, SQLite ou interface do Worker.
+
+O cliente preserva o identificador do pedido diante de recibo inválido e recusa estados de operação desconhecidos, sem repetir efeitos. Testes unitários cobrem Start/Stop, identificador gerado, correlação, ausência de operação e evolução aditiva. O ensaio optativo compila os pacotes originais de `7316fa9593e1bc7c190cf5f4ad8995844eb33cb2` fora da árvore de trabalho e verifica cliente anterior/servidor atual e cliente atual/servidor anterior. Consulta e assinatura funcionam; campos adicionais são ignorados pelo leitor anterior; RPC indisponível resulta em NOT_READY. Coordenador, Worker e objetos simulados; SQLite e socket Unix reais. O roteiro registra comando, pré-requisitos e limites.
+
+| Base e alterações | Sistema | Resultado | Pendências |
+|---|---|---|---|
+| `d77168e` + alterações desta rodada | Fedora · Augusto/Codex | Aprovados testes do cliente com detector de corrida, ensaio `TestPreviousClientProtocol` com tag compatibility (1,44 s), `go fmt ./...`, `task check`, `go test -race ./...`, `task build` e vet com tag compatibility. A primeira tentativa do ensaio falhou por executar git archive fora da raiz; corrigido o diretório e fixado o hash completo antes da aprovação | Outras versões e canal do Worker não exercitados; Firebase/Drive e JVM reais não executados |
+| Mesma base e alterações | Windows amd64 · compilação cruzada no Fedora | CLI, supervisor e binário de integração com tag compatibility compilados | Execução nativa, named pipe e compatibilidade entre processos no Windows não realizados |
+
+Links locais, âncoras, whitespace dos arquivos novos e `git diff --check` conferidos. Sem commit, merge ou push. L12 permanece parcial; este ensaio não encerra a integração real nem valida todas as versões anteriores.
+
+### Commit e integração autorizados — 29/12/2026
+
+O usuário solicitou agora o merge local com main, substituindo o adiamento anterior. Augusto permanece responsável atual e inicial; M3A em andamento. Compatibilidade e correção do cliente registradas no commit que contém esta seção, com mensagem `fix(client): preservar pedido inválido e validar compatibilidade`. Mantidas as evidências de validação acima. Integração da branch `feat/m3a-contrato-worker`, incluindo `d77168e`, prevista por merge `--no-ff` após fetch e atualização por `--ff-only`. Branch de origem preservada, sem push.

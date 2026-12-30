@@ -67,6 +67,20 @@ Esses erros de autenticação são traduzidos por `commandError` quando a autori
 
 Manter os números dos campos e dos valores publicados. Reservar nomes e números removidos. Adicionar campos opcionais sem mudar o sentido dos antigos. Estados desconhecidos não habilitam comandos. Mudanças incompatíveis exigem outra versão do pacote e validação com cliente anterior.
 
+### Compatibilidade com snapshot anterior
+
+O ensaio optativo [TestPreviousClientProtocol](../../tests/integration/compatibility_test.go) compila um binário de prova com cliente, IPC e Protobuf originais de `7316fa9593e1bc7c190cf5f4ad8995844eb33cb2`. Exige esse commit no histórico Git local e as dependências no cache Go. Extrai os fontes para um diretório temporário, sem trocar a branch; o build desabilita downloads de módulos e toolchain.
+
+```sh
+go test -race -count=1 -tags=compatibility -run '^TestPreviousClientProtocol$' -v ./tests/integration
+```
+
+- Cliente anterior contra servidor atual: consulta e assinatura do estado, consulta de STOP concluído e leitura dos campos antigos, ignorando `session_id` e `publication_id` adicionados. A consulta não repete início, parada ou upload.
+- Cliente atual contra servidor anterior: consulta e assinatura do estado; Start ainda não implementado e RPC de isolamento ausente retornam `NOT_READY`. O pedido de início mantém seu identificador.
+- Os [testes do cliente](../../internal/client/commands_test.go), incluídos na suíte padrão, recusam estados desconhecidos e respostas inválidas. Start e Stop preservam o `request_id`, inclusive quando gerado pelo cliente, para consulta posterior, sem repetição automática. Campos opcionais ausentes e campos futuros desconhecidos continuam aceitos nos estados conhecidos.
+
+O processo antigo usa um programa de prova com os pacotes daquele commit, não uma CLI antiga distribuída. O detector de corrida instrumenta o teste atual; o binário antigo usa build normal. O ensaio não valida todas as versões, o canal futuro do Worker, migração SQLite ou execução nativa no Windows. A tag é separada da suíte padrão porque exige histórico local e recompila o snapshot.
+
 ### Fronteira da composição e L13
 
 O [contrato proposto do Worker](m3-worker-contrato.md) detalha identidades, chamadas, reassociação exclusiva, resultados duráveis e os casos de L06/L09 para revisão com Vitor. A interface Go interna `Worker.Stop` não define o conteúdo do RPC: recebe o ID de STOP e confirma somente a parada segura. O controlador chama `FinalCaptures.Capture` separadamente com o ID da publicação. A composição local deve produzir o ZIP após obter a evidência de parada do processo Worker.
